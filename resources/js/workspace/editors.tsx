@@ -5,6 +5,7 @@ import { useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../components/ui/button';
+import { Label } from '../components/ui/label';
 import { Checkbox } from '../components/ui/checkbox';
 import {
     Dialog,
@@ -167,9 +168,7 @@ export function TaskEditor({
                 <DialogPanel xstyle={styles.fields}>
                     <FieldErrors errors={form.errors} />
                     <div {...stylex.props(styles.field)}>
-                        <label {...stylex.props(styles.label)} htmlFor="task-title">
-                            Task name
-                        </label>
+                        <Label htmlFor="task-title">Task name</Label>
                         <Input
                             id="task-title"
                             value={fields.title}
@@ -180,9 +179,7 @@ export function TaskEditor({
                         />
                     </div>
                     <div {...stylex.props(styles.field)}>
-                        <label {...stylex.props(styles.label)} htmlFor="task-description">
-                            Description
-                        </label>
+                        <Label htmlFor="task-description">Description</Label>
                         <Textarea
                             id="task-description"
                             value={fields.description ?? ''}
@@ -193,9 +190,7 @@ export function TaskEditor({
                     {!parent && (
                         <div {...stylex.props(styles.pair)}>
                             <div {...stylex.props(styles.field)}>
-                                <label {...stylex.props(styles.label)} htmlFor="task-project">
-                                    Project
-                                </label>
+                                <Label htmlFor="task-project">Project</Label>
                                 <Choice
                                     id="task-project"
                                     value={String(fields.project_id ?? 'none')}
@@ -210,9 +205,7 @@ export function TaskEditor({
                                 />
                             </div>
                             <div {...stylex.props(styles.field)}>
-                                <label {...stylex.props(styles.label)} htmlFor="task-section">
-                                    Section
-                                </label>
+                                <Label htmlFor="task-section">Section</Label>
                                 <Choice
                                     id="task-section"
                                     value={String(fields.section_id ?? 'none')}
@@ -226,9 +219,7 @@ export function TaskEditor({
                     )}
                     <div {...stylex.props(styles.pair)}>
                         <div {...stylex.props(styles.field)}>
-                            <label {...stylex.props(styles.label)} htmlFor="task-date">
-                                Date
-                            </label>
+                            <Label htmlFor="task-date">Date</Label>
                             <Input
                                 id="task-date"
                                 type="date"
@@ -244,9 +235,7 @@ export function TaskEditor({
                             />
                         </div>
                         <div {...stylex.props(styles.field)}>
-                            <label {...stylex.props(styles.label)} htmlFor="task-time">
-                                Time
-                            </label>
+                            <Label htmlFor="task-time">Time</Label>
                             <Input
                                 id="task-time"
                                 type="time"
@@ -257,9 +246,7 @@ export function TaskEditor({
                         </div>
                     </div>
                     <div {...stylex.props(styles.field)}>
-                        <label {...stylex.props(styles.label)} htmlFor="task-priority">
-                            Priority
-                        </label>
+                        <Label htmlFor="task-priority">Priority</Label>
                         <Choice
                             id="task-priority"
                             value={String(fields.priority)}
@@ -269,10 +256,10 @@ export function TaskEditor({
                     </div>
                     {data.labels.length > 0 && (
                         <fieldset {...stylex.props(styles.labels)}>
-                            <legend {...stylex.props(styles.label)}>Labels</legend>
+                            <legend>Labels</legend>
                             <div {...stylex.props(styles.checks)}>
                                 {data.labels.map((label) => (
-                                    <label key={label.id} {...stylex.props(styles.checkLabel)}>
+                                    <Label key={label.id}>
                                         <Checkbox
                                             checked={fields.labels.includes(label.id)}
                                             onCheckedChange={(checked) =>
@@ -285,34 +272,36 @@ export function TaskEditor({
                                             }
                                         />
                                         {label.name}
-                                    </label>
+                                    </Label>
                                 ))}
                             </div>
                         </fieldset>
                     )}
                     {task && (
                         <>
-                            <label {...stylex.props(styles.checkLabel)}>
+                            <Label>
                                 <Checkbox
                                     checked={fields.completed}
                                     onCheckedChange={(checked) => form.setData('completed', checked === true)}
                                 />{' '}
                                 Completed
-                            </label>
+                            </Label>
                             {!parent && (
                                 <section aria-label="Subtasks">
                                     {children.length > 0 && (
                                         <ul {...stylex.props(styles.subtasks)}>
                                             {children.map((child) => (
                                                 <li key={child.id}>
-                                                    <button
+                                                    <Button
                                                         type="button"
-                                                        {...stylex.props(styles.result)}
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        xstyle={styles.result}
                                                         onClick={() => onEditChild(child)}
                                                     >
                                                         {child.completed ? '✓ ' : ''}
                                                         {child.title}
-                                                    </button>
+                                                    </Button>
                                                 </li>
                                             ))}
                                         </ul>
@@ -366,9 +355,7 @@ export function NameEditor({ entry, onClose }: { entry: EntryEditor; onClose: ()
                 <DialogPanel xstyle={styles.fields}>
                     <FieldErrors errors={form.errors} />
                     <div {...stylex.props(styles.field)}>
-                        <label {...stylex.props(styles.label)} htmlFor="entry-name">
-                            Name
-                        </label>
+                        <Label htmlFor="entry-name">Name</Label>
                         <Input
                             id="entry-name"
                             value={form.data.name}
@@ -379,9 +366,7 @@ export function NameEditor({ entry, onClose }: { entry: EntryEditor; onClose: ()
                     </div>
                     {kind !== 'section' && (
                         <div {...stylex.props(styles.field)}>
-                            <label {...stylex.props(styles.label)} htmlFor="entry-color">
-                                Color
-                            </label>
+                            <Label htmlFor="entry-color">Color</Label>
                             <Choice
                                 id="entry-color"
                                 value={form.data.color ?? colors[0][0]}
@@ -391,10 +376,12 @@ export function NameEditor({ entry, onClose }: { entry: EntryEditor; onClose: ()
                         </div>
                     )}
                     {id && kind === 'project' && (
-                        <Text xstyle={styles.note}>Deleting this project also deletes its sections and tasks.</Text>
+                        <Text tone="muted" size="small">
+                            Deleting this project also deletes its sections and tasks.
+                        </Text>
                     )}
                     {id && kind === 'section' && (
-                        <Text xstyle={styles.note}>
+                        <Text tone="muted" size="small">
                             Deleting this section moves its tasks to the main project list.
                         </Text>
                     )}
@@ -443,17 +430,23 @@ export function SearchDialog({
                     placeholder="Search by name or description"
                 />
                 <div aria-live="polite" {...stylex.props(styles.results)}>
-                    {clean && results.length === 0 && <Text xstyle={styles.note}>No matching tasks.</Text>}
+                    {clean && results.length === 0 && (
+                        <Text tone="muted" size="small">
+                            No matching tasks.
+                        </Text>
+                    )}
                     {results.map((task) => (
-                        <button
+                        <Button
                             type="button"
-                            {...stylex.props(styles.result)}
+                            variant="ghost"
+                            size="sm"
+                            xstyle={styles.result}
                             key={task.id}
                             onClick={() => onEdit(task)}
                         >
                             {task.title}
                             {task.completed && <small {...stylex.props(styles.completedResult)}>Completed</small>}
-                        </button>
+                        </Button>
                     ))}
                 </div>
             </DialogPanel>

@@ -10,10 +10,6 @@ export const styles = stylex.create({
         display: 'grid',
         gap: '5px',
     },
-    label: {
-        fontWeight: 615,
-        fontSize: '13px',
-    },
     pair: {
         display: 'grid',
         gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
@@ -27,16 +23,6 @@ export const styles = stylex.create({
         flexWrap: 'wrap',
         gap: '8px 15px',
         paddingTop: '6px',
-    },
-    checkLabel: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '7px',
-        fontSize: '13px',
-    },
-    note: {
-        color: tokens['--muted-foreground'],
-        fontSize: '13px',
     },
     errors: {
         color: tokens['--priority-1'],
@@ -53,15 +39,10 @@ export const styles = stylex.create({
         gap: '6px',
     },
     result: {
-        textAlign: 'left',
-        padding: '6px 8px',
-        borderRadius: '6px',
-        fontSize: '13px',
+        justifyContent: 'flex-start',
+        textAlign: 'start',
+        whiteSpace: 'normal',
         overflowWrap: 'anywhere',
-        background: {
-            default: null,
-            ':hover': tokens['--sidebar-accent'],
-        },
     },
     completedResult: {
         marginLeft: '8px',
