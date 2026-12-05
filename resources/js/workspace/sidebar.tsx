@@ -51,8 +51,9 @@ export function Sidebar({
     return (
         <>
             {mobileOpen && (
-                <button
-                    {...stylex.props(styles.control, styles.scrim)}
+                <Button
+                    variant="ghost"
+                    xstyle={styles.scrim}
                     aria-label="Close navigation"
                     tabIndex={-1}
                     onClick={onHide}

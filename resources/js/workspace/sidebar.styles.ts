@@ -3,12 +3,6 @@ import { themeMarker, tokens } from '../styles/tokens.stylex';
 
 export const styles = stylex.create({
     accent: (color: string) => ({ color }),
-    control: {
-        cursor: 'pointer',
-        outline: { default: null, ':focus-visible': `2px solid ${tokens['--ring']}` },
-        outlineOffset: 2,
-    },
-
     root: {
         position: {
             default: 'sticky',
@@ -113,6 +107,9 @@ export const styles = stylex.create({
         },
     },
     scrim: {
+        blockSize: '100dvh',
+        inlineSize: '100%',
+        borderRadius: 0,
         display: {
             default: 'none',
             '@media (max-width: 720px)': 'block',
@@ -129,9 +126,9 @@ export const styles = stylex.create({
             default: null,
             '@media (max-width: 720px)': 0,
         },
-        background: {
-            default: null,
-            '@media (max-width: 720px)': tokens['--overlay-backdrop'],
+        backgroundColor: {
+            default: tokens['--overlay-backdrop'],
+            ':hover': tokens['--overlay-backdrop'],
         },
     },
     openClose: {

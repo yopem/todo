@@ -102,18 +102,20 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
                     const key = dateKey(date);
                     const hasTasks = data.tasks.some((task) => !task.completed && task.due_date === key);
                     return (
-                        <button
+                        <Button
                             type="button"
                             key={key}
                             aria-label={`Open calendar for ${formatDate(date, { dateStyle: 'full' })}${hasTasks ? ', tasks scheduled' : ''}`}
-                            {...stylex.props(styles.control, styles.weekDay, key === today && styles.currentDay)}
+                            variant={key === today ? 'secondary' : 'ghost'}
+                            size="sm"
+                            xstyle={styles.weekDay}
                             aria-current={key === today ? 'date' : undefined}
                             onClick={() => onDay(key)}
                         >
                             <span>{formatDate(date, { weekday: 'short' })}</span>
                             <strong {...stylex.props(styles.weekDate)}>{date.getDate()}</strong>
                             <i {...stylex.props(styles.weekDot, hasTasks && styles.scheduledDot)} />
-                        </button>
+                        </Button>
                     );
                 })}
             </div>

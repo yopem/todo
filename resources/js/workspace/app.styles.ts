@@ -213,10 +213,6 @@ export const styles = stylex.create({
             ':hover': tokens['--sidebar-accent'],
         },
     },
-    currentDay: {
-        background: tokens['--sidebar-accent'],
-        color: tokens['--primary'],
-    },
     weekDate: {
         fontSize: '0.875rem',
         color: tokens['--foreground'],
