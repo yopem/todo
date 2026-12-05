@@ -549,6 +549,9 @@ export function CalendarView({
                     >
                       <Box render={<span />} xstyle={styles.calendarText}>
                         {task.due_time && `${task.due_time.slice(0, 5)} `}
+                        {task.duration_minutes
+                          ? `· ${task.duration_minutes} min `
+                          : ""}
                         {task.title}
                       </Box>
                     </Button>

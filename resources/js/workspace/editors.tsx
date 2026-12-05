@@ -369,6 +369,7 @@ export function TaskEditor({
                     ...fields,
                     due_date: date,
                     due_time: date ? fields.due_time : null,
+                    duration_minutes: date ? fields.duration_minutes : null,
                     recurrence: date ? fields.recurrence : null,
                   })
                 }}
@@ -381,12 +382,37 @@ export function TaskEditor({
                 type="time"
                 disabled={!fields.due_date}
                 value={fields.due_time?.slice(0, 5) ?? ""}
-                onChange={(event) =>
-                  form.setData("due_time", event.target.value || null)
-                }
+                onChange={(event) => {
+                  const time = event.target.value || null
+
+                  form.setData({
+                    ...fields,
+                    due_time: time,
+                    duration_minutes: time ? fields.duration_minutes : null,
+                  })
+                }}
               />
             </Box>
           </Box>
+          {fields.due_date && fields.due_time && (
+            <Box xstyle={styles.field}>
+              <Label htmlFor="task-duration">Duration (minutes)</Label>
+              <Input
+                id="task-duration"
+                type="number"
+                min={1}
+                max={1440}
+                step={1}
+                value={fields.duration_minutes ?? ""}
+                onChange={(event) =>
+                  form.setData(
+                    "duration_minutes",
+                    event.target.value ? event.target.valueAsNumber : null,
+                  )
+                }
+              />
+            </Box>
+          )}
           {fields.due_date && fields.parent_id === null && (
             <Box xstyle={styles.field}>
               <Label htmlFor="task-recurrence">Repeat</Label>
