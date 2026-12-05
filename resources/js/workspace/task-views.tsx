@@ -6,6 +6,8 @@ import { styles } from './views.styles';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, ListTodo, Plus, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
+import { Calendar } from '../components/ui/calendar';
+import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from '../components/ui/popover';
 import {
     addDays,
     dateKey,
@@ -221,6 +223,7 @@ export function CalendarView({
     onEdit: TaskActions['onEdit'];
 }) {
     const [period, setPeriod] = useState<'month' | 'week'>('month');
+    const [datePickerOpen, setDatePickerOpen] = useState(false);
     const week = period === 'week';
     const anchor = fromDateKey(date);
     const first = week ? anchor : new Date(anchor.getFullYear(), anchor.getMonth(), 1);
@@ -264,6 +267,25 @@ export function CalendarView({
                             Week
                         </Button>
                     </div>
+                    <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                        <PopoverTrigger render={<Button variant="ghost" size="icon" />} aria-label="Jump to date">
+                            <CalendarDays size={17} />
+                        </PopoverTrigger>
+                        <PopoverPopup align="end">
+                            <PopoverTitle>Jump to date</PopoverTitle>
+                            <Calendar
+                                mode="single"
+                                required
+                                weekStartsOn={1}
+                                defaultMonth={anchor}
+                                selected={anchor}
+                                onSelect={(day) => {
+                                    onDate(dateKey(day));
+                                    setDatePickerOpen(false);
+                                }}
+                            />
+                        </PopoverPopup>
+                    </Popover>
                     <Button variant="outline" size="sm" onClick={() => onDate(today)}>
                         Today
                     </Button>
