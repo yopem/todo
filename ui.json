@@ -24,7 +24,8 @@
         "resources/js/themes/theme-provider.tsx": "sha256-/Uoa2NrtrJscDvuyYPp8nKEcjQise0zdTddiiIdGzDI=",
         "resources/js/components/ui/empty.tsx": "sha256-Yi7Q4WPx+XMXl/pK5e8dfgtsAQjgnNIrelGGdbRtQH4=",
         "resources/js/components/ui/container.tsx": "sha256-1fBSKhSZlkX8QJ8w7aUkzECpIvix1u880n0G9RSbols=",
-        "resources/js/components/ui/hstack.tsx": "sha256-HWFbfH2LQtsfYhlzLaZaPcUwGri39L1CdzDNQvanO5A="
+        "resources/js/components/ui/hstack.tsx": "sha256-HWFbfH2LQtsfYhlzLaZaPcUwGri39L1CdzDNQvanO5A=",
+        "resources/js/components/ui/label.tsx": "sha256-OxVl9EnCWHMpk1rVnfaEe7HoFl4opQIp4Pw1pA+Ttls="
     },
     "provider": "base-ui",
     "paths": {
@@ -204,6 +205,13 @@
                 "hstack": "0.1.0"
             },
             "target": "@/components/ui/hstack.tsx"
+        },
+        "resources/js/components/ui/label.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "label": "0.1.0"
+            },
+            "target": "@/components/ui/label.tsx"
         }
     },
     "importPrefix": "@"
