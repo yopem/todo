@@ -28,12 +28,12 @@ export type View =
 export type Layout = 'list' | 'board' | 'calendar';
 
 export const colors = [
-    ['#5b55ce', 'Iris'],
+    ['#475569', 'Slate'],
     ['#14786d', 'Jade'],
     ['#b34359', 'Rose'],
     ['#946014', 'Gold'],
     ['#3369a5', 'Blue'],
-    ['#707780', 'Slate'],
+    ['#707780', 'Gray'],
 ];
 
 export function dateKey(date: Date) {
