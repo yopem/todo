@@ -22,6 +22,9 @@ pub async fn show() -> laravel::Result<Response> {
         line(&mut calendar, "DTSTAMP", &stamp);
         if let Some(time) = task.due_time {
             line(&mut calendar, "DTSTART", &format!("{date}T{}00", time.replace(':', "")));
+            if let Some(minutes) = task.duration_minutes {
+                line(&mut calendar, "DURATION", &format!("PT{minutes}M"));
+            }
         } else {
             line(&mut calendar, "DTSTART;VALUE=DATE", &date);
         }
