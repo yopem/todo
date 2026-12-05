@@ -1,0 +1,177 @@
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::{Sometimes, invalid};
+
+use super::{sections::validate_project, workspace::lock_relationship_writes};
+use crate::models::{Label, Section, Task};
+
+#[laravel::input(fills = Task)]
+#[validate(anyone)]
+pub struct TaskInput {
+    #[validate(required, max_length(255))]
+    title: Sometimes<String>,
+    #[validate(max_length(10000))]
+    description: Sometimes<Option<String>>,
+    project_id: Sometimes<Option<i64>>,
+    section_id: Sometimes<Option<i64>>,
+    parent_id: Sometimes<Option<i64>>,
+    #[validate(date)]
+    due_date: Sometimes<Option<String>>,
+    #[validate(date_format("%H:%M"))]
+    due_time: Sometimes<Option<String>>,
+    #[validate(required, min_value(1), max_value(4))]
+    priority: Sometimes<i16>,
+    #[validate(required)]
+    completed: Sometimes<bool>,
+    #[fill(skip)]
+    labels: Sometimes<Vec<i64>>,
+}
+
+pub async fn store(Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redirect> {
+    let Some(title) = input.title.present().cloned() else {
+        invalid!(title => "Enter a title.");
+    };
+    db::transaction(async |_| {
+        lock_relationship_writes().await?;
+        let placement = input.placement(None);
+        placement.validate(None).await?;
+        validate_labels(&mut input.labels).await?;
+        let task = create!(Task {
+            title,
+            description: input.description.present().cloned().flatten(),
+            project_id: placement.project_id,
+            section_id: placement.section_id,
+            parent_id: placement.parent_id,
+            due_date: input.due_date.present().cloned().flatten(),
+            due_time: input.due_time.present().cloned().flatten(),
+            priority: input.priority.present().copied().unwrap_or(4),
+            completed: input.completed.present().copied().unwrap_or(false),
+        })
+        .await?;
+        if let Sometimes::Present(labels) = input.labels {
+            task.task_labels().sync(labels).await?;
+        }
+        Ok(())
+    })
+    .await?;
+    Ok(Redirect::to("/"))
+}
+
+pub async fn update(Params(id): Params<i64>, Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        lock_relationship_writes().await?;
+        let mut task = Task::find_or_fail(id).await?;
+        let placement = input.placement(Some(&task));
+        placement.validate(Some(id)).await?;
+        validate_labels(&mut input.labels).await?;
+        let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
+        update!(task { ..&input }).await?;
+        if moved {
+            placement.move_subtasks(id).await?;
+        }
+        if let Sometimes::Present(labels) = input.labels {
+            task.task_labels().sync(labels).await?;
+        }
+        Ok(())
+    })
+    .await?;
+    Ok(Redirect::to("/"))
+}
+
+pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        lock_relationship_writes().await?;
+        Task::find_or_fail(id).await?.delete().await?;
+        Ok(())
+    })
+    .await?;
+    Ok(Redirect::to("/"))
+}
+
+impl TaskInput {
+    fn placement(&self, task: Option<&Task>) -> Placement {
+        Placement {
+            project_id: self
+                .project_id
+                .present()
+                .copied()
+                .unwrap_or_else(|| task.and_then(|task| task.project_id)),
+            section_id: self
+                .section_id
+                .present()
+                .copied()
+                .unwrap_or_else(|| task.and_then(|task| task.section_id)),
+            parent_id: self
+                .parent_id
+                .present()
+                .copied()
+                .unwrap_or_else(|| task.and_then(|task| task.parent_id)),
+        }
+    }
+}
+
+struct Placement {
+    project_id: Option<i64>,
+    section_id: Option<i64>,
+    parent_id: Option<i64>,
+}
+
+impl Placement {
+    async fn validate(&self, task_id: Option<i64>) -> laravel::Result<()> {
+        if let Some(project_id) = self.project_id {
+            validate_project(project_id).await?;
+        }
+        if let Some(section_id) = self.section_id
+            && !Section::find(section_id)
+                .await?
+                .is_some_and(|section| Some(section.project_id) == self.project_id)
+        {
+            invalid!(section_id => "Select a section in this project.");
+        }
+        let mut ancestor_id = self.parent_id;
+        while let Some(id) = ancestor_id {
+            if Some(id) == task_id {
+                invalid!(parent_id => "A task cannot be its own ancestor.");
+            }
+            let Some(ancestor) = Task::find(id).await? else {
+                invalid!(parent_id => "Select an existing parent task.");
+            };
+            if ancestor.project_id != self.project_id || ancestor.section_id != self.section_id {
+                invalid!(parent_id => "Select a parent task in the same project and section.");
+            }
+            ancestor_id = ancestor.parent_id;
+        }
+        Ok(())
+    }
+
+    async fn move_subtasks(&self, id: i64) -> laravel::Result<()> {
+        let Self {
+            project_id, section_id, ..
+        } = self;
+        db::query!(
+            "WITH RECURSIVE subtasks(id) AS (
+                SELECT id FROM tasks WHERE parent_id = {id}
+                UNION ALL
+                SELECT tasks.id FROM tasks JOIN subtasks ON tasks.parent_id = subtasks.id
+            )
+            UPDATE tasks SET project_id = {project_id}, section_id = {section_id}
+            WHERE id IN (SELECT id FROM subtasks)"
+        )
+        .update()
+        .await?;
+        Ok(())
+    }
+}
+
+async fn validate_labels(labels: &mut Sometimes<Vec<i64>>) -> laravel::Result<()> {
+    if let Sometimes::Present(ids) = labels {
+        ids.sort_unstable();
+        ids.dedup();
+        if !ids.is_empty() && Label::query().filter(Label::id.is_in(ids.as_slice())).count().await? != ids.len() as u64
+        {
+            invalid!(labels => "Select existing labels.");
+        }
+    }
+    Ok(())
+}
