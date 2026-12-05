@@ -1,6 +1,8 @@
 mod app;
 #[path = "calendar-event.rs"]
 pub mod calendar_event;
+#[path = "calendar-reconciliation.rs"]
+mod calendar_reconciliation;
 pub mod calendar_sync;
 pub mod config;
 mod console;
