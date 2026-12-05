@@ -2,11 +2,11 @@ use laravel::testing::prelude::*;
 use serde_json::Value;
 
 async fn workspace(app: &Application) -> Value {
-    let response = app.get("/").header("X-Inertia", "true").await;
+    let response = app.get("/").await;
     response.assert_ok();
-    let page = response.json();
-    assert_eq!(page["component"], "Workspace");
-    page["props"].clone()
+    let page = response.assert_inertia();
+    page.component("Workspace");
+    Value::Object(page.page().props.clone())
 }
 
 fn id(props: &Value, list: &str, index: usize) -> i64 {
