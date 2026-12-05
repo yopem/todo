@@ -1,7 +1,4 @@
 import * as stylex from '@stylexjs/stylex';
-import { Text } from '@/components/ui/text';
-import { Stack } from '@/components/ui/stack';
-import { styles } from './sidebar.styles';
 import {
     CalendarDays,
     CalendarRange,
@@ -15,9 +12,16 @@ import {
     Tag,
     CalendarX2,
 } from 'lucide-react';
+
+import { Box } from '@/components/ui/box';
 import { Button } from '@/components/ui/button';
+import { Stack } from '@/components/ui/stack';
+import { Text } from '@/components/ui/text';
+
 import type { View, WorkspaceData } from './domain';
 import type { EntryEditor } from './editors';
+
+import { styles } from './sidebar.styles';
 
 const navigation = [
     { view: 'inbox', name: 'Inbox', icon: Inbox },
@@ -48,6 +52,7 @@ export function Sidebar({
     onHide: () => void;
 }) {
     const active = data.tasks.filter((task) => !task.completed);
+
     return (
         <>
             {mobileOpen && (
@@ -59,8 +64,9 @@ export function Sidebar({
                     onClick={onHide}
                 />
             )}
-            <aside
-                {...stylex.props(styles.root, mobileOpen && styles.open)}
+            <Box
+                render={<aside />}
+                xstyle={[styles.root, mobileOpen && styles.open]}
                 data-mobile-open={mobileOpen}
                 onKeyDown={(event) => {
                     if (mobileOpen && event.key === 'Escape') {
@@ -69,10 +75,10 @@ export function Sidebar({
                     }
                 }}
             >
-                <div {...stylex.props(styles.brand)}>
+                <Box xstyle={styles.brand}>
                     <img {...stylex.props(styles.logo)} src="/icons/favicon.svg" width={36} height={36} alt="" />
                     <strong {...stylex.props(styles.brandName)}>Todo</strong>
-                    <div {...stylex.props(styles.mobileClose, mobileOpen && styles.openClose)}>
+                    <Box xstyle={[styles.mobileClose, mobileOpen && styles.openClose]}>
                         <Button
                             size="icon"
                             variant="ghost"
@@ -88,17 +94,17 @@ export function Sidebar({
                         >
                             <PanelLeftClose size={18} />
                         </Button>
-                    </div>
-                </div>
-                <div {...stylex.props(styles.topActions)}>
+                    </Box>
+                </Box>
+                <Box xstyle={styles.topActions}>
                     <Button xstyle={styles.addTask} onClick={onAdd}>
                         <Plus size={18} /> Add task
                     </Button>
                     <Button variant="outline" xstyle={styles.search} onClick={onSearch}>
                         <Search size={17} /> Search tasks
                     </Button>
-                </div>
-                <nav aria-label="Workspace">
+                </Box>
+                <Box render={<nav />} aria-label="Workspace">
                     <Stack xstyle={styles.items}>
                         {navigation.map(({ view: item, name, icon: Icon }) => {
                             const count =
@@ -107,6 +113,7 @@ export function Sidebar({
                                     : item === 'today'
                                       ? active.filter((task) => task.due_date && task.due_date <= today).length
                                       : 0;
+
                             return (
                                 <Button
                                     variant={item === view ? 'secondary' : 'ghost'}
@@ -116,14 +123,16 @@ export function Sidebar({
                                     onClick={() => onView(item)}
                                 >
                                     <Icon size={17} {...stylex.props(styles.itemIcon)} />{' '}
-                                    <span {...stylex.props(styles.itemName)}>{name}</span>
+                                    <Box render={<span />} xstyle={styles.itemName}>
+                                        {name}
+                                    </Box>
                                     {count > 0 && <small {...stylex.props(styles.count)}>{count}</small>}
                                 </Button>
                             );
                         })}
                     </Stack>
-                    <div {...stylex.props(styles.items, styles.section)}>
-                        <div {...stylex.props(styles.sectionHeader)}>
+                    <Box xstyle={[styles.items, styles.section]}>
+                        <Box xstyle={styles.sectionHeader}>
                             <Text role="heading" aria-level={2} size="small" tone="muted" variant="label">
                                 My projects
                             </Text>
@@ -135,7 +144,7 @@ export function Sidebar({
                             >
                                 <Plus size={16} />
                             </Button>
-                        </div>
+                        </Box>
                         {data.projects.map((project) => (
                             <Button
                                 variant={view === `project:${project.id}` ? 'secondary' : 'ghost'}
@@ -145,22 +154,26 @@ export function Sidebar({
                                 onClick={() => onView(`project:${project.id}`)}
                             >
                                 <Hash size={16} {...stylex.props(styles.itemIcon, styles.accent(project.color))} />{' '}
-                                <span {...stylex.props(styles.itemName)}>{project.name}</span>
+                                <Box render={<span />} xstyle={styles.itemName}>
+                                    {project.name}
+                                </Box>
                             </Button>
                         ))}
                         {data.projects.length === 0 && (
                             <Button variant="ghost" xstyle={styles.item} onClick={() => onEntry({ kind: 'project' })}>
                                 <Plus size={16} />
-                                <span {...stylex.props(styles.itemName)}>New project</span>
+                                <Box render={<span />} xstyle={styles.itemName}>
+                                    New project
+                                </Box>
                             </Button>
                         )}
-                    </div>
-                    <div {...stylex.props(styles.items, styles.section)}>
-                        <div {...stylex.props(styles.sectionHeader)}>
+                    </Box>
+                    <Box xstyle={[styles.items, styles.section]}>
+                        <Box xstyle={styles.sectionHeader}>
                             <Text role="heading" aria-level={2} size="small" tone="muted" variant="label">
                                 Filters
                             </Text>
-                        </div>
+                        </Box>
                         <Button
                             variant={view === 'priority' ? 'secondary' : 'ghost'}
                             xstyle={styles.item}
@@ -168,7 +181,9 @@ export function Sidebar({
                             onClick={() => onView('priority')}
                         >
                             <Flag size={16} />
-                            <span {...stylex.props(styles.itemName)}>Priority 1</span>
+                            <Box render={<span />} xstyle={styles.itemName}>
+                                Priority 1
+                            </Box>
                         </Button>
                         <Button
                             variant={view === 'undated' ? 'secondary' : 'ghost'}
@@ -177,11 +192,13 @@ export function Sidebar({
                             onClick={() => onView('undated')}
                         >
                             <CalendarX2 size={16} />
-                            <span {...stylex.props(styles.itemName)}>No date</span>
+                            <Box render={<span />} xstyle={styles.itemName}>
+                                No date
+                            </Box>
                         </Button>
-                    </div>
-                    <div {...stylex.props(styles.items, styles.section)}>
-                        <div {...stylex.props(styles.sectionHeader)}>
+                    </Box>
+                    <Box xstyle={[styles.items, styles.section]}>
+                        <Box xstyle={styles.sectionHeader}>
                             <Text role="heading" aria-level={2} size="small" tone="muted" variant="label">
                                 Labels
                             </Text>
@@ -193,7 +210,7 @@ export function Sidebar({
                             >
                                 <Plus size={16} />
                             </Button>
-                        </div>
+                        </Box>
                         {data.labels.map((label) => (
                             <Button
                                 variant={view === `label:${label.id}` ? 'secondary' : 'ghost'}
@@ -203,18 +220,22 @@ export function Sidebar({
                                 onClick={() => onView(`label:${label.id}`)}
                             >
                                 <Tag size={15} {...stylex.props(styles.itemIcon, styles.accent(label.color))} />
-                                <span {...stylex.props(styles.itemName)}>{label.name}</span>
+                                <Box render={<span />} xstyle={styles.itemName}>
+                                    {label.name}
+                                </Box>
                             </Button>
                         ))}
                         {data.labels.length === 0 && (
                             <Button variant="ghost" xstyle={styles.item} onClick={() => onEntry({ kind: 'label' })}>
                                 <Plus size={16} />
-                                <span {...stylex.props(styles.itemName)}>New label</span>
+                                <Box render={<span />} xstyle={styles.itemName}>
+                                    New label
+                                </Box>
                             </Button>
                         )}
-                    </div>
-                </nav>
-            </aside>
+                    </Box>
+                </Box>
+            </Box>
         </>
     );
 }

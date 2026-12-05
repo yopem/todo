@@ -1,7 +1,18 @@
-export type Project = { id: number; name: string; color: string };
+export interface Project {
+    id: number;
+    name: string;
+    color: string;
+}
+
 export type Label = Project;
-export type Section = { id: number; project_id: number; name: string };
-export type Task = {
+
+export interface Section {
+    id: number;
+    project_id: number;
+    name: string;
+}
+
+export interface Task {
     id: number;
     project_id: number | null;
     section_id: number | null;
@@ -13,9 +24,17 @@ export type Task = {
     priority: number;
     completed: boolean;
     labels: number[];
-};
-export type WorkspaceData = { projects: Project[]; sections: Section[]; labels: Label[]; tasks: Task[] };
+}
+
+export interface WorkspaceData {
+    projects: Project[];
+    sections: Section[];
+    labels: Label[];
+    tasks: Task[];
+}
+
 export type TaskDraft = Omit<Task, 'id'>;
+
 export type View =
     | 'inbox'
     | 'today'
@@ -25,6 +44,7 @@ export type View =
     | 'undated'
     | `project:${number}`
     | `label:${number}`;
+
 export type Layout = 'list' | 'board' | 'calendar';
 
 export const colors = [
@@ -39,6 +59,7 @@ export const colors = [
 export function dateKey(date: Date) {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
+
     return `${date.getFullYear()}-${month}-${day}`;
 }
 
@@ -60,7 +81,9 @@ export function viewId(view: View, kind: 'project' | 'label') {
 
 export function matchesView(task: Task, view: View, today: string) {
     if (view === 'completed') return task.completed;
+
     if (task.completed) return false;
+
     switch (view) {
         case 'inbox':
             return task.project_id === null;
@@ -75,6 +98,7 @@ export function matchesView(task: Task, view: View, today: string) {
         default: {
             const project = viewId(view, 'project');
             const label = viewId(view, 'label');
+
             return project !== null ? task.project_id === project : label !== null && task.labels.includes(label);
         }
     }
@@ -82,6 +106,7 @@ export function matchesView(task: Task, view: View, today: string) {
 
 export function makeDraft(view: View, today: string, change: Partial<TaskDraft> = {}): TaskDraft {
     const label = viewId(view, 'label');
+
     return {
         title: '',
         description: null,
@@ -99,7 +124,9 @@ export function makeDraft(view: View, today: string, change: Partial<TaskDraft> 
 
 export function dateLabel(key: string, today: string) {
     if (key === today) return 'Today';
+
     if (key === dateKey(addDays(fromDateKey(today), 1))) return 'Tomorrow';
+
     return formatDate(fromDateKey(key), {
         month: 'short',
         day: 'numeric',

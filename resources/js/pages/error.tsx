@@ -1,28 +1,28 @@
 import * as stylex from '@stylexjs/stylex';
+
+import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
+import { Stack } from '@/components/ui/stack';
 import { Text } from '@/components/ui/text';
-import { tokens } from '@/styles/tokens.stylex';
 
 const styles = stylex.create({
-    main: {
-        display: 'grid',
-        minHeight: '100dvh',
-        justifyContent: 'center',
-        alignContent: 'center',
-        gap: 12,
-        padding: 24,
+    frame: {
+        blockSize: '100dvh',
+        inlineSize: 'calc(100% - 3rem)',
+        marginInline: 'auto',
     },
-    title: { fontWeight: 650 },
-    message: { color: tokens['--muted-foreground'] },
+    message: { marginBlock: 'auto', marginInline: 'auto' },
 });
 
 export function ErrorPage({ error }: { error: { status: number; message: string } }) {
     return (
-        <main {...stylex.props(styles.main)}>
-            <Heading render={<h1 />} xstyle={styles.title}>
-                {error.status}
-            </Heading>
-            <Text xstyle={styles.message}>{error.message}</Text>
-        </main>
+        <Box render={<main />}>
+            <Stack xstyle={styles.frame}>
+                <Stack xstyle={styles.message}>
+                    <Heading render={<h1 />}>{error.status}</Heading>
+                    <Text tone="muted">{error.message}</Text>
+                </Stack>
+            </Stack>
+        </Box>
     );
 }

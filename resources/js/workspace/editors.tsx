@@ -1,11 +1,10 @@
-import * as stylex from '@stylexjs/stylex';
-import { Text } from '@/components/ui/text';
-import { styles } from './editor.styles';
 import { useForm } from '@inertiajs/react';
+import * as stylex from '@stylexjs/stylex';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
+
+import { Box } from '@/components/ui/box';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
@@ -17,17 +16,21 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
-import { colors, type Task, type TaskDraft, type WorkspaceData } from './domain';
 
-export type EntryEditor = {
+import { colors, type Task, type TaskDraft, type WorkspaceData } from './domain';
+import { styles } from './editor.styles';
+
+export interface EntryEditor {
     kind: 'project' | 'section' | 'label';
     id?: number;
     projectId?: number;
     name?: string;
     color?: string;
-};
+}
 
 export function WorkspaceDialog({
     title,
@@ -60,19 +63,23 @@ export function WorkspaceDialog({
 
 function FieldErrors({ errors }: { errors: Record<string, string | undefined> }) {
     const messages = Object.values(errors).filter(Boolean);
+
     return (
         messages.length > 0 && (
-            <ul role="alert" {...stylex.props(styles.errors)}>
+            <Box render={<ul />} role="alert" xstyle={styles.errors}>
                 {messages.map((message, index) => (
-                    <li key={`${index}:${message}`}>{message}</li>
+                    <Box render={<li />} key={`${index}:${message}`}>
+                        {message}
+                    </Box>
                 ))}
-            </ul>
+            </Box>
         )
     );
 }
 
 function DeleteAction({ noun, onDelete, busy }: { noun: string; onDelete: () => void; busy: boolean }) {
     const [confirm, setConfirm] = useState(false);
+
     return confirm ? (
         <Button type="button" variant="destructive" onClick={onDelete} disabled={busy}>
             Confirm delete {noun}
@@ -100,7 +107,9 @@ function Choice({
             items={options}
             value={value}
             onValueChange={(next) => {
-                if (typeof next === 'string') onChange(next);
+                const selected = options.find((option) => option.value === next);
+
+                if (selected) onChange(selected.value);
             }}
         >
             <SelectTrigger id={id}>
@@ -134,22 +143,31 @@ export function TaskEditor({
 }) {
     const form = useForm<TaskDraft>(draft);
     const fields = form.data;
+
     const children = task ? data.tasks.filter((child) => child.parent_id === task.id) : [];
+
     const parent = data.tasks.find((candidate) => candidate.id === fields.parent_id);
+
     const projectOptions = [
         { value: 'none', label: 'Inbox' },
-        ...data.projects.map((project) => ({ value: String(project.id), label: project.name })),
+        ...data.projects.map((project) => ({
+            value: String(project.id),
+            label: project.name,
+        })),
     ];
+
     const sectionOptions = [
         { value: 'none', label: 'No section' },
         ...data.sections
             .filter((section) => section.project_id === fields.project_id)
             .map((section) => ({ value: String(section.id), label: section.name })),
     ];
+
     const priorities = [1, 2, 3, 4].map((priority) => ({
         value: String(priority),
         label: priority === 4 ? 'P4 · Normal' : `P${priority}`,
     }));
+
     const options = {
         preserveScroll: true,
         onSuccess: () => (parent ? onEditTask(parent) : onClose()),
@@ -157,6 +175,7 @@ export function TaskEditor({
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
         if (task) form.patch(`/tasks/${task.id}`, options);
         else form.post('/tasks', options);
     }
@@ -170,7 +189,7 @@ export function TaskEditor({
             <form onSubmit={save}>
                 <DialogPanel xstyle={styles.fields}>
                     <FieldErrors errors={form.errors} />
-                    <div {...stylex.props(styles.field)}>
+                    <Box xstyle={styles.field}>
                         <Label htmlFor="task-title">Task name</Label>
                         <Input
                             id="task-title"
@@ -180,8 +199,8 @@ export function TaskEditor({
                             placeholder="What needs to get done?"
                             onChange={(event) => form.setData('title', event.target.value)}
                         />
-                    </div>
-                    <div {...stylex.props(styles.field)}>
+                    </Box>
+                    <Box xstyle={styles.field}>
                         <Label htmlFor="task-description">Description</Label>
                         <Textarea
                             id="task-description"
@@ -189,10 +208,10 @@ export function TaskEditor({
                             placeholder="Add details"
                             onChange={(event) => form.setData('description', event.target.value || null)}
                         />
-                    </div>
+                    </Box>
                     {!parent && (
-                        <div {...stylex.props(styles.pair)}>
-                            <div {...stylex.props(styles.field)}>
+                        <Box xstyle={styles.pair}>
+                            <Box xstyle={styles.field}>
                                 <Label htmlFor="task-project">Project</Label>
                                 <Choice
                                     id="task-project"
@@ -206,8 +225,8 @@ export function TaskEditor({
                                     }
                                     options={projectOptions}
                                 />
-                            </div>
-                            <div {...stylex.props(styles.field)}>
+                            </Box>
+                            <Box xstyle={styles.field}>
                                 <Label htmlFor="task-section">Section</Label>
                                 <Choice
                                     id="task-section"
@@ -217,11 +236,11 @@ export function TaskEditor({
                                     }
                                     options={sectionOptions}
                                 />
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
                     )}
-                    <div {...stylex.props(styles.pair)}>
-                        <div {...stylex.props(styles.field)}>
+                    <Box xstyle={styles.pair}>
+                        <Box xstyle={styles.field}>
                             <Label htmlFor="task-date">Date</Label>
                             <Input
                                 id="task-date"
@@ -236,8 +255,8 @@ export function TaskEditor({
                                     });
                                 }}
                             />
-                        </div>
-                        <div {...stylex.props(styles.field)}>
+                        </Box>
+                        <Box xstyle={styles.field}>
                             <Label htmlFor="task-time">Time</Label>
                             <Input
                                 id="task-time"
@@ -246,9 +265,9 @@ export function TaskEditor({
                                 value={fields.due_time?.slice(0, 5) ?? ''}
                                 onChange={(event) => form.setData('due_time', event.target.value || null)}
                             />
-                        </div>
-                    </div>
-                    <div {...stylex.props(styles.field)}>
+                        </Box>
+                    </Box>
+                    <Box xstyle={styles.field}>
                         <Label htmlFor="task-priority">Priority</Label>
                         <Choice
                             id="task-priority"
@@ -256,11 +275,11 @@ export function TaskEditor({
                             onChange={(value) => form.setData('priority', Number(value))}
                             options={priorities}
                         />
-                    </div>
+                    </Box>
                     {data.labels.length > 0 && (
                         <fieldset {...stylex.props(styles.labels)}>
                             <legend>Labels</legend>
-                            <div {...stylex.props(styles.checks)}>
+                            <Box xstyle={styles.checks}>
                                 {data.labels.map((label) => (
                                     <Label key={label.id}>
                                         <Checkbox
@@ -277,7 +296,7 @@ export function TaskEditor({
                                         {label.name}
                                     </Label>
                                 ))}
-                            </div>
+                            </Box>
                         </fieldset>
                     )}
                     {task && (
@@ -290,11 +309,11 @@ export function TaskEditor({
                                 Completed
                             </Label>
                             {!parent && (
-                                <section aria-label="Subtasks">
+                                <Box render={<section />} aria-label="Subtasks">
                                     {children.length > 0 && (
-                                        <ul {...stylex.props(styles.subtasks)}>
+                                        <Box render={<ul />} xstyle={styles.subtasks}>
                                             {children.map((child) => (
-                                                <li key={child.id}>
+                                                <Box render={<li />} key={child.id}>
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -305,14 +324,14 @@ export function TaskEditor({
                                                         {child.completed ? '✓ ' : ''}
                                                         {child.title}
                                                     </Button>
-                                                </li>
+                                                </Box>
                                             ))}
-                                        </ul>
+                                        </Box>
                                     )}
                                     <Button type="button" variant="outline" onClick={() => onAddChild(task)}>
                                         <Plus size={15} /> Add subtask
                                     </Button>
-                                </section>
+                                </Box>
                             )}
                         </>
                     )}
@@ -339,25 +358,31 @@ export function TaskEditor({
 
 export function NameEditor({ entry, onClose }: { entry: EntryEditor; onClose: () => void }) {
     const { kind, id, projectId } = entry;
+
     const initial =
         kind === 'section'
             ? { name: entry.name ?? '', project_id: projectId }
             : { name: entry.name ?? '', color: entry.color ?? colors[0][0] };
+
     const form = useForm<{ name: string; color?: string; project_id?: number }>(initial);
+
     const url = `/${kind}s`;
     const options = { preserveScroll: true, onSuccess: onClose };
     const title = `${id ? 'Edit' : 'Add'} ${kind}`;
+
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
         if (id) form.patch(`${url}/${id}`, options);
         else form.post(url, options);
     }
+
     return (
         <WorkspaceDialog title={title} onClose={onClose}>
             <form onSubmit={save}>
                 <DialogPanel xstyle={styles.fields}>
                     <FieldErrors errors={form.errors} />
-                    <div {...stylex.props(styles.field)}>
+                    <Box xstyle={styles.field}>
                         <Label htmlFor="entry-name">Name</Label>
                         <Input
                             id="entry-name"
@@ -366,9 +391,9 @@ export function NameEditor({ entry, onClose }: { entry: EntryEditor; onClose: ()
                             maxLength={100}
                             onChange={(event) => form.setData('name', event.target.value)}
                         />
-                    </div>
+                    </Box>
                     {kind !== 'section' && (
-                        <div {...stylex.props(styles.field)}>
+                        <Box xstyle={styles.field}>
                             <Label htmlFor="entry-color">Color</Label>
                             <Choice
                                 id="entry-color"
@@ -376,7 +401,7 @@ export function NameEditor({ entry, onClose }: { entry: EntryEditor; onClose: ()
                                 onChange={(color) => form.setData('color', color)}
                                 options={colors.map(([value, label]) => ({ value, label }))}
                             />
-                        </div>
+                        </Box>
                     )}
                     {id && kind === 'project' && (
                         <Text tone="muted" size="small">
@@ -420,9 +445,11 @@ export function SearchDialog({
 }) {
     const [query, setQuery] = useState('');
     const clean = query.trim().toLocaleLowerCase();
+
     const results = clean
         ? tasks.filter((task) => `${task.title}\n${task.description ?? ''}`.toLocaleLowerCase().includes(clean))
         : [];
+
     return (
         <WorkspaceDialog title="Search tasks" onClose={onClose}>
             <DialogPanel xstyle={styles.fields}>
@@ -432,7 +459,7 @@ export function SearchDialog({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search by name or description"
                 />
-                <div aria-live="polite" {...stylex.props(styles.results)}>
+                <Box aria-live="polite" xstyle={styles.results}>
                     {clean && results.length === 0 && (
                         <Text tone="muted" size="small">
                             No matching tasks.
@@ -451,7 +478,7 @@ export function SearchDialog({
                             {task.completed && <small {...stylex.props(styles.completedResult)}>Completed</small>}
                         </Button>
                     ))}
-                </div>
+                </Box>
             </DialogPanel>
         </WorkspaceDialog>
     );

@@ -2,14 +2,16 @@ import './styles/styles.css';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import { createInertiaApp, router } from '@inertiajs/react';
-import { ThemeProvider } from './themes/theme-provider';
+
 import { ErrorPage } from './pages/error';
 import { Workspace } from './pages/workspace';
+import { ThemeProvider } from './themes/theme-provider';
 
 void createInertiaApp({
     withApp: (app) => <ThemeProvider storageKey="todo-theme">{app}</ThemeProvider>,
     resolve(name) {
         if (name === 'workspace') return Workspace;
+
         if (name === 'error') return ErrorPage;
         throw new Error(`Unknown Inertia page: ${name}`);
     },
@@ -19,8 +21,8 @@ void createInertiaApp({
     },
 });
 
-if (import.meta.env.DEV && typeof document !== 'undefined') {
-    document.addEventListener('laravel:restarted', (event) => {
+if (import.meta.hot) {
+    globalThis.document?.addEventListener('laravel:restarted', (event) => {
         event.preventDefault();
         router.reload();
     });

@@ -1,17 +1,18 @@
-import * as stylex from '@stylexjs/stylex';
-import { Box } from '@/components/ui/box';
-import { Container } from '@/components/ui/container';
-import { HStack } from '@/components/ui/hstack';
-import { ThemeSwitcher } from '@/components/theme-switcher';
-import { Heading } from '@/components/ui/heading';
-import { Text } from '@/components/ui/text';
-import { styles } from '@/workspace/app.styles';
 import { Head, router } from '@inertiajs/react';
+import * as stylex from '@stylexjs/stylex';
 import { CalendarDays, CheckCircle2, ChevronRight, Columns3, Ellipsis, Hash, List, Menu, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+
+import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Badge } from '@/components/ui/badge';
+import { Box } from '@/components/ui/box';
 import { Button } from '@/components/ui/button';
+import { Container } from '@/components/ui/container';
+import { Heading } from '@/components/ui/heading';
+import { HStack } from '@/components/ui/hstack';
+import { Text } from '@/components/ui/text';
+import { styles } from '@/workspace/app.styles';
 import {
     addDays,
     dateKey,
@@ -31,7 +32,7 @@ import { NameEditor, SearchDialog, TaskEditor, type EntryEditor } from '@/worksp
 import { Sidebar } from '@/workspace/sidebar';
 import { EmptyTasks, CalendarView, TaskGroups, type Group, type TaskContent } from '@/workspace/task-views';
 
-const names = {
+const names: Partial<Record<View, string>> = {
     today: 'Today',
     inbox: 'Inbox',
     upcoming: 'Upcoming',
@@ -39,6 +40,15 @@ const names = {
     priority: 'Priority 1',
     undated: 'No date',
 };
+
+const subtitles: Partial<Record<View, string>> = {
+    inbox: 'A place to capture tasks before you organize them.',
+    upcoming: 'See what is scheduled and make time for what comes next.',
+    completed: 'Review what you finished or reopen a task.',
+    priority: 'Tasks with your highest priority.',
+    undated: 'Tasks that do not have a date yet.',
+};
+
 const layouts = [
     { value: 'list', name: 'List', icon: List },
     { value: 'board', name: 'Board', icon: Columns3 },
@@ -47,14 +57,20 @@ const layouts = [
 
 const navigationKey = 'todo-workspace-navigation';
 
-type WorkspaceNavigation = { view: View; layouts: Partial<Record<View, Layout>> };
+interface WorkspaceNavigation {
+    view: View;
+    layouts: Partial<Record<View, Layout>>;
+}
 
 function readNavigation(data: WorkspaceData): WorkspaceNavigation {
     const fallback: WorkspaceNavigation = { view: 'today', layouts: {} };
+
     try {
         const stored = localStorage.getItem(navigationKey);
         const saved: unknown = stored ? JSON.parse(stored) : null;
-        if (!saved || typeof saved !== 'object' || !('view' in saved) || !('layouts' in saved)) return fallback;
+
+        if (!(saved instanceof Object) || !('view' in saved) || !('layouts' in saved)) return fallback;
+
         const views: View[] = [
             'today',
             'inbox',
@@ -65,15 +81,23 @@ function readNavigation(data: WorkspaceData): WorkspaceNavigation {
             ...data.projects.map((project): View => `project:${project.id}`),
             ...data.labels.map((label): View => `label:${label.id}`),
         ];
+
         const storedLayouts = saved.layouts;
-        if (storedLayouts && typeof storedLayouts === 'object') {
-            for (const [key, value] of Object.entries(storedLayouts)) {
-                const view = views.find((candidate) => candidate === key);
-                if (view && (value === 'list' || value === 'board' || value === 'calendar'))
+
+        if (storedLayouts instanceof Object) {
+            for (const view of views) {
+                const value: unknown = Object.getOwnPropertyDescriptor(storedLayouts, view)?.value;
+
+                if (value === 'list' || value === 'board' || value === 'calendar') {
                     fallback.layouts[view] = value;
+                }
             }
         }
-        return { ...fallback, view: views.find((candidate) => candidate === saved.view) ?? 'today' };
+
+        return {
+            ...fallback,
+            view: views.find((candidate) => candidate === saved.view) ?? 'today',
+        };
     } catch {
         return fallback;
     }
@@ -81,12 +105,18 @@ function readNavigation(data: WorkspaceData): WorkspaceNavigation {
 
 function taskGroups(data: WorkspaceData, view: View, projectId: number | null, today: string): Group[] {
     const visible = data.tasks.filter((task) => matchesView(task, view, today));
+
     const tasks = visible.filter(
         (task) => task.parent_id === null || !visible.some((parent) => parent.id === task.parent_id),
     );
+
     if (projectId !== null) {
         return [
-            { id: null, name: 'No section', tasks: tasks.filter((task) => task.section_id === null) },
+            {
+                id: null,
+                name: 'No section',
+                tasks: tasks.filter((task) => task.section_id === null),
+            },
             ...data.sections
                 .filter((section) => section.project_id === projectId)
                 .map((section) => ({
@@ -96,8 +126,10 @@ function taskGroups(data: WorkspaceData, view: View, projectId: number | null, t
                 })),
         ];
     }
+
     if (view === 'upcoming') {
         const dates = [...new Set([today, ...tasks.flatMap((task) => (task.due_date ? [task.due_date] : []))])].sort();
+
         return dates.map((date) => ({
             id: null,
             date,
@@ -105,9 +137,14 @@ function taskGroups(data: WorkspaceData, view: View, projectId: number | null, t
             tasks: tasks.filter((task) => task.due_date === date),
         }));
     }
+
     if (view === 'today' && tasks.some((task) => task.due_date && task.due_date < today)) {
         return [
-            { id: null, name: 'Overdue', tasks: tasks.filter((task) => task.due_date !== today) },
+            {
+                id: null,
+                name: 'Overdue',
+                tasks: tasks.filter((task) => task.due_date !== today),
+            },
             {
                 id: null,
                 date: today,
@@ -116,25 +153,30 @@ function taskGroups(data: WorkspaceData, view: View, projectId: number | null, t
             },
         ];
     }
+
     return [{ id: null, name: '', tasks }];
 }
 
 function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceData; onDay: (key: string) => void }) {
     const first = fromDateKey(today);
     const days = Array.from({ length: 7 }, (_, index) => addDays(first, index));
+
     const next = data.tasks
         .filter((task) => !task.completed && task.due_date && task.due_date > today)
         .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))[0];
+
     return (
-        <aside {...stylex.props(styles.week)} aria-label="Week at a glance">
-            <div {...stylex.props(styles.weekHeader)}>
+        <Box render={<aside />} xstyle={styles.week} aria-label="Week at a glance">
+            <Box xstyle={styles.weekHeader}>
                 <CalendarDays size={17} />
                 <Heading>Week at a glance</Heading>
-            </div>
-            <div {...stylex.props(styles.weekDays)}>
+            </Box>
+            <Box xstyle={styles.weekDays}>
                 {days.map((date) => {
                     const key = dateKey(date);
+
                     const hasTasks = data.tasks.some((task) => !task.completed && task.due_date === key);
+
                     return (
                         <Button
                             type="button"
@@ -146,17 +188,17 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
                             aria-current={key === today ? 'date' : undefined}
                             onClick={() => onDay(key)}
                         >
-                            <span>{formatDate(date, { weekday: 'short' })}</span>
+                            <Box render={<span />}>{formatDate(date, { weekday: 'short' })}</Box>
                             <strong {...stylex.props(styles.weekDate)}>{date.getDate()}</strong>
                             <i {...stylex.props(styles.weekDot, hasTasks && styles.scheduledDot)} />
                         </Button>
                     );
                 })}
-            </div>
-            <div {...stylex.props(styles.weekFooter)}>
-                <span>
+            </Box>
+            <Box xstyle={styles.weekFooter}>
+                <Box render={<span />}>
                     {next?.due_date ? `Next task: ${dateLabel(next.due_date, today)}` : 'Nothing scheduled after today'}
-                </span>
+                </Box>
                 <Button
                     variant="ghost"
                     size="icon"
@@ -165,8 +207,8 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
                 >
                     <ChevronRight size={17} />
                 </Button>
-            </div>
-        </aside>
+            </Box>
+        </Box>
     );
 }
 
@@ -182,28 +224,32 @@ export function Workspace(data: WorkspaceData) {
     const [search, setSearch] = useState(false);
     const [busy, setBusy] = useState(false);
     const [mutationError, setMutationError] = useState(false);
+
     const project = data.projects.find((item) => item.id === viewId(currentView, 'project'));
+
     const label = data.labels.find((item) => item.id === viewId(currentView, 'label'));
+
     const view =
         (!project && currentView.startsWith('project:')) || (!label && currentView.startsWith('label:'))
             ? 'today'
             : currentView;
-    const title = project?.name ?? label?.name ?? (view in names ? names[view as keyof typeof names] : 'Today');
+
+    const title = project?.name ?? label?.name ?? names[view] ?? 'Today';
+
     const layout = layoutsByView[view] ?? 'list';
     const groups = taskGroups(data, view, project?.id ?? null, today);
     const done = view === 'completed';
     const count = groups.reduce((total, group) => total + group.tasks.length, 0);
     const empty = count === 0 && !project && view !== 'upcoming';
+
     const subtitle =
         view === 'today'
-            ? formatDate(fromDateKey(today), { weekday: 'long', month: 'long', day: 'numeric' })
-            : ({
-                  inbox: 'A place to capture tasks before you organize them.',
-                  upcoming: 'See what is scheduled and make time for what comes next.',
-                  completed: 'Review what you finished or reopen a task.',
-                  priority: 'Tasks with your highest priority.',
-                  undated: 'Tasks that do not have a date yet.',
-              }[view as string] ?? (project ? 'Organize your tasks into sections.' : 'Tasks with this label.'));
+            ? formatDate(fromDateKey(today), {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+              })
+            : (subtitles[view] ?? (project ? 'Organize your tasks into sections.' : 'Tasks with this label.'));
 
     function closeNavigation() {
         if (!mobileOpen) return;
@@ -213,6 +259,7 @@ export function Workspace(data: WorkspaceData) {
 
     function saveNavigation(next: WorkspaceNavigation) {
         setNavigation(next);
+
         try {
             localStorage.setItem(navigationKey, JSON.stringify(next));
         } catch {
@@ -221,7 +268,10 @@ export function Workspace(data: WorkspaceData) {
     }
 
     function changeView(next: View, layout?: Layout) {
-        saveNavigation({ view: next, layouts: layout ? { ...layoutsByView, [next]: layout } : layoutsByView });
+        saveNavigation({
+            view: next,
+            layouts: layout ? { ...layoutsByView, [next]: layout } : layoutsByView,
+        });
         closeNavigation();
         setMutationError(false);
     }
@@ -255,7 +305,14 @@ export function Workspace(data: WorkspaceData) {
 
     function editSection(id: number) {
         const section = data.sections.find((item) => item.id === id);
-        if (section) setEntry({ kind: 'section', id, projectId: section.project_id, name: section.name });
+
+        if (section)
+            setEntry({
+                kind: 'section',
+                id,
+                projectId: section.project_id,
+                name: section.name,
+            });
     }
 
     const content: TaskContent = {
@@ -268,9 +325,11 @@ export function Workspace(data: WorkspaceData) {
         onAdd: addTask,
         busy,
     };
+
     const calendarTasks = data.tasks.filter((task) =>
         view === 'upcoming' ? !task.completed && task.due_date : matchesView(task, view, today),
     );
+
     return (
         <Box xstyle={styles.shell}>
             <Head title={`${title} · Todo`} />
@@ -298,10 +357,10 @@ export function Workspace(data: WorkspaceData) {
                     setMobileOpen(false);
                 }}
             />
-            <main {...stylex.props(styles.main)} id="workspace-content" inert={mobileOpen}>
-                <header {...stylex.props(styles.bar)}>
-                    <div {...stylex.props(styles.location)}>
-                        <span {...stylex.props(styles.mobileMenu)}>
+            <Box render={<main />} xstyle={styles.main} id="workspace-content" inert={mobileOpen}>
+                <Box render={<header />} xstyle={styles.bar}>
+                    <Box xstyle={styles.location}>
+                        <Box render={<span />} xstyle={styles.mobileMenu}>
                             <Button
                                 size="icon"
                                 variant="ghost"
@@ -312,12 +371,14 @@ export function Workspace(data: WorkspaceData) {
                             >
                                 <Menu size={19} />
                             </Button>
-                        </span>
-                        <span {...stylex.props(styles.locationHint)}>Workspace</span>
+                        </Box>
+                        <Box render={<span />} xstyle={styles.locationHint}>
+                            Workspace
+                        </Box>
                         <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
                         <strong {...stylex.props(styles.locationName)}>{title}</strong>
-                    </div>
-                    <div {...stylex.props(styles.tools)}>
+                    </Box>
+                    <Box xstyle={styles.tools}>
                         {project && (
                             <Button
                                 variant="ghost"
@@ -338,11 +399,10 @@ export function Workspace(data: WorkspaceData) {
                                 <Ellipsis size={19} />
                             </Button>
                         )}
-                        {(project || view === 'upcoming') && (
-                            <div {...stylex.props(styles.layoutSwitch)} role="group" aria-label="Layout">
-                                {layouts
-                                    .filter((item) => project || item.value !== 'board')
-                                    .map(({ value, name, icon: Icon }) => (
+                        {(project !== undefined || view === 'upcoming') && (
+                            <Box xstyle={styles.layoutSwitch} role="group" aria-label="Layout">
+                                {layouts.map(({ value, name, icon: Icon }) =>
+                                    !project && value === 'board' ? null : (
                                         <Button
                                             variant={layout === value ? 'outline' : 'ghost'}
                                             size="sm"
@@ -352,17 +412,18 @@ export function Workspace(data: WorkspaceData) {
                                             onClick={() => changeView(view, value)}
                                         >
                                             <Icon size={16} {...stylex.props(styles.layoutIcon)} />
-                                            <span>{name}</span>
+                                            <Box render={<span />}>{name}</Box>
                                         </Button>
-                                    ))}
-                            </div>
+                                    ),
+                                )}
+                            </Box>
                         )}
                         <ThemeSwitcher />
-                    </div>
-                </header>
+                    </Box>
+                </Box>
                 <Container xstyle={styles.content}>
                     <HStack xstyle={styles.headingRow}>
-                        <div>
+                        <Box>
                             <Heading render={<h1 />} xstyle={styles.title}>
                                 {project && (
                                     <Hash
@@ -376,8 +437,8 @@ export function Workspace(data: WorkspaceData) {
                             <Text tone="muted" size="small" xstyle={styles.subtitle}>
                                 {subtitle}
                             </Text>
-                        </div>
-                        <div {...stylex.props(styles.actions)}>
+                        </Box>
+                        <Box xstyle={styles.actions}>
                             {project && (
                                 <Button
                                     variant="outline"
@@ -391,15 +452,15 @@ export function Workspace(data: WorkspaceData) {
                                     <Plus size={16} /> Add task
                                 </Button>
                             )}
-                        </div>
+                        </Box>
                     </HStack>
                     {mutationError && (
                         <Text role="alert" xstyle={styles.errors}>
                             Could not update the task. Try again.
                         </Text>
                     )}
-                    <div {...stylex.props(styles.body, view === 'today' && styles.todayBody)}>
-                        <div>
+                    <Box xstyle={[styles.body, view === 'today' && styles.todayBody]}>
+                        <Box>
                             {layout === 'calendar' ? (
                                 <CalendarView
                                     date={calendarDate}
@@ -414,15 +475,15 @@ export function Workspace(data: WorkspaceData) {
                             ) : (
                                 <>
                                     {!project && view !== 'upcoming' && (
-                                        <div {...stylex.props(styles.summary)}>
-                                            <div {...stylex.props(styles.summaryRow)}>
+                                        <Box xstyle={styles.summary}>
+                                            <Box xstyle={styles.summaryRow}>
                                                 <CheckCircle2 size={16} />
                                                 <strong {...stylex.props(styles.summaryTitle)}>
                                                     {done ? 'Completed tasks' : 'Tasks'}
                                                 </strong>
-                                            </div>
+                                            </Box>
                                             <Badge variant="secondary">{count}</Badge>
-                                        </div>
+                                        </Box>
                                     )}
                                     {empty ? (
                                         <EmptyTasks
@@ -440,11 +501,11 @@ export function Workspace(data: WorkspaceData) {
                                     )}
                                 </>
                             )}
-                        </div>
+                        </Box>
                         {view === 'today' && <WeekPreview today={today} data={data} onDay={openDay} />}
-                    </div>
+                    </Box>
                 </Container>
-            </main>
+            </Box>
             {entry && (
                 <NameEditor
                     key={`${entry.kind}:${entry.id ?? 'new'}`}
