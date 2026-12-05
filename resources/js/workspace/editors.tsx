@@ -372,6 +372,7 @@ export function TaskEditor({
                     due_date: date,
                     due_time: date ? fields.due_time : null,
                     duration_minutes: date ? fields.duration_minutes : null,
+                    reminder_minutes: date ? fields.reminder_minutes : null,
                     recurrence: date ? fields.recurrence : null,
                   })
                 }}
@@ -391,6 +392,7 @@ export function TaskEditor({
                     ...fields,
                     due_time: time,
                     duration_minutes: time ? fields.duration_minutes : null,
+                    reminder_minutes: time ? fields.reminder_minutes : null,
                   })
                 }}
               />
@@ -409,6 +411,28 @@ export function TaskEditor({
                 onChange={(event) =>
                   form.setData(
                     "duration_minutes",
+                    event.target.value ? event.target.valueAsNumber : null,
+                  )
+                }
+              />
+            </Box>
+          )}
+          {fields.due_date && fields.due_time && (
+            <Box xstyle={styles.field}>
+              <Label htmlFor="task-reminder">
+                Reminder (minutes before start)
+              </Label>
+              <Input
+                id="task-reminder"
+                type="number"
+                min={0}
+                max={10080}
+                step={1}
+                value={fields.reminder_minutes ?? ""}
+                placeholder="No reminder"
+                onChange={(event) =>
+                  form.setData(
+                    "reminder_minutes",
                     event.target.value ? event.target.valueAsNumber : null,
                   )
                 }

@@ -24,6 +24,7 @@ export interface Task {
   due_date: string | null
   due_time: string | null
   duration_minutes: number | null
+  reminder_minutes: number | null
   recurrence: Recurrence | null
   priority: number
   completed: boolean
@@ -132,6 +133,7 @@ export function makeDraft(
     due_date: view === "today" || view === "upcoming" ? today : null,
     due_time: null,
     duration_minutes: null,
+    reminder_minutes: null,
     recurrence: null,
     priority: view === "priority" ? 1 : 4,
     completed: false,

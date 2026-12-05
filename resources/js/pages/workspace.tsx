@@ -59,6 +59,7 @@ import {
 } from "@/workspace/saved-filter-store"
 import { compileSavedFilter } from "@/workspace/saved-filters"
 import { Sidebar } from "@/workspace/sidebar"
+import { TaskReminders } from "@/workspace/task-reminders"
 import {
   EmptyTasks,
   CalendarView,
@@ -588,6 +589,16 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
               Could not update the task. Try again.
             </Text>
           )}
+          {!unavailable &&
+            data.tasks.some(
+              (task) => !task.completed && task.reminder_minutes != null,
+            ) && (
+              <TaskReminders
+                scope={scope}
+                tasks={data.tasks}
+                onEdit={editTask}
+              />
+            )}
           {!unavailable && (
             <Box xstyle={[styles.body, view === "today" && styles.todayBody]}>
               <Box>
