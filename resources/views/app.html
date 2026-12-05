@@ -4,6 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="description" content="A local task planner with projects and a calendar.">
         <meta property="og:type" content="website">
         <meta property="og:title" content="Todo">
         <meta property="og:description" content="A local task planner with projects and a calendar.">
@@ -12,14 +14,10 @@
         <meta property="og:image:height" content="1440">
         <meta property="og:image:alt" content="Yopem logo">
         <meta name="twitter:card" content="summary_large_image">
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/icons/favicon-96x96.png" type="image/png" sizes="96x96">
-        <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-        <link rel="manifest" href="/icons/site.webmanifest">
+        {% include "icons" %}
 
         {{ vite_react_refresh() }}
-        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ vite("resources/js/app.tsx") }}
         {{ inertia_head }}
     </head>
     <body>

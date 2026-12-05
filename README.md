@@ -57,6 +57,12 @@ npm run types:check
 npm run build
 ```
 
+## Search and sharing
+
+`/about` is the public product page. `/sitemap.xml` lists only that page, and `/robots.txt` links to the sitemap. Set `APP_URL` to the canonical origin to generate absolute sitemap and social image URLs.
+
+The workspace and calendar subscription use `noindex`. This does not control access. Keep the Todo server on loopback or behind access controls.
+
 ## License
 
 [MIT](LICENSE.md)

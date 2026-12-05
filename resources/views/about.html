@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        {% set title = "Todo — Task Planner and Calendar" %}
+        {% set description = "Plan your day with Todo. Organize tasks into projects, set repeat schedules, and see what's coming up on your calendar." %}
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
+        <title>{{ title }}</title>
+        <meta name="description" content="{{ description }}">
+        <link rel="canonical" href="{{ canonical }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Todo">
+        <meta property="og:title" content="{{ title }}">
+        <meta property="og:description" content="{{ description }}">
+        <meta property="og:url" content="{{ canonical }}">
+        <meta property="og:image" content="{{ image_url }}">
+        <meta property="og:image:width" content="3500">
+        <meta property="og:image:height" content="1440">
+        <meta property="og:image:alt" content="Yopem logo">
+        <meta name="twitter:card" content="summary_large_image">
+        {% include "icons" %}
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@type": "WebApplication",
+                "name": "Todo",
+                "url": {{ canonical|tojson }},
+                "description": {{ description|tojson }},
+                "applicationCategory": "ProductivityApplication",
+                "image": {{ image_url|tojson }}
+            }
+        </script>
+    </head>
+    <body>
+        <main>
+            <h1>Todo</h1>
+            <p>{{ description }}</p>
+            <p>Use lists and boards to organize projects. Review your schedule in the month, week, or three-day calendar.</p>
+            <p><a href="/">Open the task workspace</a></p>
+        </main>
+    </body>
+</html>
