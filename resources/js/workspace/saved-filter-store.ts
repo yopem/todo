@@ -29,9 +29,11 @@ function isSavedFilter(value: unknown): value is SavedFilter {
   )
 }
 
-export function readSavedFilters(): SavedFilter[] {
+export function readSavedFilters(scope: string): SavedFilter[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]")
+    const value: unknown = JSON.parse(
+      localStorage.getItem(`${storageKey}:${scope}`) ?? "[]",
+    )
 
     return Array.isArray(value) ? value.filter(isSavedFilter) : []
   } catch {
@@ -39,9 +41,9 @@ export function readSavedFilters(): SavedFilter[] {
   }
 }
 
-export function storeSavedFilters(filters: SavedFilter[]) {
+export function storeSavedFilters(scope: string, filters: SavedFilter[]) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(filters))
+    localStorage.setItem(`${storageKey}:${scope}`, JSON.stringify(filters))
 
     return true
   } catch {

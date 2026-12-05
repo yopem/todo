@@ -235,6 +235,7 @@ export function Subtasks({
 }
 
 export function TaskEditor({
+  base,
   task,
   draft,
   data,
@@ -242,6 +243,7 @@ export function TaskEditor({
   onAddChild,
   onEditTask,
 }: {
+  base: string
   task?: Task
   draft: TaskDraft
   data: WorkspaceData
@@ -288,8 +290,8 @@ export function TaskEditor({
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (task) form.patch(`/tasks/${task.id}`, options)
-    else form.post("/tasks", options)
+    if (task) form.patch(`${base}/tasks/${task.id}`, options)
+    else form.post(`${base}/tasks`, options)
   }
 
   return (
@@ -474,7 +476,7 @@ export function TaskEditor({
             <DeleteAction
               noun="task"
               busy={form.processing}
-              onDelete={() => form.delete(`/tasks/${task.id}`, options)}
+              onDelete={() => form.delete(`${base}/tasks/${task.id}`, options)}
             />
           )}
           <Button type="button" variant="outline" onClick={onClose}>
@@ -490,9 +492,11 @@ export function TaskEditor({
 }
 
 export function NameEditor({
+  base,
   entry,
   onClose,
 }: {
+  base: string
   entry: EntryEditor
   onClose: () => void
 }) {
@@ -507,7 +511,7 @@ export function NameEditor({
     initial,
   )
 
-  const url = `/${kind}s`
+  const url = `${base}/${kind}s`
   const options = { preserveScroll: true, onSuccess: onClose }
   const title = `${id ? "Edit" : "Add"} ${kind}`
 

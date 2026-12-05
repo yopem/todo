@@ -1,7 +1,11 @@
+use app::models::{User, Workspace};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
 async fn search_metadata_lists_only_the_public_about_page(app: Application) {
+    let user = User::factory().create().await.unwrap();
+    let workspace = Workspace::create_with_owner("Test workspace", user.id).await.unwrap();
+    let path = format!("/workspaces/{}", workspace.id);
     let origin = app.config().app.url.trim_end_matches('/');
     let canonical = format!("{origin}/about");
 
@@ -37,7 +41,8 @@ async fn search_metadata_lists_only_the_public_about_page(app: Application) {
         .assert_header("content-type", "text/plain; charset=utf-8");
     assert!(robots.text().contains(&format!("Sitemap: {origin}/sitemap.xml")));
 
-    app.get("/")
+    app.get(&path)
+        .acting_as(&user)
         .await
         .assert_ok()
         .assert_see(r#"name="robots" content="noindex, nofollow""#);
@@ -45,7 +50,8 @@ async fn search_metadata_lists_only_the_public_about_page(app: Application) {
         .await
         .assert_status(404)
         .assert_see("noindex");
-    app.get("/calendar.ics")
+    app.get(format!("{path}/calendar.ics"))
+        .acting_as(&user)
         .await
         .assert_ok()
         .assert_header("x-robots-tag", "noindex");

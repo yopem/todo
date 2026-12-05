@@ -6,6 +6,7 @@ import { createInertiaApp, router } from "@inertiajs/react"
 import { ErrorPage } from "./pages/error"
 import { Login } from "./pages/login"
 import { Workspace } from "./pages/workspace"
+import { Workspaces } from "./pages/workspaces"
 import { ThemeProvider } from "./themes/theme-provider"
 
 void createInertiaApp({
@@ -18,6 +19,9 @@ void createInertiaApp({
     if (name === "error") return ErrorPage
 
     if (name === "login") return Login
+
+    if (name === "workspaces") return Workspaces
+
     throw new Error(`Unknown Inertia page: ${name}`)
   },
   serverHead: true,

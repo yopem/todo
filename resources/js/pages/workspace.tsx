@@ -1,4 +1,4 @@
-import { Head, router, usePage } from "@inertiajs/react"
+import { Head, Link, router, usePage } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
   CalendarDays,
@@ -66,6 +66,7 @@ import {
   type Group,
   type TaskContent,
 } from "@/workspace/task-views"
+import { WorkspaceMembers, type Member } from "@/workspace/workspace-members"
 
 const names: Partial<Record<View, string>> = {
   today: "Today",
@@ -242,12 +243,32 @@ function WeekPreview({
   )
 }
 
-export function Workspace(data: WorkspaceData) {
+interface WorkspaceProps extends WorkspaceData {
+  accountId: number
+  workspaceId: number
+  workspaceName: string
+  role: "owner" | "member"
+  members: Member[]
+}
+
+export function Workspace(data: WorkspaceProps) {
+  return (
+    <WorkspaceContent
+      key={`${data.accountId}:${data.workspaceId}`}
+      data={data}
+    />
+  )
+}
+
+function WorkspaceContent({ data }: { data: WorkspaceProps }) {
+  const base = `/workspaces/${data.workspaceId}`
+  const scope = `${data.accountId}:${data.workspaceId}`
+  const [showMembers, setShowMembers] = useState(false)
   const today = dateKey(new Date())
-  const [filters, setFilters] = useState(readSavedFilters)
+  const [filters, setFilters] = useState(() => readSavedFilters(scope))
 
   const url = usePage().url
-  const location = workspaceLocation(url)
+  const location = workspaceLocation(base, url)
   const { view, date, period } = location
   const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -307,9 +328,9 @@ export function Workspace(data: WorkspaceData) {
     date?: string,
     period?: CalendarPeriod,
   ) {
-    const href = workspaceHref(next, { layout, date, period })
+    const href = workspaceHref(base, next, { layout, date, period })
 
-    if (layout) rememberLayout(next, layout)
+    if (layout) rememberLayout(scope, next, layout)
     closeNavigation()
     setMutationError(false)
 
@@ -322,7 +343,7 @@ export function Workspace(data: WorkspaceData) {
       ? filters.map((item) => (item.id === next.id ? next : item))
       : [...filters, next]
 
-    if (!storeSavedFilters(updated)) return false
+    if (!storeSavedFilters(scope, updated)) return false
     setFilters(updated)
     setFilterEditor(undefined)
     changeView(next.id)
@@ -333,7 +354,7 @@ export function Workspace(data: WorkspaceData) {
   function deleteFilter(removed: SavedFilter) {
     const remaining = filters.filter((item) => item.id !== removed.id)
 
-    if (!storeSavedFilters(remaining)) return false
+    if (!storeSavedFilters(scope, remaining)) return false
     setFilters(remaining)
     setFilterEditor(undefined)
     changeView("today")
@@ -360,7 +381,7 @@ export function Workspace(data: WorkspaceData) {
   ) {
     if (busy) return
     setMutationError(false)
-    router.patch(`/tasks/${task.id}`, changes, {
+    router.patch(`${base}/tasks/${task.id}`, changes, {
       preserveScroll: true,
       onStart: () => setBusy(true),
       onError: () => setMutationError(true),
@@ -413,6 +434,8 @@ export function Workspace(data: WorkspaceData) {
       </a>
       <Sidebar
         data={data}
+        base={base}
+        scope={scope}
         view={view}
         today={today}
         mobileOpen={mobileOpen}
@@ -454,7 +477,7 @@ export function Workspace(data: WorkspaceData) {
               </Button>
             </Box>
             <Box render={<span />} xstyle={styles.locationHint}>
-              Workspace
+              {data.workspaceName}
             </Box>
             <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
             <strong {...stylex.props(styles.locationName)}>{title}</strong>
@@ -502,6 +525,14 @@ export function Workspace(data: WorkspaceData) {
                   ),
                 )}
               </Box>
+            )}
+            <Button variant="ghost" render={<Link href="/workspaces" />}>
+              Workspaces
+            </Button>
+            {data.role === "owner" && (
+              <Button variant="ghost" onClick={() => setShowMembers(true)}>
+                Members
+              </Button>
             )}
             <ThemeSwitcher />
           </Box>
@@ -615,8 +646,16 @@ export function Workspace(data: WorkspaceData) {
           )}
         </Container>
       </Box>
+      {showMembers && (
+        <WorkspaceMembers
+          base={base}
+          members={data.members}
+          onClose={() => setShowMembers(false)}
+        />
+      )}
       {entry && (
         <NameEditor
+          base={base}
           key={`${entry.kind}:${entry.id ?? "new"}`}
           entry={entry}
           onClose={() => setEntry(undefined)}
@@ -632,6 +671,7 @@ export function Workspace(data: WorkspaceData) {
       )}
       {editor && (
         <TaskEditor
+          base={base}
           key={`${editor.task?.id ?? "new"}:${editor.draft.parent_id ?? ""}`}
           task={editor.task}
           draft={editor.draft}

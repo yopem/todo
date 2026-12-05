@@ -1,3 +1,4 @@
+use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::http::HeaderMap;
 use laravel::model::{create, update};
@@ -6,12 +7,12 @@ use laravel::validation::{Sometimes, invalid};
 
 use super::{
     sections::validate_project,
-    workspace::{lock_relationship_writes, return_to_workspace},
+    workspace::{lock_workspace, return_to_workspace},
 };
-use crate::models::{Label, Recurrence, Section, Task};
+use crate::models::{Label, Recurrence, Section, Task, User};
 
 #[laravel::input(fills = Task)]
-#[validate(anyone)]
+#[validate(authenticated)]
 pub struct TaskInput {
     #[validate(required, max_length(255))]
     title: Sometimes<String>,
@@ -37,17 +38,23 @@ pub struct TaskInput {
     labels: Sometimes<Vec<i64>>,
 }
 
-pub async fn store(headers: HeaderMap, Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redirect> {
+pub async fn store(
+    user: Authenticated<User>,
+    headers: HeaderMap,
+    Params(workspace_id): Params<i64>,
+    Valid(mut input): Valid<TaskInput>,
+) -> laravel::Result<Redirect> {
     let Some(title) = input.title.present().cloned() else {
         invalid!(title => "Enter a title.");
     };
     db::transaction(async |_| {
-        lock_relationship_writes().await?;
+        lock_workspace(workspace_id, user.id).await?;
         let placement = input.placement(None);
-        placement.validate(None).await?;
+        placement.validate(workspace_id, None).await?;
         input.validate_schedule_options(None)?;
-        validate_labels(&mut input.labels).await?;
+        validate_labels(workspace_id, &mut input.labels).await?;
         let task = create!(Task {
+            workspace_id,
             title,
             description: input.description.present().cloned().flatten(),
             project_id: placement.project_id,
@@ -64,35 +71,39 @@ pub async fn store(headers: HeaderMap, Valid(mut input): Valid<TaskInput>) -> la
         .await?;
         task.recurrence_schedule()?;
         if let Sometimes::Present(labels) = input.labels {
-            task.task_labels().sync(labels).await?;
+            task.sync_labels(labels).await?;
         }
         Ok(())
     })
     .await?;
-    Ok(return_to_workspace(&headers, None))
+    Ok(return_to_workspace(&headers, workspace_id, None))
 }
 
 pub async fn update(
     headers: HeaderMap,
-    Params(id): Params<i64>,
+    user: Authenticated<User>,
+    Params((workspace_id, id)): Params<(i64, i64)>,
     Valid(mut input): Valid<TaskInput>,
 ) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        lock_relationship_writes().await?;
-        let mut task = Task::find_or_fail(id).await?;
+        lock_workspace(workspace_id, user.id).await?;
+        let mut task = Task::query()
+            .filter(Task::workspace_id.eq(workspace_id) & Task::id.eq(id))
+            .first_or_fail()
+            .await?;
         let placement = input.placement(Some(&task));
-        placement.validate(Some(id)).await?;
+        placement.validate(workspace_id, Some(id)).await?;
         input.validate_schedule_options(Some(&task))?;
-        validate_labels(&mut input.labels).await?;
+        validate_labels(workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
         update!(task { ..&input }).await?;
         let recurrence = task.recurrence_schedule()?;
         if moved {
-            placement.move_subtasks(id).await?;
+            placement.move_subtasks(workspace_id, id).await?;
         }
         if let Sometimes::Present(labels) = input.labels {
-            task.task_labels().sync(labels).await?;
+            task.sync_labels(labels).await?;
         }
         if completes
             && !task.recurrence_advanced
@@ -107,17 +118,26 @@ pub async fn update(
         Ok(())
     })
     .await?;
-    Ok(return_to_workspace(&headers, None))
+    Ok(return_to_workspace(&headers, workspace_id, None))
 }
 
-pub async fn destroy(headers: HeaderMap, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    headers: HeaderMap,
+    user: Authenticated<User>,
+    Params((workspace_id, id)): Params<(i64, i64)>,
+) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
-        lock_relationship_writes().await?;
-        Task::find_or_fail(id).await?.delete().await?;
+        lock_workspace(workspace_id, user.id).await?;
+        Task::query()
+            .filter(Task::workspace_id.eq(workspace_id) & Task::id.eq(id))
+            .first_or_fail()
+            .await?
+            .delete()
+            .await?;
         Ok(())
     })
     .await?;
-    Ok(return_to_workspace(&headers, None))
+    Ok(return_to_workspace(&headers, workspace_id, None))
 }
 
 impl TaskInput {
@@ -178,12 +198,12 @@ struct Placement {
 }
 
 impl Placement {
-    async fn validate(&self, task_id: Option<i64>) -> laravel::Result<()> {
+    async fn validate(&self, workspace_id: i64, task_id: Option<i64>) -> laravel::Result<()> {
         if let Some(project_id) = self.project_id {
-            validate_project(project_id).await?;
+            validate_project(workspace_id, project_id).await?;
         }
         if let Some(section_id) = self.section_id
-            && !Section::find(section_id)
+            && !Section::first_where(Section::workspace_id.eq(workspace_id) & Section::id.eq(section_id))
                 .await?
                 .is_some_and(|section| Some(section.project_id) == self.project_id)
         {
@@ -194,7 +214,7 @@ impl Placement {
             if Some(id) == task_id {
                 invalid!(parent_id => "A task cannot be its own ancestor.");
             }
-            let Some(ancestor) = Task::find(id).await? else {
+            let Some(ancestor) = Task::first_where(Task::workspace_id.eq(workspace_id) & Task::id.eq(id)).await? else {
                 invalid!(parent_id => "Select an existing parent task.");
             };
             if ancestor.project_id != self.project_id || ancestor.section_id != self.section_id {
@@ -205,18 +225,19 @@ impl Placement {
         Ok(())
     }
 
-    async fn move_subtasks(&self, id: i64) -> laravel::Result<()> {
+    async fn move_subtasks(&self, workspace_id: i64, id: i64) -> laravel::Result<()> {
         let Self {
             project_id, section_id, ..
         } = self;
         db::query!(
             "WITH RECURSIVE subtasks(id) AS (
-                SELECT id FROM tasks WHERE parent_id = {id}
+                SELECT id FROM tasks WHERE workspace_id = {workspace_id} AND parent_id = {id}
                 UNION ALL
                 SELECT tasks.id FROM tasks JOIN subtasks ON tasks.parent_id = subtasks.id
+                WHERE tasks.workspace_id = {workspace_id}
             )
             UPDATE tasks SET project_id = {project_id}, section_id = {section_id}
-            WHERE id IN (SELECT id FROM subtasks)"
+            WHERE workspace_id = {workspace_id} AND id IN (SELECT id FROM subtasks)"
         )
         .update()
         .await?;
@@ -224,11 +245,16 @@ impl Placement {
     }
 }
 
-async fn validate_labels(labels: &mut Sometimes<Vec<i64>>) -> laravel::Result<()> {
+async fn validate_labels(workspace_id: i64, labels: &mut Sometimes<Vec<i64>>) -> laravel::Result<()> {
     if let Sometimes::Present(ids) = labels {
         ids.sort_unstable();
         ids.dedup();
-        if !ids.is_empty() && Label::query().filter(Label::id.is_in(ids.as_slice())).count().await? != ids.len() as u64
+        if !ids.is_empty()
+            && Label::query()
+                .filter(Label::workspace_id.eq(workspace_id) & Label::id.is_in(ids.as_slice()))
+                .count()
+                .await?
+                != ids.len() as u64
         {
             invalid!(labels => "Select existing labels.");
         }

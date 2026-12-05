@@ -36,6 +36,8 @@ const navigation = [
 
 export function Sidebar({
   data,
+  base,
+  scope,
   view,
   today,
   mobileOpen,
@@ -48,6 +50,8 @@ export function Sidebar({
   onAddFilter,
 }: {
   data: WorkspaceData
+  base: string
+  scope: string
   view: View
   today: string
   mobileOpen: boolean
@@ -136,7 +140,12 @@ export function Sidebar({
                   xstyle={styles.item}
                   key={item}
                   aria-current={item === view ? "page" : undefined}
-                  render={<Link href={workspaceLink(item)} preserveState />}
+                  render={
+                    <Link
+                      href={workspaceLink(base, scope, item)}
+                      preserveState
+                    />
+                  }
                   onClick={onNavigate}
                 >
                   <Icon size={17} {...stylex.props(styles.itemIcon)} />{" "}
@@ -182,7 +191,7 @@ export function Sidebar({
                 }
                 render={
                   <Link
-                    href={workspaceLink(`project:${project.id}`)}
+                    href={workspaceLink(base, scope, `project:${project.id}`)}
                     preserveState
                   />
                 }
@@ -237,7 +246,12 @@ export function Sidebar({
               variant={view === "priority" ? "secondary" : "ghost"}
               xstyle={styles.item}
               aria-current={view === "priority" ? "page" : undefined}
-              render={<Link href={workspaceLink("priority")} preserveState />}
+              render={
+                <Link
+                  href={workspaceLink(base, scope, "priority")}
+                  preserveState
+                />
+              }
               onClick={onNavigate}
             >
               <Flag size={16} />
@@ -249,7 +263,12 @@ export function Sidebar({
               variant={view === "undated" ? "secondary" : "ghost"}
               xstyle={styles.item}
               aria-current={view === "undated" ? "page" : undefined}
-              render={<Link href={workspaceLink("undated")} preserveState />}
+              render={
+                <Link
+                  href={workspaceLink(base, scope, "undated")}
+                  preserveState
+                />
+              }
               onClick={onNavigate}
             >
               <CalendarX2 size={16} />
@@ -263,7 +282,12 @@ export function Sidebar({
                 variant={view === filter.id ? "secondary" : "ghost"}
                 xstyle={styles.item}
                 aria-current={view === filter.id ? "page" : undefined}
-                render={<Link href={workspaceLink(filter.id)} preserveState />}
+                render={
+                  <Link
+                    href={workspaceLink(base, scope, filter.id)}
+                    preserveState
+                  />
+                }
                 onClick={onNavigate}
               >
                 <Filter size={16} />
@@ -301,7 +325,7 @@ export function Sidebar({
                 aria-current={view === `label:${label.id}` ? "page" : undefined}
                 render={
                   <Link
-                    href={workspaceLink(`label:${label.id}`)}
+                    href={workspaceLink(base, scope, `label:${label.id}`)}
                     preserveState
                   />
                 }

@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::model::{BelongsToMany, create, model};
 use laravel::prelude::*;
 use laravel::time::civil::Date;
@@ -7,6 +8,8 @@ use serde::{Deserialize, Serialize};
 #[model]
 pub struct Project {
     pub id: i64,
+    #[serde(skip)]
+    pub workspace_id: i64,
     pub name: String,
     pub color: String,
 }
@@ -14,6 +17,8 @@ pub struct Project {
 #[model]
 pub struct Section {
     pub id: i64,
+    #[serde(skip)]
+    pub workspace_id: i64,
     pub project_id: i64,
     pub name: String,
 }
@@ -21,6 +26,8 @@ pub struct Section {
 #[model]
 pub struct Label {
     pub id: i64,
+    #[serde(skip)]
+    pub workspace_id: i64,
     pub name: String,
     pub color: String,
 }
@@ -28,6 +35,8 @@ pub struct Label {
 #[model]
 pub struct Task {
     pub id: i64,
+    #[serde(skip)]
+    pub workspace_id: i64,
     pub project_id: Option<i64>,
     pub section_id: Option<i64>,
     pub parent_id: Option<i64>,
@@ -50,6 +59,15 @@ pub struct Task {
 }
 
 impl Task {
+    pub(crate) async fn sync_labels(&self, labels: Vec<i64>) -> laravel::Result<()> {
+        let links: Vec<_> = labels
+            .into_iter()
+            .map(|id| (id, db::values! { workspace_id: self.workspace_id }))
+            .collect();
+        self.task_labels().sync(links).await?;
+        Ok(())
+    }
+
     pub(crate) fn recurrence_schedule(&self) -> laravel::Result<Option<(Recurrence, Date)>> {
         let Some(recurrence) = self.recurrence else {
             return Ok(None);
@@ -75,6 +93,7 @@ impl Task {
         self.load(Task::task_labels).await?;
         let labels: Vec<_> = self.task_labels.iter().map(|label| label.id).collect();
         let next = create!(Task {
+            workspace_id: self.workspace_id,
             project_id: self.project_id,
             section_id: self.section_id,
             parent_id: None,
@@ -89,7 +108,7 @@ impl Task {
             recurrence: Some(recurrence),
         })
         .await?;
-        next.task_labels().sync(labels).await?;
+        next.sync_labels(labels).await?;
         Ok(())
     }
 }

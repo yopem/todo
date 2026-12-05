@@ -3,9 +3,9 @@ use laravel::time::Dates;
 
 use crate::models::Task;
 
-pub async fn show() -> laravel::Result<Response> {
+pub async fn show(Params(workspace_id): Params<i64>) -> laravel::Result<Response> {
     let tasks = Task::query()
-        .filter(Task::completed.eq(false) & Task::due_date.is_not_null())
+        .filter(Task::workspace_id.eq(workspace_id) & Task::completed.eq(false) & Task::due_date.is_not_null())
         .order_by(Task::due_date.asc())
         .order_by(Task::id.asc())
         .get()
@@ -38,7 +38,7 @@ pub async fn show() -> laravel::Result<Response> {
 
     Ok(calendar
         .with_header("content-type", "text/calendar; charset=utf-8")
-        .with_header("cache-control", "private, no-cache")
+        .with_header("cache-control", "private, no-store")
         .with_header("x-robots-tag", "noindex")
         .into_response())
 }

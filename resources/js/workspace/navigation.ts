@@ -17,7 +17,11 @@ interface WorkspaceLocation {
   period?: CalendarPeriod
 }
 
-export function workspaceHref(view: View, location: WorkspaceLocation = {}) {
+export function workspaceHref(
+  base: string,
+  view: View,
+  location: WorkspaceLocation = {},
+) {
   const path = view.startsWith("project:")
     ? `/projects/${view.slice(8)}`
     : view.startsWith("label:")
@@ -41,33 +45,33 @@ export function workspaceHref(view: View, location: WorkspaceLocation = {}) {
       )
   }
 
-  return query.size ? `${path}?${query}` : path
+  return query.size ? `${base}${path}?${query}` : `${base}${path}`
 }
 
-export function workspaceLink(view: View) {
+export function workspaceLink(base: string, scope: string, view: View) {
   try {
-    const layout = localStorage.getItem(`todo-layout:${view}`)
+    const layout = localStorage.getItem(`todo-layout:${scope}:${view}`)
 
     if (layout === "board" || layout === "calendar")
-      return workspaceHref(view, { layout })
+      return workspaceHref(base, view, { layout })
   } catch {
     // The link must work even when the browser blocks storage.
   }
 
-  return workspaceHref(view)
+  return workspaceHref(base, view)
 }
 
-export function rememberLayout(view: View, layout: Layout) {
+export function rememberLayout(scope: string, view: View, layout: Layout) {
   try {
-    localStorage.setItem(`todo-layout:${view}`, layout)
+    localStorage.setItem(`todo-layout:${scope}:${view}`, layout)
   } catch {
     // The URL still records the selected layout.
   }
 }
 
-export function workspaceLocation(url: string) {
+export function workspaceLocation(base: string, url: string) {
   const { pathname, searchParams } = new URL(url, "http://localhost")
-  const path = pathname.replace(/\/$/, "")
+  const path = pathname.slice(base.length).replace(/\/$/, "")
   const builtIn = Array.from(paths).find(([, href]) => href === path)?.[0]
   const project = path.match(/^\/projects\/([1-9]\d*)$/)?.[1]
   const label = path.match(/^\/labels\/([1-9]\d*)$/)?.[1]
