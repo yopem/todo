@@ -154,6 +154,79 @@ function Choice({
   )
 }
 
+export function TaskLabels({
+  labels,
+  selected,
+  onChange,
+}: {
+  labels: WorkspaceData["labels"]
+  selected: number[]
+  onChange: (labels: number[]) => void
+}) {
+  if (labels.length === 0) return null
+
+  const selectedIds = new Set(selected)
+
+  return (
+    <fieldset {...stylex.props(styles.labels)}>
+      <legend>Labels</legend>
+      <Box xstyle={styles.checks}>
+        {labels.map((label) => (
+          <Label key={label.id}>
+            <Checkbox
+              checked={selectedIds.has(label.id)}
+              onCheckedChange={(checked) =>
+                onChange(
+                  checked
+                    ? [...selected, label.id]
+                    : selected.filter((id) => id !== label.id),
+                )
+              }
+            />
+            {label.name}
+          </Label>
+        ))}
+      </Box>
+    </fieldset>
+  )
+}
+
+export function Subtasks({
+  tasks,
+  onEdit,
+  onAdd,
+}: {
+  tasks: Task[]
+  onEdit: (task: Task) => void
+  onAdd: () => void
+}) {
+  return (
+    <Box render={<section />} aria-label="Subtasks">
+      {tasks.length > 0 && (
+        <Box render={<ul />} xstyle={styles.subtasks}>
+          {tasks.map((task) => (
+            <Box render={<li />} key={task.id}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                xstyle={styles.result}
+                onClick={() => onEdit(task)}
+              >
+                {task.completed ? "✓ " : ""}
+                {task.title}
+              </Button>
+            </Box>
+          ))}
+        </Box>
+      )}
+      <Button type="button" variant="outline" onClick={onAdd}>
+        <Plus size={15} /> Add subtask
+      </Button>
+    </Box>
+  )
+}
+
 export function TaskEditor({
   task,
   draft,
@@ -315,29 +388,11 @@ export function TaskEditor({
               options={priorities}
             />
           </Box>
-          {data.labels.length > 0 && (
-            <fieldset {...stylex.props(styles.labels)}>
-              <legend>Labels</legend>
-              <Box xstyle={styles.checks}>
-                {data.labels.map((label) => (
-                  <Label key={label.id}>
-                    <Checkbox
-                      checked={fields.labels.includes(label.id)}
-                      onCheckedChange={(checked) =>
-                        form.setData(
-                          "labels",
-                          checked
-                            ? [...fields.labels, label.id]
-                            : fields.labels.filter((id) => id !== label.id),
-                        )
-                      }
-                    />
-                    {label.name}
-                  </Label>
-                ))}
-              </Box>
-            </fieldset>
-          )}
+          <TaskLabels
+            labels={data.labels}
+            selected={fields.labels}
+            onChange={(labels) => form.setData("labels", labels)}
+          />
           {task && (
             <>
               <Label>
@@ -350,33 +405,11 @@ export function TaskEditor({
                 Completed
               </Label>
               {!parent && (
-                <Box render={<section />} aria-label="Subtasks">
-                  {children.length > 0 && (
-                    <Box render={<ul />} xstyle={styles.subtasks}>
-                      {children.map((child) => (
-                        <Box render={<li />} key={child.id}>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            xstyle={styles.result}
-                            onClick={() => onEditTask(child)}
-                          >
-                            {child.completed ? "✓ " : ""}
-                            {child.title}
-                          </Button>
-                        </Box>
-                      ))}
-                    </Box>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => onAddChild(task)}
-                  >
-                    <Plus size={15} /> Add subtask
-                  </Button>
-                </Box>
+                <Subtasks
+                  tasks={children}
+                  onEdit={onEditTask}
+                  onAdd={() => onAddChild(task)}
+                />
               )}
             </>
           )}
