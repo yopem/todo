@@ -46,8 +46,19 @@ export function Sidebar({
     const active = data.tasks.filter((task) => !task.completed);
     return (
         <>
-            {mobileOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={onHide} />}
-            <aside className="workspace-sidebar" data-mobile-open={mobileOpen}>
+            {mobileOpen && (
+                <button className="sidebar-scrim" aria-label="Close navigation" tabIndex={-1} onClick={onHide} />
+            )}
+            <aside
+                className="workspace-sidebar"
+                data-mobile-open={mobileOpen}
+                onKeyDown={(event) => {
+                    if (mobileOpen && event.key === 'Escape') {
+                        event.preventDefault();
+                        onHide();
+                    }
+                }}
+            >
                 <div className="workspace-brand">
                     <div className="brand-icon" aria-hidden>
                         <span />
@@ -59,7 +70,19 @@ export function Sidebar({
                         <small>Personal workspace</small>
                     </div>
                     <div className="mobile-close">
-                        <Button size="icon" variant="ghost" aria-label="Hide navigation" onClick={onHide}>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Hide navigation"
+                            onClick={onHide}
+                            ref={
+                                mobileOpen
+                                    ? (node) => {
+                                          node?.focus();
+                                      }
+                                    : undefined
+                            }
+                        >
                             <PanelLeftClose size={18} />
                         </Button>
                     </div>

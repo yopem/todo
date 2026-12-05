@@ -189,6 +189,10 @@
 .sidebar-scrim {
     display: none;
 }
+.workspace-sidebar[data-mobile-open='true'] .mobile-close {
+    display: block;
+    margin-left: auto;
+}
 .workspace-main {
     min-width: 0;
 }

@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, CheckCircle2, ChevronRight, Columns3, Ellipsis, Hash, List, Menu, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import {
@@ -125,6 +125,7 @@ export function Workspace(data: WorkspaceData) {
     const [layoutsByView, setLayouts] = useState<Partial<Record<View, Layout>>>({});
     const [calendarDate, setCalendarDate] = useState(today);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const navigationTrigger = useRef<HTMLButtonElement>(null);
     const [entry, setEntry] = useState<EntryEditor>();
     const [editor, setEditor] = useState<{ draft: TaskDraft; task?: Task }>();
     const [search, setSearch] = useState(false);
@@ -153,9 +154,14 @@ export function Workspace(data: WorkspaceData) {
                   undated: 'Tasks that do not have a date yet.',
               }[view as string] ?? (project ? 'Organize your tasks into sections.' : 'Tasks with this label.'));
 
+    function closeNavigation() {
+        setMobileOpen(false);
+        if (mobileOpen) requestAnimationFrame(() => navigationTrigger.current?.focus());
+    }
+
     function changeView(next: View) {
         setView(next);
-        setMobileOpen(false);
+        closeNavigation();
         setMutationError(false);
     }
 
@@ -211,7 +217,7 @@ export function Workspace(data: WorkspaceData) {
     return (
         <div className="daymark">
             <Head title={`${title} · Daymark`} />
-            <a className="skip-link" href="#workspace-content">
+            <a className="skip-link" href="#workspace-content" tabIndex={mobileOpen ? -1 : undefined}>
                 Skip to tasks
             </a>
             <Sidebar
@@ -219,7 +225,7 @@ export function Workspace(data: WorkspaceData) {
                 view={view}
                 today={today}
                 mobileOpen={mobileOpen}
-                onHide={() => setMobileOpen(false)}
+                onHide={closeNavigation}
                 onView={changeView}
                 onSearch={() => {
                     setSearch(true);
@@ -231,13 +237,14 @@ export function Workspace(data: WorkspaceData) {
                     setMobileOpen(false);
                 }}
             />
-            <main className="workspace-main" id="workspace-content">
+            <main className="workspace-main" id="workspace-content" inert={mobileOpen}>
                 <header className="workspace-bar">
                     <div className="workspace-location">
                         <span className="mobile-menu">
                             <Button
                                 size="icon"
                                 variant="ghost"
+                                ref={navigationTrigger}
                                 aria-label="Open navigation"
                                 aria-expanded={mobileOpen}
                                 onClick={() => setMobileOpen(true)}
