@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
 
 use super::{sections::validate_project, workspace::lock_relationship_writes};
-use crate::models::{Label, Section, Task};
+use crate::models::{Label, Recurrence, Section, Task};
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]
@@ -24,6 +24,7 @@ pub struct TaskInput {
     priority: Sometimes<i16>,
     #[validate(required)]
     completed: Sometimes<bool>,
+    recurrence: Sometimes<Option<Recurrence>>,
     #[fill(skip)]
     labels: Sometimes<Vec<i64>>,
 }
@@ -47,8 +48,10 @@ pub async fn store(Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redire
             due_time: input.due_time.present().cloned().flatten(),
             priority: input.priority.present().copied().unwrap_or(4),
             completed: input.completed.present().copied().unwrap_or(false),
+            recurrence: input.recurrence.present().copied().flatten(),
         })
         .await?;
+        task.recurrence_schedule()?;
         if let Sometimes::Present(labels) = input.labels {
             task.task_labels().sync(labels).await?;
         }
@@ -66,12 +69,24 @@ pub async fn update(Params(id): Params<i64>, Valid(mut input): Valid<TaskInput>)
         placement.validate(Some(id)).await?;
         validate_labels(&mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
+        let completes = !task.completed && input.completed.present() == Some(&true);
         update!(task { ..&input }).await?;
+        let recurrence = task.recurrence_schedule()?;
         if moved {
             placement.move_subtasks(id).await?;
         }
         if let Sometimes::Present(labels) = input.labels {
             task.task_labels().sync(labels).await?;
+        }
+        if completes
+            && !task.recurrence_advanced
+            && let Some((recurrence, date)) = recurrence
+        {
+            task.create_next_occurrence(recurrence, date).await?;
+            update!(task {
+                recurrence_advanced: true
+            })
+            .await?;
         }
         Ok(())
     })

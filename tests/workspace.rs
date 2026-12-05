@@ -81,7 +81,7 @@ async fn workspace_persists_task_details_and_partial_updates(app: Application) {
         json!([{
             "id": task, "title": "Buy milk", "project_id": project, "section_id": section,
             "parent_id": null, "description": null, "due_date": "2028-02-29", "due_time": "09:05",
-            "priority": 1, "completed": true, "labels": [label]
+            "priority": 1, "completed": true, "labels": [label], "recurrence": null
         }])
     );
 
@@ -174,7 +174,7 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
         json!({
             "id": task, "title": "Root", "project_id": null, "section_id": null,
             "parent_id": null, "description": null, "due_date": null, "due_time": null,
-            "priority": 4, "completed": false, "labels": []
+            "priority": 4, "completed": false, "labels": [], "recurrence": null
         })
     );
     assert_eq!(props["tasks"][1]["parent_id"], task);
@@ -255,4 +255,182 @@ async fn moves_and_deletions_preserve_workspace_relationships(app: Application) 
     assert_eq!(props["projects"].as_array().unwrap().len(), 1);
     assert_eq!(props["tasks"].as_array().unwrap().len(), 1);
     assert_eq!(props["tasks"][0]["title"], "Inbox task");
+}
+
+#[laravel::test]
+async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
+    app.post("/projects")
+        .json(json!({"name": "Home"}))
+        .await
+        .assert_redirect();
+    let project = id(&workspace(&app).await, "projects", 0);
+    app.post("/sections")
+        .json(json!({"project_id": project, "name": "Kitchen"}))
+        .await
+        .assert_redirect();
+    app.post("/labels")
+        .json(json!({"name": "Chores"}))
+        .await
+        .assert_redirect();
+    let props = workspace(&app).await;
+    let section = id(&props, "sections", 0);
+    let label = id(&props, "labels", 0);
+
+    app.post("/tasks")
+        .json(
+            json!({"title": "Water plants", "project_id": project, "section_id": section,
+            "due_date": "2028-01-31", "due_time": "09:05", "description": "Use rainwater",
+            "priority": 2, "recurrence": "monthly"}),
+        )
+        .await
+        .assert_redirect_to("/");
+    let original = id(&workspace(&app).await, "tasks", 0);
+    app.post("/tasks")
+        .json(
+            json!({"title": "Fill can", "project_id": project, "section_id": section,
+            "parent_id": original}),
+        )
+        .await
+        .assert_redirect_to("/");
+
+    let url = format!("/tasks/{original}");
+    app.patch(&url)
+        .json(json!({"completed": true, "title": "Water ferns", "labels": [label, label]}))
+        .await
+        .assert_redirect_to("/");
+    for completed in [true, false, true] {
+        app.patch(&url)
+            .json(json!({"completed": completed}))
+            .await
+            .assert_redirect_to("/");
+    }
+    let props = workspace(&app).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 3);
+    let next = id(&props, "tasks", 2);
+    assert_eq!(props["tasks"][0]["completed"], true);
+    assert_eq!(props["tasks"][0]["due_date"], "2028-01-31");
+    assert_eq!(props["tasks"][1]["parent_id"], original);
+    assert_eq!(props["tasks"][1]["completed"], false);
+    assert_eq!(
+        props["tasks"][2],
+        json!({"id": next, "title": "Water ferns", "project_id": project,
+        "section_id": section, "parent_id": null, "due_date": "2028-02-29", "due_time": "09:05",
+        "priority": 2, "description": "Use rainwater", "completed": false, "labels": [label],
+        "recurrence": "monthly"})
+    );
+
+    app.patch(format!("/tasks/{next}"))
+        .json(json!({"completed": true}))
+        .await
+        .assert_redirect_to("/");
+    let props = workspace(&app).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 4);
+    assert_eq!(props["tasks"][3]["due_date"], "2028-03-29");
+    assert_eq!(props["tasks"][3]["completed"], false);
+
+    app.delete(format!("/tasks/{next}")).await.assert_redirect_to("/");
+    for completed in [false, true] {
+        app.patch(&url)
+            .json(json!({"completed": completed}))
+            .await
+            .assert_redirect_to("/");
+    }
+    assert_eq!(workspace(&app).await["tasks"].as_array().unwrap().len(), 3);
+}
+
+#[laravel::test]
+async fn recurrence_requires_a_date_and_a_top_level_task(app: Application) {
+    app.post("/tasks")
+        .json(json!({"title": "Bad cadence", "due_date": "2028-01-01", "recurrence": "yearly"}))
+        .await
+        .assert_invalid(&["recurrence"]);
+    app.post("/tasks")
+        .json(json!({"title": "Undated", "recurrence": "daily"}))
+        .await
+        .assert_invalid(&["due_date"]);
+    app.post("/tasks")
+        .json(json!({"title": "Parent"}))
+        .await
+        .assert_redirect_to("/");
+    let parent = id(&workspace(&app).await, "tasks", 0);
+    app.post("/tasks")
+        .json(json!({"title": "Child", "parent_id": parent, "due_date": "2028-01-01", "recurrence": "weekly"}))
+        .await
+        .assert_invalid(&["recurrence"]);
+    app.post("/tasks")
+        .json(json!({"title": "Start without recurrence", "due_date": "2028-01-01"}))
+        .await
+        .assert_redirect_to("/");
+    let task = id(&workspace(&app).await, "tasks", 1);
+    let url = format!("/tasks/{task}");
+    app.patch(&url)
+        .json(json!({"recurrence": "weekly"}))
+        .await
+        .assert_redirect_to("/");
+    app.patch(&url)
+        .json(json!({"due_date": null}))
+        .await
+        .assert_invalid(&["due_date"]);
+    app.patch(&url)
+        .json(json!({"parent_id": parent}))
+        .await
+        .assert_invalid(&["recurrence"]);
+    let props = workspace(&app).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 2);
+    assert_eq!(props["tasks"][1]["recurrence"], "weekly");
+    assert_eq!(props["tasks"][1]["due_date"], "2028-01-01");
+    assert_eq!(props["tasks"][1]["parent_id"], Value::Null);
+
+    app.patch(&url)
+        .json(json!({"recurrence": null, "due_date": null, "parent_id": parent, "completed": true}))
+        .await
+        .assert_redirect_to("/");
+    let props = workspace(&app).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 2);
+    assert_eq!(props["tasks"][1]["recurrence"], Value::Null);
+    assert_eq!(props["tasks"][1]["parent_id"], parent);
+    assert_eq!(props["tasks"][1]["due_date"], Value::Null);
+    assert_eq!(props["tasks"][1]["completed"], true);
+}
+
+#[laravel::test]
+async fn recurrence_uses_the_saved_date_and_rejects_overflow(app: Application) {
+    for (index, recurrence, due, expected) in [
+        (0, "daily", "2000-02-28", "2000-02-29"),
+        (2, "weekly", "2000-12-27", "2001-01-03"),
+    ] {
+        app.post("/tasks")
+            .json(json!({"title": recurrence, "due_date": due, "recurrence": recurrence}))
+            .await
+            .assert_redirect_to("/");
+        let task = id(&workspace(&app).await, "tasks", index);
+        app.patch(format!("/tasks/{task}"))
+            .json(json!({"completed": true}))
+            .await
+            .assert_redirect_to("/");
+        let props = workspace(&app).await;
+        assert_eq!(props["tasks"].as_array().unwrap().len(), index + 2);
+        assert_eq!(props["tasks"][index + 1]["due_date"], expected);
+        assert_eq!(props["tasks"][index + 1]["recurrence"], recurrence);
+        assert_eq!(props["tasks"][index + 1]["completed"], false);
+    }
+    app.post("/tasks")
+        .json(json!({"title": "Historical", "due_date": "2027-01-31", "recurrence": "monthly", "completed": true}))
+        .await
+        .assert_redirect_to("/");
+    assert_eq!(workspace(&app).await["tasks"].as_array().unwrap().len(), 5);
+
+    app.post("/tasks")
+        .json(json!({"title": "Last date", "due_date": "9999-12-31", "recurrence": "daily"}))
+        .await
+        .assert_redirect_to("/");
+    let task = id(&workspace(&app).await, "tasks", 5);
+    app.patch(format!("/tasks/{task}"))
+        .json(json!({"completed": true, "title": "Not saved"}))
+        .await
+        .assert_invalid(&["due_date"]);
+    let props = workspace(&app).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 6);
+    assert_eq!(props["tasks"][5]["title"], "Last date");
+    assert_eq!(props["tasks"][5]["completed"], false);
 }
