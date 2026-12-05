@@ -1,0 +1,37 @@
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn workspace_links_accept_a_direct_visit(app: Application) {
+    for url in [
+        "/inbox",
+        "/today",
+        "/upcoming?layout=calendar&date=2030-01-04&period=week",
+        "/completed",
+        "/filters/priority",
+        "/filters/no-date",
+        "/projects/3?layout=board",
+        "/labels/4",
+        "/filters/saved/a1b2c3",
+    ] {
+        let response = app.get(url).await;
+        response.assert_ok();
+        assert_eq!(response.assert_inertia().page().component, "workspace");
+    }
+    app.get("/not-a-workspace-view").await.assert_status(404);
+}
+
+#[laravel::test]
+async fn task_mutations_return_to_the_current_workspace_link(app: Application) {
+    let url = "/upcoming?layout=calendar&date=2030-01-04&period=week";
+    let origin = app.config().app.url.trim_end_matches('/');
+    app.post("/tasks")
+        .header("referer", format!("{origin}{url}"))
+        .json(json!({"title": "Stay in calendar"}))
+        .await
+        .assert_redirect_to(url);
+    app.post("/tasks")
+        .header("referer", "https://elsewhere.example/inbox")
+        .json(json!({"title": "Stay on site"}))
+        .await
+        .assert_redirect_to("/");
+}

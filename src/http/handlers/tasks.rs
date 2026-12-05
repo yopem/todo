@@ -1,9 +1,13 @@
 use laravel::db;
+use laravel::http::HeaderMap;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
 
-use super::{sections::validate_project, workspace::lock_relationship_writes};
+use super::{
+    sections::validate_project,
+    workspace::{lock_relationship_writes, return_to_workspace},
+};
 use crate::models::{Label, Recurrence, Section, Task};
 
 #[laravel::input(fills = Task)]
@@ -31,7 +35,7 @@ pub struct TaskInput {
     labels: Sometimes<Vec<i64>>,
 }
 
-pub async fn store(Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redirect> {
+pub async fn store(headers: HeaderMap, Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redirect> {
     let Some(title) = input.title.present().cloned() else {
         invalid!(title => "Enter a title.");
     };
@@ -62,10 +66,14 @@ pub async fn store(Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redire
         Ok(())
     })
     .await?;
-    Ok(Redirect::to("/"))
+    Ok(return_to_workspace(&headers, None))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(mut input): Valid<TaskInput>) -> laravel::Result<Redirect> {
+pub async fn update(
+    headers: HeaderMap,
+    Params(id): Params<i64>,
+    Valid(mut input): Valid<TaskInput>,
+) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         lock_relationship_writes().await?;
         let mut task = Task::find_or_fail(id).await?;
@@ -96,17 +104,17 @@ pub async fn update(Params(id): Params<i64>, Valid(mut input): Valid<TaskInput>)
         Ok(())
     })
     .await?;
-    Ok(Redirect::to("/"))
+    Ok(return_to_workspace(&headers, None))
 }
 
-pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(headers: HeaderMap, Params(id): Params<i64>) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         lock_relationship_writes().await?;
         Task::find_or_fail(id).await?.delete().await?;
         Ok(())
     })
     .await?;
-    Ok(Redirect::to("/"))
+    Ok(return_to_workspace(&headers, None))
 }
 
 impl TaskInput {

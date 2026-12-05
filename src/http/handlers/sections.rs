@@ -1,9 +1,10 @@
 use laravel::db;
+use laravel::http::HeaderMap;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
 
-use super::workspace::lock_relationship_writes;
+use super::workspace::{lock_relationship_writes, return_to_workspace};
 use crate::models::{Project, Section};
 
 #[laravel::input(fills = Section)]
@@ -15,7 +16,7 @@ pub struct SectionInput {
     project_id: Sometimes<i64>,
 }
 
-pub async fn store(Valid(input): Valid<SectionInput>) -> laravel::Result<Redirect> {
+pub async fn store(headers: HeaderMap, Valid(input): Valid<SectionInput>) -> laravel::Result<Redirect> {
     let Some(name) = input.name.present() else {
         invalid!(name => "Enter a name.");
     };
@@ -29,10 +30,14 @@ pub async fn store(Valid(input): Valid<SectionInput>) -> laravel::Result<Redirec
         Ok(())
     })
     .await?;
-    Ok(Redirect::to("/"))
+    Ok(return_to_workspace(&headers, None))
 }
 
-pub async fn update(Params(id): Params<i64>, Valid(input): Valid<SectionInput>) -> laravel::Result<Redirect> {
+pub async fn update(
+    headers: HeaderMap,
+    Params(id): Params<i64>,
+    Valid(input): Valid<SectionInput>,
+) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         lock_relationship_writes().await?;
         let mut section = Section::find_or_fail(id).await?;
@@ -48,17 +53,17 @@ pub async fn update(Params(id): Params<i64>, Valid(input): Valid<SectionInput>) 
         Ok(())
     })
     .await?;
-    Ok(Redirect::to("/"))
+    Ok(return_to_workspace(&headers, None))
 }
 
-pub async fn destroy(Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn destroy(headers: HeaderMap, Params(id): Params<i64>) -> laravel::Result<Redirect> {
     db::transaction(async |_| {
         lock_relationship_writes().await?;
         Section::find_or_fail(id).await?.delete().await?;
         Ok(())
     })
     .await?;
-    Ok(Redirect::to("/"))
+    Ok(return_to_workspace(&headers, None))
 }
 
 pub(super) async fn validate_project(id: i64) -> laravel::Result<()> {

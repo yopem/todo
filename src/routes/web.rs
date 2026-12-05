@@ -5,6 +5,19 @@ use crate::http::handlers::{calendar_feed, labels, projects, sections, sitemap, 
 
 pub fn routes(route: &mut Router) {
     route.get("/", workspace::index);
+    for path in [
+        "/inbox",
+        "/today",
+        "/upcoming",
+        "/completed",
+        "/projects/{id}",
+        "/labels/{id}",
+        "/filters/priority",
+        "/filters/no-date",
+        "/filters/saved/{id}",
+    ] {
+        route.get(path, workspace::index);
+    }
     route.get("/calendar.ics", calendar_feed::show);
     route.get("/about", sitemap::about);
     route.get("/sitemap.xml", sitemap::show);

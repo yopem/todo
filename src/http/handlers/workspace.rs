@@ -1,4 +1,6 @@
+use laravel::http::HeaderMap;
 use laravel::inertia::{self, Page, props};
+use laravel::prelude::Redirect;
 use laravel::validation::{Sometimes, invalid};
 use laravel::{Result, db};
 use serde::Serialize;
@@ -51,6 +53,22 @@ pub async fn index() -> Result<Page> {
         "workspace",
         props! { projects, sections, labels, tasks },
     ))
+}
+
+pub(super) fn return_to_workspace(headers: &HeaderMap, removed: Option<&str>) -> Redirect {
+    let root = laravel::url::to("/");
+    let origin = root.trim_end_matches('/');
+    let target = headers
+        .get("referer")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|url| url.strip_prefix(origin))
+        .filter(|target| {
+            target.starts_with('/')
+                && !target.starts_with("//")
+                && !target.contains('\\')
+                && removed.is_none_or(|path| target.split('?').next() != Some(path))
+        });
+    Redirect::to(target.unwrap_or("/"))
 }
 
 pub(super) async fn lock_relationship_writes() -> Result<()> {
