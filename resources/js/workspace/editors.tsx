@@ -119,6 +119,13 @@ function DeleteAction({
   )
 }
 
+const recurrenceOptions = [
+  { value: "none", label: "Does not repeat" },
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+] as const
+
 function Choice({
   id,
   value,
@@ -128,7 +135,7 @@ function Choice({
   id: string
   value: string
   onChange: (value: string) => void
-  options: { value: string; label: string }[]
+  options: readonly { value: string; label: string }[]
 }) {
   return (
     <Select
@@ -362,6 +369,7 @@ export function TaskEditor({
                     ...fields,
                     due_date: date,
                     due_time: date ? fields.due_time : null,
+                    recurrence: date ? fields.recurrence : null,
                   })
                 }}
               />
@@ -379,6 +387,27 @@ export function TaskEditor({
               />
             </Box>
           </Box>
+          {fields.due_date && fields.parent_id === null && (
+            <Box xstyle={styles.field}>
+              <Label htmlFor="task-recurrence">Repeat</Label>
+              <Choice
+                id="task-recurrence"
+                value={fields.recurrence ?? "none"}
+                onChange={(value) => {
+                  const option = recurrenceOptions.find(
+                    (item) => item.value === value,
+                  )
+
+                  if (option)
+                    form.setData(
+                      "recurrence",
+                      option.value === "none" ? null : option.value,
+                    )
+                }}
+                options={recurrenceOptions}
+              />
+            </Box>
+          )}
           <Box xstyle={styles.field}>
             <Label htmlFor="task-priority">Priority</Label>
             <Choice

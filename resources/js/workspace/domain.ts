@@ -12,6 +12,8 @@ export interface Section {
   name: string
 }
 
+export type Recurrence = "daily" | "weekly" | "monthly"
+
 export interface Task {
   id: number
   project_id: number | null
@@ -21,6 +23,7 @@ export interface Task {
   description: string | null
   due_date: string | null
   due_time: string | null
+  recurrence: Recurrence | null
   priority: number
   completed: boolean
   labels: number[]
@@ -127,6 +130,7 @@ export function makeDraft(
     parent_id: null,
     due_date: view === "today" || view === "upcoming" ? today : null,
     due_time: null,
+    recurrence: null,
     priority: view === "priority" ? 1 : 4,
     completed: false,
     labels: label === null ? [] : [label],
