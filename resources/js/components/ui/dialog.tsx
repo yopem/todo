@@ -108,7 +108,10 @@ const styles = stylex.create({
     gap: "inherit",
     minBlockSize: 0,
     overflowX: "hidden",
-    overflowY: "auto",
+    overflowY: {
+      default: "auto",
+      ':has([data-slot="dialog-panel"])': "hidden",
+    },
   },
   frameTitle: {
     alignItems: "center",
@@ -128,12 +131,14 @@ const styles = stylex.create({
     },
     display: "flex",
     flexDirection: "column",
+    flexShrink: 0,
     gap: "0.5rem",
     padding: "1.5rem",
   },
   footer: {
     display: "flex",
     flexDirection: "column-reverse",
+    flexShrink: 0,
     gap: "0.5rem",
     paddingInline: "1.5rem",
     "@media (min-width: 640px)": {
@@ -161,7 +166,7 @@ const styles = stylex.create({
     lineHeight: 1.25,
   },
   description: { color: tokens["--muted-foreground"], fontSize: "0.875rem" },
-  panelScrollArea: { minBlockSize: "2.75rem" },
+  panelScrollArea: { blockSize: "auto", minBlockSize: 0 },
   panel: {
     paddingBlockStart: {
       default: null,

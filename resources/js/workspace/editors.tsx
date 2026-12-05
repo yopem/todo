@@ -218,7 +218,7 @@ export function TaskEditor({
       description={parent ? `Part of ${parent.title}` : undefined}
       onClose={onClose}
     >
-      <form onSubmit={save}>
+      <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
           <Box xstyle={styles.field}>
@@ -432,7 +432,7 @@ export function NameEditor({
 
   return (
     <WorkspaceDialog title={title} onClose={onClose}>
-      <form onSubmit={save}>
+      <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
           <Box xstyle={styles.field}>
