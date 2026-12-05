@@ -5,7 +5,8 @@ async fn calendar_feed_tracks_open_dated_tasks(app: Application) {
     let feed = app.get("/calendar.ics").await;
     feed.assert_ok()
         .assert_header("content-type", "text/calendar; charset=utf-8")
-        .assert_header("cache-control", "private, no-cache");
+        .assert_header("cache-control", "private, no-cache")
+        .assert_header("x-robots-tag", "noindex");
     assert!(!feed.text().contains("BEGIN:VEVENT"));
 
     let long_title = "é".repeat(45);

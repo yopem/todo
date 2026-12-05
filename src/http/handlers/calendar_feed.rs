@@ -36,6 +36,7 @@ pub async fn show() -> laravel::Result<Response> {
     Ok(calendar
         .with_header("content-type", "text/calendar; charset=utf-8")
         .with_header("cache-control", "private, no-cache")
+        .with_header("x-robots-tag", "noindex")
         .into_response())
 }
 
