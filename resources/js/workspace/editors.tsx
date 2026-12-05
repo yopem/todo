@@ -1,7 +1,7 @@
 import { useForm } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import { Plus, Trash2 } from "lucide-react"
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useState, type ReactNode, type SubmitEvent } from "react"
 
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
@@ -205,7 +205,7 @@ export function TaskEditor({
     onSuccess: () => (parent ? onEditTask(parent) : onClose()),
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (task) form.patch(`/tasks/${task.id}`, options)
@@ -423,7 +423,7 @@ export function NameEditor({
   const options = { preserveScroll: true, onSuccess: onClose }
   const title = `${id ? "Edit" : "Add"} ${kind}`
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (id) form.patch(`${url}/${id}`, options)
