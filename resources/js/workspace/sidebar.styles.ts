@@ -52,34 +52,8 @@ export const styles = stylex.create({
         fontWeight: 700,
         lineHeight: '1.2',
     },
-    brandSubtitle: {
-        display: 'block',
-        color: tokens['--muted-foreground'],
-        fontSize: '11px',
-        lineHeight: '1.5',
-    },
     logo: {
-        width: '36px',
-        height: '36px',
-        borderRadius: '10px',
-        background: tokens['--primary'],
-        display: 'grid',
-        alignContent: 'center',
-        justifyItems: 'center',
-        gap: '3px',
-    },
-    logoStroke: {
-        background: tokens['--background'],
-        borderRadius: '2px',
-        width: '16px',
-        height: '2px',
-        transform: 'rotate(-22deg)',
-    },
-    logoMiddle: {
-        width: '12px',
-    },
-    logoBottom: {
-        width: '8px',
+        flexShrink: 0,
     },
     topActions: {
         display: 'grid',

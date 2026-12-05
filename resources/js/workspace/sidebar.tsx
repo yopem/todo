@@ -69,15 +69,8 @@ export function Sidebar({
                 }}
             >
                 <div {...stylex.props(styles.brand)}>
-                    <div {...stylex.props(styles.logo)} aria-hidden>
-                        <span {...stylex.props(styles.logoStroke)} />
-                        <span {...stylex.props(styles.logoStroke, styles.logoMiddle)} />
-                        <span {...stylex.props(styles.logoStroke, styles.logoBottom)} />
-                    </div>
-                    <div>
-                        <strong {...stylex.props(styles.brandName)}>Daymark</strong>
-                        <small {...stylex.props(styles.brandSubtitle)}>Personal workspace</small>
-                    </div>
+                    <img {...stylex.props(styles.logo)} src="/icons/favicon.svg" width={36} height={36} alt="" />
+                    <strong {...stylex.props(styles.brandName)}>Todo</strong>
                     <div {...stylex.props(styles.mobileClose, mobileOpen && styles.openClose)}>
                         <Button
                             size="icon"

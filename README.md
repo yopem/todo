@@ -1,6 +1,6 @@
-# Daymark
+# Todo
 
-Daymark is a local task planner. It uses Laravel for Rust, React with Inertia, PostgreSQL, and the [Yopem UI design system](https://ui.yopem.com/llms.txt). The app's styles use StyleX; Yopem supplies the base stylesheet for its reset and StyleX output.
+Todo is a local task planner. It uses Laravel for Rust, React with Inertia, PostgreSQL, and the [Yopem UI design system](https://ui.yopem.com/llms.txt). The app's styles use StyleX; Yopem supplies the base stylesheet for its reset and StyleX output.
 
 ## Run locally
 
@@ -35,7 +35,7 @@ Open <http://127.0.0.1:8000>. This app has no sign-in. Keep both the app and dat
 - Add dates, optional times, priorities, labels, and subtasks from the task editor. Use **Jump to date** in the **Month** or **Week** calendar to go to a date. Drag a task to another day to change its date without changing its time. You can also change the date in the task editor.
 - Search task names and descriptions. Use label views, **Priority 1**, or **No date** to narrow the list. Reopen tasks from **Completed**.
 
-Daymark does not include recurring tasks, collaboration, reminders, custom filter queries, or calendar sync.
+Todo does not include recurring tasks, collaboration, reminders, custom filter queries, or calendar sync.
 
 ## Checks
 

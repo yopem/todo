@@ -380,7 +380,7 @@ export function CalendarView({
                                                 draggedTask.current = task;
                                                 event.dataTransfer.effectAllowed = 'move';
                                                 event.dataTransfer.setData(
-                                                    'application/x-daymark-task',
+                                                    'application/x-todo-task',
                                                     String(task.id),
                                                 );
                                             }}

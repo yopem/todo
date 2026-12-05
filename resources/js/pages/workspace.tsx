@@ -221,7 +221,7 @@ export function Workspace(data: WorkspaceData) {
     );
     return (
         <Box xstyle={styles.shell}>
-            <Head title={`${title} · Daymark`} />
+            <Head title={`${title} · Todo`} />
             <a
                 {...stylex.props(styles.control, styles.skipLink)}
                 href="#workspace-content"
