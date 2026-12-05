@@ -459,7 +459,7 @@ export function Workspace(data: WorkspaceData) {
                     draft={editor.draft}
                     data={data}
                     onClose={() => setEditor(undefined)}
-                    onEditChild={editTask}
+                    onEditTask={editTask}
                     onAddChild={(parent) =>
                         addTask({
                             parent_id: parent.id,

@@ -123,14 +123,14 @@ export function TaskEditor({
     data,
     onClose,
     onAddChild,
-    onEditChild,
+    onEditTask,
 }: {
     task?: Task;
     draft: TaskDraft;
     data: WorkspaceData;
     onClose: () => void;
     onAddChild: (parent: Task) => void;
-    onEditChild: (child: Task) => void;
+    onEditTask: (task: Task) => void;
 }) {
     const form = useForm<TaskDraft>(draft);
     const fields = form.data;
@@ -150,7 +150,10 @@ export function TaskEditor({
         value: String(priority),
         label: priority === 4 ? 'P4 · Normal' : `P${priority}`,
     }));
-    const options = { preserveScroll: true, onSuccess: onClose };
+    const options = {
+        preserveScroll: true,
+        onSuccess: () => (parent ? onEditTask(parent) : onClose()),
+    };
 
     function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -297,7 +300,7 @@ export function TaskEditor({
                                                         variant="ghost"
                                                         size="sm"
                                                         xstyle={styles.result}
-                                                        onClick={() => onEditChild(child)}
+                                                        onClick={() => onEditTask(child)}
                                                     >
                                                         {child.completed ? '✓ ' : ''}
                                                         {child.title}
