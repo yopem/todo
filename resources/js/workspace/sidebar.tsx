@@ -103,7 +103,7 @@ export function Sidebar({
           </Box>
         </Box>
         <Box xstyle={styles.topActions}>
-          <Button xstyle={styles.addTask} onClick={onAdd}>
+          <Button xstyle={styles.addTask} onClick={() => onAdd()}>
             <Plus size={18} /> Add task
           </Button>
           <Button variant="outline" xstyle={styles.search} onClick={onSearch}>
