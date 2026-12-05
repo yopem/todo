@@ -45,7 +45,20 @@ Select **Add filter** to save a query in this browser. A saved filter URL works 
 
 Set **Reminder (minutes before start)** on a timed task to show an in-app reminder. Dismissals apply to the current account and workspace in this browser. Reminders do not appear when the app is closed.
 
-Two-way calendar sync is not available yet.
+## Sync a calendar
+
+An operator can sync one workspace with one dedicated CalDAV calendar. Use the direct collection URL with a trailing slash, not a discovery URL. Use HTTPS except for local tests on a loopback IP. Do not share the collection with another workspace or database copy.
+
+```bash
+read -rsp 'CalDAV password: ' TODO_CALDAV_PASSWORD; printf '\n'
+export TODO_CALDAV_PASSWORD
+cargo run -- calendar:sync 42 'https://dav.example.net/user/todo/' 'operator'
+unset TODO_CALDAV_PASSWORD
+```
+
+Run the command again to sync changes. It imports and exports the title, description, date, time, and duration of supported single events. It supports all-day and floating-time events, not recurring events or events that specify a time zone or UTC. It does not sync reminders or task completion. The command does not save the password.
+
+The command does not delete data on either side. If both sides changed, or if a mapped task or event is missing, it reports a conflict rather than overwriting the remaining data. A conflict returns exit code `2`; other errors return `1`. Some independent changes can succeed before an error. Match the two sides or restore the missing item before you run the command again. Do not remove mappings to clear conflicts. If a sync process stops unexpectedly, an operator must verify that no request remains active before clearing that workspace's `running` flag in `calendar_sync_connections`.
 
 ## Checks
 
@@ -57,6 +70,7 @@ DATABASE_URL=postgres://todo:todo@127.0.0.1:35432/todo_test \
   cargo test --test workspace --test workspace-access --test workspace-isolation -- --test-threads=1
 cargo fmt --check
 cargo clippy --all-targets
+cargo test --test calendar-event --test calendar-transport
 npm run check
 npm run types:check
 npm run build
