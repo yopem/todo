@@ -3,7 +3,7 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    calendar_feed, labels, projects, sections, session, sitemap, tasks, workspace,
+    calendar_feed, labels, projects, sections, session, sitemap, tasks, workspace, workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
@@ -14,6 +14,8 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(5).bucket("login"));
     });
     route.post("/logout", session::destroy);
+    route.post("/workspaces/{workspace_id}/members", workspace_members::store);
+    route.delete("/workspaces/{workspace_id}/members/{user_id}", workspace_members::destroy);
 
     route.get("/", workspace::home);
     for path in [

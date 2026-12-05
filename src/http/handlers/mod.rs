@@ -6,3 +6,5 @@ pub mod session;
 pub mod sitemap;
 pub mod tasks;
 pub mod workspace;
+#[path = "workspace-members.rs"]
+pub mod workspace_members;
