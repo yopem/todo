@@ -4,7 +4,6 @@ import type { ComponentProps } from 'react';
 import { mergeStylexProps, stylexProps } from '@/../resources/js/lib/stylex';
 import { tokens } from '@/../resources/js/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
-import { clsx } from 'clsx';
 
 const styles = stylex.create({
     root: {
@@ -89,13 +88,6 @@ const mediaVariantStyles = {
     icon: styles.mediaIcon,
 } as const;
 
-function emptyMediaVariants({
-    className,
-    variant = 'default',
-}: { className?: string; variant?: keyof typeof mediaVariantStyles } = {}) {
-    return clsx(stylex.props(styles.media, mediaVariantStyles[variant]).className, className);
-}
-
 export function Empty({
     xstyle: consumerXstyle,
     className,
@@ -132,7 +124,7 @@ export function EmptyMedia({
     const props = restProps;
     const xstyle = consumerXstyle;
 
-    const mediaClassName = emptyMediaVariants({ className, variant });
+    const mediaStyle = mediaVariantStyles[variant];
 
     return (
         <div
@@ -142,11 +134,11 @@ export function EmptyMedia({
         >
             {variant === 'icon' ? (
                 <>
-                    <div aria-hidden="true" className={clsx(mediaClassName, stylex.props(styles.back).className)} />
-                    <div aria-hidden="true" className={clsx(mediaClassName, stylex.props(styles.front).className)} />
+                    <div aria-hidden="true" {...stylexProps(className, styles.media, mediaStyle, styles.back)} />
+                    <div aria-hidden="true" {...stylexProps(className, styles.media, mediaStyle, styles.front)} />
                 </>
             ) : null}
-            <div className={mediaClassName} {...props} />
+            <div {...stylexProps(className, styles.media, mediaStyle)} {...props} />
         </div>
     );
 }
