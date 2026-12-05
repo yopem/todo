@@ -45,6 +45,40 @@ const layouts = [
     { value: 'calendar', name: 'Calendar', icon: CalendarDays },
 ] as const;
 
+const navigationKey = 'todo-workspace-navigation';
+
+type WorkspaceNavigation = { view: View; layouts: Partial<Record<View, Layout>> };
+
+function readNavigation(data: WorkspaceData): WorkspaceNavigation {
+    const fallback: WorkspaceNavigation = { view: 'today', layouts: {} };
+    try {
+        const stored = localStorage.getItem(navigationKey);
+        const saved: unknown = stored ? JSON.parse(stored) : null;
+        if (!saved || typeof saved !== 'object' || !('view' in saved) || !('layouts' in saved)) return fallback;
+        const views: View[] = [
+            'today',
+            'inbox',
+            'upcoming',
+            'completed',
+            'priority',
+            'undated',
+            ...data.projects.map((project): View => `project:${project.id}`),
+            ...data.labels.map((label): View => `label:${label.id}`),
+        ];
+        const storedLayouts = saved.layouts;
+        if (storedLayouts && typeof storedLayouts === 'object') {
+            for (const [key, value] of Object.entries(storedLayouts)) {
+                const view = views.find((candidate) => candidate === key);
+                if (view && (value === 'list' || value === 'board' || value === 'calendar'))
+                    fallback.layouts[view] = value;
+            }
+        }
+        return { ...fallback, view: views.find((candidate) => candidate === saved.view) ?? 'today' };
+    } catch {
+        return fallback;
+    }
+}
+
 function taskGroups(data: WorkspaceData, view: View, projectId: number | null, today: string): Group[] {
     const visible = data.tasks.filter((task) => matchesView(task, view, today));
     const tasks = visible.filter(
@@ -138,8 +172,8 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
 
 export function Workspace(data: WorkspaceData) {
     const today = dateKey(new Date());
-    const [currentView, setView] = useState<View>('today');
-    const [layoutsByView, setLayouts] = useState<Partial<Record<View, Layout>>>({});
+    const [navigation, setNavigation] = useState(() => readNavigation(data));
+    const { view: currentView, layouts: layoutsByView } = navigation;
     const [calendarDate, setCalendarDate] = useState(today);
     const [mobileOpen, setMobileOpen] = useState(false);
     const navigationTrigger = useRef<HTMLButtonElement>(null);
@@ -177,8 +211,17 @@ export function Workspace(data: WorkspaceData) {
         navigationTrigger.current?.focus();
     }
 
-    function changeView(next: View) {
-        setView(next);
+    function saveNavigation(next: WorkspaceNavigation) {
+        setNavigation(next);
+        try {
+            localStorage.setItem(navigationKey, JSON.stringify(next));
+        } catch {
+            // Navigation still works if the browser blocks storage.
+        }
+    }
+
+    function changeView(next: View, layout?: Layout) {
+        saveNavigation({ view: next, layouts: layout ? { ...layoutsByView, [next]: layout } : layoutsByView });
         closeNavigation();
         setMutationError(false);
     }
@@ -207,8 +250,7 @@ export function Workspace(data: WorkspaceData) {
 
     function openDay(key: string) {
         setCalendarDate(key);
-        setLayouts((previous) => ({ ...previous, upcoming: 'calendar' }));
-        changeView('upcoming');
+        changeView('upcoming', 'calendar');
     }
 
     function editSection(id: number) {
@@ -307,7 +349,7 @@ export function Workspace(data: WorkspaceData) {
                                             key={value}
                                             xstyle={styles.layoutButton}
                                             aria-pressed={layout === value}
-                                            onClick={() => setLayouts((previous) => ({ ...previous, [view]: value }))}
+                                            onClick={() => changeView(view, value)}
                                         >
                                             <Icon size={16} {...stylex.props(styles.layoutIcon)} />
                                             <span>{name}</span>
