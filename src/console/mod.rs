@@ -1,6 +1,7 @@
 mod inspire;
 #[path = "provision-workspace.rs"]
 mod provision_workspace;
+mod user;
 
 use laravel::schedule::{self, Schedule};
 

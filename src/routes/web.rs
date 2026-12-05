@@ -1,10 +1,21 @@
-use laravel::http::middleware::PreventRequestForgery;
+use laravel::auth::RedirectIfAuthenticated;
+use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{calendar_feed, labels, projects, sections, sitemap, tasks, workspace};
+use crate::http::handlers::{
+    calendar_feed, labels, projects, sections, session, sitemap, tasks, workspace,
+};
 
 pub fn routes(route: &mut Router) {
-    route.get("/", workspace::index);
+    route.middleware(RedirectIfAuthenticated).group(|route| {
+        route.get("/login", session::create);
+        route
+            .post("/login", session::store)
+            .middleware(Throttle::per_minute(5).bucket("login"));
+    });
+    route.post("/logout", session::destroy);
+
+    route.get("/", workspace::home);
     for path in [
         "/inbox",
         "/today",

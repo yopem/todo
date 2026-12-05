@@ -32,6 +32,10 @@ struct TaskProp {
     labels: Vec<i64>,
 }
 
+pub async fn home() -> Result<Page> {
+    index().await
+}
+
 pub async fn index() -> Result<Page> {
     let projects = Project::query().order_by(Project::id.asc()).get().await?;
     let sections = Section::query().order_by(Section::id.asc()).get().await?;

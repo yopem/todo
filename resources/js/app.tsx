@@ -4,6 +4,7 @@ import "@fontsource-variable/geist-mono"
 import { createInertiaApp, router } from "@inertiajs/react"
 
 import { ErrorPage } from "./pages/error"
+import { Login } from "./pages/login"
 import { Workspace } from "./pages/workspace"
 import { ThemeProvider } from "./themes/theme-provider"
 
@@ -15,6 +16,8 @@ void createInertiaApp({
     if (name === "workspace") return Workspace
 
     if (name === "error") return ErrorPage
+
+    if (name === "login") return Login
     throw new Error(`Unknown Inertia page: ${name}`)
   },
   serverHead: true,
