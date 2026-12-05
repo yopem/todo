@@ -1,3 +1,4 @@
+import { Link } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
   CalendarDays,
@@ -23,6 +24,7 @@ import type { View, WorkspaceData } from "./domain"
 import type { EntryEditor } from "./editors"
 import type { SavedFilter } from "./saved-filter-store"
 
+import { workspaceLink } from "./navigation"
 import { styles } from "./sidebar.styles"
 
 const navigation = [
@@ -37,7 +39,7 @@ export function Sidebar({
   view,
   today,
   mobileOpen,
-  onView,
+  onNavigate,
   onSearch,
   onAdd,
   onEntry,
@@ -49,7 +51,7 @@ export function Sidebar({
   view: View
   today: string
   mobileOpen: boolean
-  onView: (view: View) => void
+  onNavigate: () => void
   onSearch: () => void
   onAdd: () => void
   onEntry: (entry: EntryEditor) => void
@@ -134,7 +136,8 @@ export function Sidebar({
                   xstyle={styles.item}
                   key={item}
                   aria-current={item === view ? "page" : undefined}
-                  onClick={() => onView(item)}
+                  render={<Link href={workspaceLink(item)} preserveState />}
+                  onClick={onNavigate}
                 >
                   <Icon size={17} {...stylex.props(styles.itemIcon)} />{" "}
                   <Box render={<span />} xstyle={styles.itemName}>
@@ -177,7 +180,13 @@ export function Sidebar({
                 aria-current={
                   view === `project:${project.id}` ? "page" : undefined
                 }
-                onClick={() => onView(`project:${project.id}`)}
+                render={
+                  <Link
+                    href={workspaceLink(`project:${project.id}`)}
+                    preserveState
+                  />
+                }
+                onClick={onNavigate}
               >
                 <Hash
                   size={16}
@@ -228,7 +237,8 @@ export function Sidebar({
               variant={view === "priority" ? "secondary" : "ghost"}
               xstyle={styles.item}
               aria-current={view === "priority" ? "page" : undefined}
-              onClick={() => onView("priority")}
+              render={<Link href={workspaceLink("priority")} preserveState />}
+              onClick={onNavigate}
             >
               <Flag size={16} />
               <Box render={<span />} xstyle={styles.itemName}>
@@ -239,7 +249,8 @@ export function Sidebar({
               variant={view === "undated" ? "secondary" : "ghost"}
               xstyle={styles.item}
               aria-current={view === "undated" ? "page" : undefined}
-              onClick={() => onView("undated")}
+              render={<Link href={workspaceLink("undated")} preserveState />}
+              onClick={onNavigate}
             >
               <CalendarX2 size={16} />
               <Box render={<span />} xstyle={styles.itemName}>
@@ -252,7 +263,8 @@ export function Sidebar({
                 variant={view === filter.id ? "secondary" : "ghost"}
                 xstyle={styles.item}
                 aria-current={view === filter.id ? "page" : undefined}
-                onClick={() => onView(filter.id)}
+                render={<Link href={workspaceLink(filter.id)} preserveState />}
+                onClick={onNavigate}
               >
                 <Filter size={16} />
                 <Box render={<span />} xstyle={styles.itemName}>
@@ -287,7 +299,13 @@ export function Sidebar({
                 xstyle={styles.item}
                 key={label.id}
                 aria-current={view === `label:${label.id}` ? "page" : undefined}
-                onClick={() => onView(`label:${label.id}`)}
+                render={
+                  <Link
+                    href={workspaceLink(`label:${label.id}`)}
+                    preserveState
+                  />
+                }
+                onClick={onNavigate}
               >
                 <Tag
                   size={15}

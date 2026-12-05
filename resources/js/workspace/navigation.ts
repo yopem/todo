@@ -1,0 +1,112 @@
+import { dateKey, fromDateKey, type Layout, type View } from "./domain"
+
+const paths = new Map<View, string>([
+  ["inbox", "/inbox"],
+  ["today", "/today"],
+  ["upcoming", "/upcoming"],
+  ["completed", "/completed"],
+  ["priority", "/filters/priority"],
+  ["undated", "/filters/no-date"],
+])
+
+export type CalendarPeriod = "month" | "week" | "3 days"
+
+interface WorkspaceLocation {
+  layout?: Layout
+  date?: string
+  period?: CalendarPeriod
+}
+
+export function workspaceHref(view: View, location: WorkspaceLocation = {}) {
+  const path = view.startsWith("project:")
+    ? `/projects/${view.slice(8)}`
+    : view.startsWith("label:")
+      ? `/labels/${view.slice(6)}`
+      : view.startsWith("filter:")
+        ? `/filters/saved/${view.slice(7)}`
+        : (paths.get(view) ?? "/today")
+
+  const query = new URLSearchParams()
+
+  if (location.layout && location.layout !== "list")
+    query.set("layout", location.layout)
+
+  if (location.layout === "calendar") {
+    if (location.date) query.set("date", location.date)
+
+    if (location.period)
+      query.set(
+        "period",
+        location.period === "3 days" ? "3-days" : location.period,
+      )
+  }
+
+  return query.size ? `${path}?${query}` : path
+}
+
+export function workspaceLink(view: View) {
+  try {
+    const layout = localStorage.getItem(`todo-layout:${view}`)
+
+    if (layout === "board" || layout === "calendar")
+      return workspaceHref(view, { layout })
+  } catch {
+    // The link must work even when the browser blocks storage.
+  }
+
+  return workspaceHref(view)
+}
+
+export function rememberLayout(view: View, layout: Layout) {
+  try {
+    localStorage.setItem(`todo-layout:${view}`, layout)
+  } catch {
+    // The URL still records the selected layout.
+  }
+}
+
+export function workspaceLocation(url: string) {
+  const { pathname, searchParams } = new URL(url, "http://localhost")
+  const path = pathname.replace(/\/$/, "")
+  const builtIn = Array.from(paths).find(([, href]) => href === path)?.[0]
+  const project = path.match(/^\/projects\/([1-9]\d*)$/)?.[1]
+  const label = path.match(/^\/labels\/([1-9]\d*)$/)?.[1]
+  const filter = path.match(/^\/filters\/saved\/([\w-]+)$/)?.[1]
+
+  const view: View = project
+    ? `project:${Number(project)}`
+    : label
+      ? `label:${Number(label)}`
+      : filter
+        ? `filter:${filter}`
+        : (builtIn ?? "today")
+
+  const queryLayout = searchParams.get("layout")
+
+  const layout: Layout =
+    queryLayout === "calendar" && (project || view === "upcoming")
+      ? "calendar"
+      : queryLayout === "board" && project
+        ? "board"
+        : "list"
+
+  const queryDate = searchParams.get("date")
+
+  const date =
+    queryDate &&
+    /^\d{4}-\d{2}-\d{2}$/.test(queryDate) &&
+    dateKey(fromDateKey(queryDate)) === queryDate
+      ? queryDate
+      : undefined
+
+  const queryPeriod = searchParams.get("period")
+
+  const period: CalendarPeriod | undefined =
+    queryPeriod === "month" || queryPeriod === "week"
+      ? queryPeriod
+      : queryPeriod === "3-days"
+        ? "3 days"
+        : undefined
+
+  return { view, layout, date, period }
+}

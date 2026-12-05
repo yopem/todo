@@ -1,4 +1,4 @@
-import { Head, router } from "@inertiajs/react"
+import { Head, router, usePage } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
   CalendarDays,
@@ -45,6 +45,12 @@ import {
   TaskEditor,
   type EntryEditor,
 } from "@/workspace/editors"
+import {
+  rememberLayout,
+  workspaceHref,
+  workspaceLocation,
+  type CalendarPeriod,
+} from "@/workspace/navigation"
 import { SavedFilterEditor } from "@/workspace/saved-filter-editor"
 import {
   readSavedFilters,
@@ -83,66 +89,6 @@ const layouts = [
   { value: "board", name: "Board", icon: Columns3 },
   { value: "calendar", name: "Calendar", icon: CalendarDays },
 ] as const
-
-const navigationKey = "todo-workspace-navigation"
-
-interface WorkspaceNavigation {
-  view: View
-  layouts: Partial<Record<View, Layout>>
-}
-
-function readNavigation(
-  data: WorkspaceData,
-  filters: SavedFilter[],
-): WorkspaceNavigation {
-  const fallback: WorkspaceNavigation = { view: "today", layouts: {} }
-
-  try {
-    const stored = localStorage.getItem(navigationKey)
-    const saved: unknown = stored ? JSON.parse(stored) : null
-
-    if (
-      !(saved instanceof Object) ||
-      !("view" in saved) ||
-      !("layouts" in saved)
-    )
-      return fallback
-
-    const views: View[] = [
-      "today",
-      "inbox",
-      "upcoming",
-      "completed",
-      "priority",
-      "undated",
-      ...data.projects.map((project): View => `project:${project.id}`),
-      ...data.labels.map((label): View => `label:${label.id}`),
-      ...filters.map((filter) => filter.id),
-    ]
-
-    const storedLayouts = saved.layouts
-
-    if (storedLayouts instanceof Object) {
-      for (const view of views) {
-        const value: unknown = Object.getOwnPropertyDescriptor(
-          storedLayouts,
-          view,
-        )?.value
-
-        if (value === "list" || value === "board" || value === "calendar") {
-          fallback.layouts[view] = value
-        }
-      }
-    }
-
-    return {
-      ...fallback,
-      view: views.find((candidate) => candidate === saved.view) ?? "today",
-    }
-  } catch {
-    return fallback
-  }
-}
 
 function taskGroups(
   data: WorkspaceData,
@@ -300,13 +246,10 @@ export function Workspace(data: WorkspaceData) {
   const today = dateKey(new Date())
   const [filters, setFilters] = useState(readSavedFilters)
 
-  const [navigation, setNavigation] = useState(() =>
-    readNavigation(data, filters),
-  )
-
+  const url = usePage().url
+  const location = workspaceLocation(url)
+  const { view, date, period } = location
   const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
-  const { view: currentView, layouts: layoutsByView } = navigation
-  const [calendarDate, setCalendarDate] = useState(today)
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigationTrigger = useRef<HTMLButtonElement>(null)
   const [entry, setEntry] = useState<EntryEditor>()
@@ -316,28 +259,20 @@ export function Workspace(data: WorkspaceData) {
   const [mutationError, setMutationError] = useState(false)
 
   const project = data.projects.find(
-    (item) => item.id === viewId(currentView, "project"),
+    (item) => item.id === viewId(view, "project"),
   )
 
-  const label = data.labels.find(
-    (item) => item.id === viewId(currentView, "label"),
-  )
-
-  const view =
-    (!project && currentView.startsWith("project:")) ||
-    (!label && currentView.startsWith("label:"))
-      ? "today"
-      : currentView
+  const label = data.labels.find((item) => item.id === viewId(view, "label"))
 
   const filter = filters.find((item) => item.id === view)
+  const name = project?.name ?? label?.name ?? filter?.name ?? names[view]
+  const unavailable = name === undefined
+  const title = name ?? "View unavailable"
 
-  const title =
-    project?.name ?? label?.name ?? filter?.name ?? names[view] ?? "Today"
-
-  const layout = filter ? "list" : (layoutsByView[view] ?? "list")
+  const layout = unavailable ? "list" : location.layout
   const groups = taskGroups(data, view, project?.id ?? null, today, filter)
   const done = view === "completed"
-  const showAdd = !done && !filter
+  const showAdd = !done && !filter && !unavailable
   const count = groups.reduce((total, group) => total + group.tasks.length, 0)
   const empty = count === 0 && !project && view !== "upcoming"
 
@@ -354,29 +289,32 @@ export function Workspace(data: WorkspaceData) {
           ? "Organize your tasks into sections."
           : "Tasks with this label."))
 
+  const description = unavailable
+    ? view.startsWith("filter:")
+      ? "This saved filter is not available in this browser."
+      : "This project or label does not exist."
+    : subtitle
+
   function closeNavigation() {
     if (!mobileOpen) return
     flushSync(() => setMobileOpen(false))
     navigationTrigger.current?.focus()
   }
 
-  function saveNavigation(next: WorkspaceNavigation) {
-    setNavigation(next)
+  function changeView(
+    next: View,
+    layout?: Layout,
+    date?: string,
+    period?: CalendarPeriod,
+  ) {
+    const href = workspaceHref(next, { layout, date, period })
 
-    try {
-      localStorage.setItem(navigationKey, JSON.stringify(next))
-    } catch {
-      // Navigation still works if the browser blocks storage.
-    }
-  }
-
-  function changeView(next: View, layout?: Layout) {
-    saveNavigation({
-      view: next,
-      layouts: layout ? { ...layoutsByView, [next]: layout } : layoutsByView,
-    })
+    if (layout) rememberLayout(next, layout)
     closeNavigation()
     setMutationError(false)
+
+    if (href !== url)
+      router.push({ url: href, preserveState: true, preserveScroll: true })
   }
 
   function saveFilter(next: SavedFilter) {
@@ -405,7 +343,9 @@ export function Workspace(data: WorkspaceData) {
 
   function addTask(change?: Partial<TaskDraft>) {
     setMobileOpen(false)
-    setEditor({ draft: makeDraft(done ? "inbox" : view, today, change) })
+    setEditor({
+      draft: makeDraft(done || unavailable ? "inbox" : view, today, change),
+    })
   }
 
   function editTask(task: Task) {
@@ -429,8 +369,7 @@ export function Workspace(data: WorkspaceData) {
   }
 
   function openDay(key: string) {
-    setCalendarDate(key)
-    changeView("upcoming", "calendar")
+    changeView("upcoming", "calendar", key)
   }
 
   function editSection(id: number) {
@@ -478,7 +417,7 @@ export function Workspace(data: WorkspaceData) {
         today={today}
         mobileOpen={mobileOpen}
         onHide={closeNavigation}
-        onView={changeView}
+        onNavigate={closeNavigation}
         onSearch={() => {
           setSearch(true)
           setMobileOpen(false)
@@ -584,7 +523,7 @@ export function Workspace(data: WorkspaceData) {
                 {title}
               </Heading>
               <Text tone="muted" size="small" xstyle={styles.subtitle}>
-                {subtitle}
+                {description}
               </Text>
             </Box>
             <Box xstyle={styles.actions}>
@@ -618,59 +557,64 @@ export function Workspace(data: WorkspaceData) {
               Could not update the task. Try again.
             </Text>
           )}
-          <Box xstyle={[styles.body, view === "today" && styles.todayBody]}>
-            <Box>
-              {layout === "calendar" ? (
-                <CalendarView
-                  date={calendarDate}
-                  onDate={setCalendarDate}
-                  today={today}
-                  tasks={calendarTasks}
-                  onAdd={addTask}
-                  onEdit={editTask}
-                  onReschedule={(task, date) =>
-                    updateTask(task, { due_date: date })
-                  }
-                  busy={busy}
-                />
-              ) : (
-                <>
-                  {!project && view !== "upcoming" && (
-                    <Box xstyle={styles.summary}>
-                      <Box xstyle={styles.summaryRow}>
-                        <CheckCircle2 size={16} />
-                        <strong {...stylex.props(styles.summaryTitle)}>
-                          {done ? "Completed tasks" : "Tasks"}
-                        </strong>
+          {!unavailable && (
+            <Box xstyle={[styles.body, view === "today" && styles.todayBody]}>
+              <Box>
+                {layout === "calendar" ? (
+                  <CalendarView
+                    date={date ?? today}
+                    period={period}
+                    onNavigate={(date, period) =>
+                      changeView(view, "calendar", date, period)
+                    }
+                    today={today}
+                    tasks={calendarTasks}
+                    onAdd={addTask}
+                    onEdit={editTask}
+                    onReschedule={(task, date) =>
+                      updateTask(task, { due_date: date })
+                    }
+                    busy={busy}
+                  />
+                ) : (
+                  <>
+                    {!project && view !== "upcoming" && (
+                      <Box xstyle={styles.summary}>
+                        <Box xstyle={styles.summaryRow}>
+                          <CheckCircle2 size={16} />
+                          <strong {...stylex.props(styles.summaryTitle)}>
+                            {done ? "Completed tasks" : "Tasks"}
+                          </strong>
+                        </Box>
+                        <Badge variant="secondary">{count}</Badge>
                       </Box>
-                      <Badge variant="secondary">{count}</Badge>
-                    </Box>
-                  )}
-                  {empty ? (
-                    <EmptyTasks
-                      kind={
-                        view === "today" || view === "inbox" || done
-                          ? view
-                          : "other"
-                      }
-                      onAdd={showAdd ? () => addTask() : undefined}
-                    />
-                  ) : (
-                    <TaskGroups
-                      groups={groups}
-                      content={content}
-                      board={layout === "board"}
-                      showAdd={showAdd}
-                      onEditSection={project ? editSection : undefined}
-                    />
-                  )}
-                </>
+                    )}
+                    {empty ? (
+                      <EmptyTasks
+                        kind={
+                          view === "today" || view === "inbox" || done
+                            ? view
+                            : "other"
+                        }
+                        onAdd={showAdd ? () => addTask() : undefined}
+                      />
+                    ) : (
+                      <TaskGroups
+                        groups={groups}
+                        content={content}
+                        board={layout === "board"}
+                        showAdd={showAdd}
+                        onEditSection={project ? editSection : undefined}
+                      />
+                    )}
+                  </>
+                )}
+              </Box>
+              {view === "today" && (
+                <WeekPreview today={today} data={data} onDay={openDay} />
               )}
             </Box>
-            {view === "today" && (
-              <WeekPreview today={today} data={data} onDay={openDay} />
-            )}
-          </Box>
+          )}
         </Container>
       </Box>
       {entry && (

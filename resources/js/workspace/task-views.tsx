@@ -28,6 +28,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
+import type { CalendarPeriod } from "./navigation"
+
 import {
   addDays,
   dateKey,
@@ -301,11 +303,10 @@ const calendarPeriods = [
   { key: "3 days", label: "3 days", region: "3-day calendar" },
 ] as const
 
-type CalendarPeriod = (typeof calendarPeriods)[number]["key"]
-
 export function CalendarView({
   date,
-  onDate,
+  onNavigate,
+  period: requestedPeriod,
   today,
   tasks,
   onAdd,
@@ -314,7 +315,8 @@ export function CalendarView({
   busy,
 }: {
   date: string
-  onDate: (value: string) => void
+  onNavigate: (date: string, period: CalendarPeriod) => void
+  period?: CalendarPeriod
   today: string
   tasks: Task[]
   onAdd: TaskActions["onAdd"]
@@ -325,13 +327,14 @@ export function CalendarView({
   const draggedTask = useRef<Task | null>(null)
   const [dropDay, setDropDay] = useState<string>()
 
-  const [period, setPeriod] = useState<CalendarPeriod>(() =>
+  const [defaultPeriod] = useState<CalendarPeriod>(() =>
     globalThis.window?.matchMedia("(max-width: 720px)").matches
       ? "3 days"
       : "month",
   )
 
   const [datePickerOpen, setDatePickerOpen] = useState(false)
+  const period = requestedPeriod ?? defaultPeriod
   const month = period === "month"
   const threeDays = period === "3 days"
   const columns = threeDays ? 3 : 7
@@ -361,7 +364,7 @@ export function CalendarView({
       ? new Date(first.getFullYear(), first.getMonth() + delta, 1)
       : addDays(anchor, delta * columns)
 
-    onDate(dateKey(next))
+    onNavigate(dateKey(next), period)
   }
 
   return (
@@ -384,7 +387,7 @@ export function CalendarView({
                 size="sm"
                 xstyle={styles.periodButton}
                 aria-pressed={key === period}
-                onClick={() => setPeriod(key)}
+                onClick={() => onNavigate(date, key)}
               >
                 {label}
               </Button>
@@ -407,13 +410,17 @@ export function CalendarView({
                   defaultMonth={anchor}
                   selected={anchor}
                   onSelect={(day) => {
-                    onDate(dateKey(day))
+                    onNavigate(dateKey(day), period)
                     setDatePickerOpen(false)
                   }}
                 />
               </PopoverPopup>
             </Popover>
-            <Button variant="outline" size="sm" onClick={() => onDate(today)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigate(today, period)}
+            >
               Today
             </Button>
             <Button
