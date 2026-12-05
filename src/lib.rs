@@ -1,4 +1,6 @@
 mod app;
+#[path = "calendar-event.rs"]
+pub mod calendar_event;
 pub mod calendar_sync;
 pub mod config;
 mod console;
