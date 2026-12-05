@@ -164,6 +164,7 @@ export const styles = stylex.create({
     },
     calendarNav: {
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         gap: '2px',
     },
@@ -179,6 +180,10 @@ export const styles = stylex.create({
         gap: '1px',
         background: tokens['--sidebar-border'],
     },
+    calendarShortGrid: {
+        minWidth: 0,
+        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    },
     calendarWeekday: {
         padding: '8px',
         color: tokens['--muted-foreground'],
@@ -193,7 +198,7 @@ export const styles = stylex.create({
     dropDay: {
         boxShadow: `inset 0 0 0 2px ${tokens['--primary']}`,
     },
-    calendarWeekDay: {
+    calendarRangeDay: {
         minHeight: '216px',
     },
     outsideMonth: {
@@ -228,6 +233,16 @@ export const styles = stylex.create({
         background: {
             default: null,
             ':hover': tokens['--sidebar-accent'],
+        },
+    },
+    calendarTouchAdd: {
+        width: {
+            default: null,
+            '@media (pointer: coarse)': '2.75rem',
+        },
+        height: {
+            default: null,
+            '@media (pointer: coarse)': '2.75rem',
         },
     },
     todayNumber: {

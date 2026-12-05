@@ -209,6 +209,14 @@ export function EmptyTasks({ kind, onAdd }: { kind: 'today' | 'inbox' | 'complet
     );
 }
 
+const calendarPeriods = [
+    { key: 'month', label: 'Month', region: 'Monthly calendar' },
+    { key: 'week', label: 'Week', region: 'Weekly calendar' },
+    { key: '3 days', label: '3 days', region: '3-day calendar' },
+] as const;
+
+type CalendarPeriod = (typeof calendarPeriods)[number]['key'];
+
 export function CalendarView({
     date,
     onDate,
@@ -230,83 +238,85 @@ export function CalendarView({
 }) {
     const draggedTask = useRef<Task | null>(null);
     const [dropDay, setDropDay] = useState<string>();
-    const [period, setPeriod] = useState<'month' | 'week'>('month');
+    const [period, setPeriod] = useState<CalendarPeriod>(() =>
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches ? '3 days' : 'month',
+    );
     const [datePickerOpen, setDatePickerOpen] = useState(false);
-    const week = period === 'week';
+    const month = period === 'month';
+    const threeDays = period === '3 days';
+    const columns = threeDays ? 3 : 7;
     const anchor = fromDateKey(date);
-    const first = week ? anchor : new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    const first = month ? new Date(anchor.getFullYear(), anchor.getMonth(), 1) : anchor;
     const offset = (first.getDay() + 6) % 7;
-    const start = addDays(first, -offset);
-    const days = Array.from({ length: week ? 7 : 42 }, (_, index) => addDays(start, index));
-    const title = week
-        ? new Intl.DateTimeFormat(undefined, {
+    const start = threeDays ? anchor : addDays(first, -offset);
+    const days = Array.from({ length: month ? 42 : columns }, (_, index) => addDays(start, index));
+    const title = month
+        ? formatDate(first, { month: 'long', year: 'numeric' })
+        : new Intl.DateTimeFormat(undefined, {
               month: 'short',
               day: 'numeric',
               year: 'numeric',
-          }).formatRange(start, addDays(start, 6))
-        : formatDate(first, { month: 'long', year: 'numeric' });
+          }).formatRange(start, addDays(start, columns - 1));
     function step(delta: number) {
-        const next = week ? addDays(anchor, delta * 7) : new Date(first.getFullYear(), first.getMonth() + delta, 1);
+        const next = month
+            ? new Date(first.getFullYear(), first.getMonth() + delta, 1)
+            : addDays(anchor, delta * columns);
         onDate(dateKey(next));
     }
     return (
-        <section aria-label={`${week ? 'Weekly' : 'Monthly'} calendar`}>
+        <section aria-label={calendarPeriods.find(({ key }) => key === period)?.region}>
             <div {...stylex.props(styles.calendarBar)}>
                 <Heading aria-live="polite">{title}</Heading>
                 <div {...stylex.props(styles.calendarNav)}>
                     <div {...stylex.props(styles.periodSwitch)} role="group" aria-label="Calendar period">
-                        <Button
-                            variant={week ? 'ghost' : 'outline'}
-                            size="sm"
-                            xstyle={styles.periodButton}
-                            aria-pressed={!week}
-                            onClick={() => setPeriod('month')}
-                        >
-                            Month
+                        {calendarPeriods.map(({ key, label }) => (
+                            <Button
+                                key={key}
+                                variant={key === period ? 'outline' : 'ghost'}
+                                size="sm"
+                                xstyle={styles.periodButton}
+                                aria-pressed={key === period}
+                                onClick={() => setPeriod(key)}
+                            >
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
+                    <div {...stylex.props(styles.calendarNav)}>
+                        <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                            <PopoverTrigger render={<Button variant="ghost" size="icon" />} aria-label="Jump to date">
+                                <CalendarDays size={17} />
+                            </PopoverTrigger>
+                            <PopoverPopup align="end">
+                                <PopoverTitle>Jump to date</PopoverTitle>
+                                <Calendar
+                                    mode="single"
+                                    required
+                                    weekStartsOn={1}
+                                    defaultMonth={anchor}
+                                    selected={anchor}
+                                    onSelect={(day) => {
+                                        onDate(dateKey(day));
+                                        setDatePickerOpen(false);
+                                    }}
+                                />
+                            </PopoverPopup>
+                        </Popover>
+                        <Button variant="outline" size="sm" onClick={() => onDate(today)}>
+                            Today
                         </Button>
-                        <Button
-                            variant={week ? 'outline' : 'ghost'}
-                            size="sm"
-                            xstyle={styles.periodButton}
-                            aria-pressed={week}
-                            onClick={() => setPeriod('week')}
-                        >
-                            Week
+                        <Button variant="ghost" size="icon" aria-label={`Previous ${period}`} onClick={() => step(-1)}>
+                            <ChevronLeft size={17} />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Next ${period}`} onClick={() => step(1)}>
+                            <ChevronRight size={17} />
                         </Button>
                     </div>
-                    <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
-                        <PopoverTrigger render={<Button variant="ghost" size="icon" />} aria-label="Jump to date">
-                            <CalendarDays size={17} />
-                        </PopoverTrigger>
-                        <PopoverPopup align="end">
-                            <PopoverTitle>Jump to date</PopoverTitle>
-                            <Calendar
-                                mode="single"
-                                required
-                                weekStartsOn={1}
-                                defaultMonth={anchor}
-                                selected={anchor}
-                                onSelect={(day) => {
-                                    onDate(dateKey(day));
-                                    setDatePickerOpen(false);
-                                }}
-                            />
-                        </PopoverPopup>
-                    </Popover>
-                    <Button variant="outline" size="sm" onClick={() => onDate(today)}>
-                        Today
-                    </Button>
-                    <Button variant="ghost" size="icon" aria-label={`Previous ${period}`} onClick={() => step(-1)}>
-                        <ChevronLeft size={17} />
-                    </Button>
-                    <Button variant="ghost" size="icon" aria-label={`Next ${period}`} onClick={() => step(1)}>
-                        <ChevronRight size={17} />
-                    </Button>
                 </div>
             </div>
             <div {...stylex.props(styles.calendarScroll)}>
-                <div {...stylex.props(styles.calendarGrid)} data-week={week}>
-                    {days.slice(0, 7).map((date) => (
+                <div {...stylex.props(styles.calendarGrid, threeDays && styles.calendarShortGrid)}>
+                    {days.slice(0, columns).map((date) => (
                         <div {...stylex.props(styles.calendarWeekday)} key={dateKey(date)}>
                             {formatDate(date, { weekday: 'short' })}
                         </div>
@@ -317,13 +327,13 @@ export function CalendarView({
                             <section
                                 {...stylex.props(
                                     styles.calendarDay,
-                                    week && styles.calendarWeekDay,
-                                    !week && date.getMonth() !== first.getMonth() && styles.outsideMonth,
+                                    !month && styles.calendarRangeDay,
+                                    month && date.getMonth() !== first.getMonth() && styles.outsideMonth,
                                     dropDay === key && styles.dropDay,
                                 )}
                                 key={key}
                                 aria-label={formatDate(date, { dateStyle: 'full' })}
-                                data-outside={!week && date.getMonth() !== first.getMonth()}
+                                data-outside={month && date.getMonth() !== first.getMonth()}
                                 onDragOver={(event) => {
                                     if (busy || !draggedTask.current || draggedTask.current.due_date === key) return;
                                     event.preventDefault();
@@ -359,7 +369,7 @@ export function CalendarView({
                                         type="button"
                                         variant="ghost"
                                         size="icon-xs"
-                                        xstyle={styles.dayAdd}
+                                        xstyle={[styles.dayAdd, threeDays && styles.calendarTouchAdd]}
                                         aria-label={`Add task on ${key}`}
                                         onClick={() => onAdd({ due_date: key })}
                                     >
