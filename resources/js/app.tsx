@@ -1,18 +1,13 @@
 import './styles/styles.css';
 import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import { createInertiaApp, router } from '@inertiajs/react';
-import * as stylex from '@stylexjs/stylex';
-import { lightTheme, rootStyles, themeMarker } from './styles/tokens.stylex';
+import { ThemeProvider } from './themes/theme-provider';
 import { ErrorPage } from './pages/error';
 import { Workspace } from './pages/workspace';
 
-if (typeof document !== 'undefined') {
-    const { className } = stylex.props(themeMarker, lightTheme, rootStyles.html);
-    document.documentElement.classList.add(...(className ?? '').split(' ').filter(Boolean));
-    document.documentElement.dataset.theme = 'light';
-}
-
 void createInertiaApp({
+    withApp: (app) => <ThemeProvider storageKey="todo-theme">{app}</ThemeProvider>,
     resolve(name) {
         if (name === 'workspace') return Workspace;
         if (name === 'error') return ErrorPage;
@@ -20,7 +15,7 @@ void createInertiaApp({
     },
     serverHead: true,
     progress: {
-        color: '#4b42bd',
+        color: '#2563eb',
     },
 });
 

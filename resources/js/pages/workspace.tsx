@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Box } from '../components/ui/box';
+import { ThemeSwitcher } from '../components/theme-switcher';
 import { Heading } from '../components/ui/heading';
 import { Text } from '../components/ui/text';
 import { styles } from '../workspace/app.styles';
@@ -305,6 +306,7 @@ export function Workspace(data: WorkspaceData) {
                                     ))}
                             </div>
                         )}
+                        <ThemeSwitcher />
                     </div>
                 </header>
                 <div {...stylex.props(styles.content)}>
