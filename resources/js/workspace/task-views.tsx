@@ -1,4 +1,5 @@
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, ListTodo, Plus, Tag } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
     addDays,
@@ -176,46 +177,74 @@ export function EmptyTasks({ kind, onAdd }: { kind: 'today' | 'inbox' | 'complet
     );
 }
 
-export function MonthView({
-    month,
-    onMonth,
+export function CalendarView({
+    date,
+    onDate,
     today,
     tasks,
     onAdd,
     onEdit,
 }: {
-    month: string;
-    onMonth: (value: string) => void;
+    date: string;
+    onDate: (value: string) => void;
     today: string;
     tasks: Task[];
     onAdd: TaskActions['onAdd'];
     onEdit: TaskActions['onEdit'];
 }) {
-    const first = fromDateKey(month);
+    const [period, setPeriod] = useState<'month' | 'week'>('month');
+    const week = period === 'week';
+    const anchor = fromDateKey(date);
+    const first = week ? anchor : new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     const offset = (first.getDay() + 6) % 7;
-    const days = Array.from({ length: 42 }, (_, index) => addDays(first, index - offset));
-    const title = formatDate(first, { month: 'long', year: 'numeric' });
-    function selectMonth(delta: number) {
-        onMonth(dateKey(new Date(first.getFullYear(), first.getMonth() + delta, 1)));
+    const start = addDays(first, -offset);
+    const days = Array.from({ length: week ? 7 : 42 }, (_, index) => addDays(start, index));
+    const title = week
+        ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).formatRange(
+              start,
+              addDays(start, 6),
+          )
+        : formatDate(first, { month: 'long', year: 'numeric' });
+    function step(delta: number) {
+        const next = week ? addDays(anchor, delta * 7) : new Date(first.getFullYear(), first.getMonth() + delta, 1);
+        onDate(dateKey(next));
     }
     return (
-        <section className="calendar" aria-label="Monthly calendar">
+        <section className="calendar" aria-label={`${week ? 'Weekly' : 'Monthly'} calendar`}>
             <div className="calendar-toolbar">
                 <h2 aria-live="polite">{title}</h2>
                 <div className="calendar-nav">
-                    <Button variant="outline" size="sm" onClick={() => onMonth(`${today.slice(0, 7)}-01`)}>
+                    <div className="layout-switch" role="group" aria-label="Calendar period">
+                        <Button
+                            variant={week ? 'ghost' : 'outline'}
+                            size="sm"
+                            aria-pressed={!week}
+                            onClick={() => setPeriod('month')}
+                        >
+                            Month
+                        </Button>
+                        <Button
+                            variant={week ? 'outline' : 'ghost'}
+                            size="sm"
+                            aria-pressed={week}
+                            onClick={() => setPeriod('week')}
+                        >
+                            Week
+                        </Button>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => onDate(today)}>
                         Today
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => selectMonth(-1)}>
+                    <Button variant="ghost" size="icon" aria-label={`Previous ${period}`} onClick={() => step(-1)}>
                         <ChevronLeft size={17} />
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => selectMonth(1)}>
+                    <Button variant="ghost" size="icon" aria-label={`Next ${period}`} onClick={() => step(1)}>
                         <ChevronRight size={17} />
                     </Button>
                 </div>
             </div>
             <div className="calendar-scroll">
-                <div className="calendar-grid">
+                <div className="calendar-grid" data-week={week}>
                     {days.slice(0, 7).map((date) => (
                         <div className="calendar-weekday" key={dateKey(date)}>
                             {formatDate(date, { weekday: 'short' })}
@@ -228,7 +257,7 @@ export function MonthView({
                                 className="calendar-day"
                                 key={key}
                                 aria-label={formatDate(date, { dateStyle: 'full' })}
-                                data-outside={date.getMonth() !== first.getMonth()}
+                                data-outside={!week && date.getMonth() !== first.getMonth()}
                             >
                                 <div className="calendar-day-heading">
                                     <time dateTime={key} aria-current={key === today ? 'date' : undefined}>

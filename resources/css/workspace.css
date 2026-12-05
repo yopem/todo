@@ -561,6 +561,7 @@
     padding: 9px 7px;
 }
 .calendar-toolbar {
+    flex-wrap: wrap;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -600,6 +601,9 @@
     min-height: 89px;
     padding: 6px;
     background: white;
+}
+.calendar-grid[data-week='true'] .calendar-day {
+    min-height: 216px;
 }
 .calendar-day[data-outside='true'] {
     background: var(--daymark-pane);

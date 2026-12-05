@@ -20,7 +20,7 @@ import {
 } from '../workspace/domain';
 import { NameEditor, SearchDialog, TaskEditor, type EntryEditor } from '../workspace/editors';
 import { Sidebar } from '../workspace/sidebar';
-import { EmptyTasks, MonthView, TaskGroups, type Group, type TaskContent } from '../workspace/task-views';
+import { EmptyTasks, CalendarView, TaskGroups, type Group, type TaskContent } from '../workspace/task-views';
 
 const names = {
     today: 'Today',
@@ -123,7 +123,7 @@ export function Workspace(data: WorkspaceData) {
     const today = dateKey(new Date());
     const [currentView, setView] = useState<View>('today');
     const [layoutsByView, setLayouts] = useState<Partial<Record<View, Layout>>>({});
-    const [month, setMonth] = useState(`${today.slice(0, 7)}-01`);
+    const [calendarDate, setCalendarDate] = useState(today);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [entry, setEntry] = useState<EntryEditor>();
     const [editor, setEditor] = useState<{ draft: TaskDraft; task?: Task }>();
@@ -185,7 +185,7 @@ export function Workspace(data: WorkspaceData) {
     }
 
     function openDay(key: string) {
-        setMonth(`${key.slice(0, 7)}-01`);
+        setCalendarDate(key);
         setLayouts((previous) => ({ ...previous, upcoming: 'calendar' }));
         changeView('upcoming');
     }
@@ -323,9 +323,9 @@ export function Workspace(data: WorkspaceData) {
                     <div className="view-body">
                         <div className="view-tasks">
                             {layout === 'calendar' ? (
-                                <MonthView
-                                    month={month}
-                                    onMonth={setMonth}
+                                <CalendarView
+                                    date={calendarDate}
+                                    onDate={setCalendarDate}
                                     today={today}
                                     tasks={calendarTasks}
                                     onAdd={addTask}
