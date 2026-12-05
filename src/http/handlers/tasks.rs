@@ -26,6 +26,8 @@ pub struct TaskInput {
     due_time: Sometimes<Option<String>>,
     #[validate(min_value(1), max_value(1440))]
     duration_minutes: Sometimes<Option<i32>>,
+    #[validate(min_value(0), max_value(10080))]
+    reminder_minutes: Sometimes<Option<i32>>,
     #[validate(required, min_value(1), max_value(4))]
     priority: Sometimes<i16>,
     #[validate(required)]
@@ -43,7 +45,7 @@ pub async fn store(headers: HeaderMap, Valid(mut input): Valid<TaskInput>) -> la
         lock_relationship_writes().await?;
         let placement = input.placement(None);
         placement.validate(None).await?;
-        input.validate_duration(None)?;
+        input.validate_schedule_options(None)?;
         validate_labels(&mut input.labels).await?;
         let task = create!(Task {
             title,
@@ -54,6 +56,7 @@ pub async fn store(headers: HeaderMap, Valid(mut input): Valid<TaskInput>) -> la
             due_date: input.due_date.present().cloned().flatten(),
             due_time: input.due_time.present().cloned().flatten(),
             duration_minutes: input.duration_minutes.present().copied().flatten(),
+            reminder_minutes: input.reminder_minutes.present().copied().flatten(),
             priority: input.priority.present().copied().unwrap_or(4),
             completed: input.completed.present().copied().unwrap_or(false),
             recurrence: input.recurrence.present().copied().flatten(),
@@ -79,7 +82,7 @@ pub async fn update(
         let mut task = Task::find_or_fail(id).await?;
         let placement = input.placement(Some(&task));
         placement.validate(Some(id)).await?;
-        input.validate_duration(Some(&task))?;
+        input.validate_schedule_options(Some(&task))?;
         validate_labels(&mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
@@ -118,7 +121,7 @@ pub async fn destroy(headers: HeaderMap, Params(id): Params<i64>) -> laravel::Re
 }
 
 impl TaskInput {
-    fn validate_duration(&mut self, task: Option<&Task>) -> laravel::Result<()> {
+    fn validate_schedule_options(&mut self, task: Option<&Task>) -> laravel::Result<()> {
         let has_date = self
             .due_date
             .present()
@@ -133,8 +136,16 @@ impl TaskInput {
         if let Sometimes::Present(Some(_)) = self.duration_minutes {
             invalid!(duration_minutes => "Enter a due date and time to set a duration.");
         }
-        if task.is_some_and(|task| task.duration_minutes.is_some()) {
-            self.duration_minutes = Sometimes::Present(None);
+        if let Sometimes::Present(Some(_)) = self.reminder_minutes {
+            invalid!(reminder_minutes => "Enter a due date and time to set a reminder.");
+        }
+        if let Some(task) = task {
+            if task.duration_minutes.is_some() {
+                self.duration_minutes = Sometimes::Present(None);
+            }
+            if task.reminder_minutes.is_some() {
+                self.reminder_minutes = Sometimes::Present(None);
+            }
         }
         Ok(())
     }
