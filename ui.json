@@ -16,7 +16,9 @@
         "resources/js/components/ui/box.tsx": "sha256-e2qLSWOP4q5inDX9n+66RZyrSGennGLBv08JT7rpVNA=",
         "resources/js/components/ui/stack.tsx": "sha256-boya5D0zo/Izv8+Gk1wbMt7DD5aufr2aeXjrrkqWTiA=",
         "resources/js/components/ui/heading.tsx": "sha256-YXrzLPE8gQLrYClQdCDci6uwTsba5hHKnh/lEljWPsM=",
-        "resources/js/components/ui/text.tsx": "sha256-7IftFYTfZnc0IU9MWVhnqWQINeMHf93WUFJWzrXXhDo="
+        "resources/js/components/ui/text.tsx": "sha256-7IftFYTfZnc0IU9MWVhnqWQINeMHf93WUFJWzrXXhDo=",
+        "resources/js/components/ui/calendar.tsx": "sha256-BbX5jii8OovHCUz6mky4ryslZygoezS97R6JknJq4tc=",
+        "resources/js/components/ui/popover.tsx": "sha256-R9K+tvnoo/d84wExQpQex13CXKjqNm0fQR12LwI0PWc="
     },
     "provider": "base-ui",
     "paths": {
@@ -140,6 +142,20 @@
                 "text": "0.1.0"
             },
             "target": "@/components/ui/text.tsx"
+        },
+        "resources/js/components/ui/calendar.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "calendar": "0.1.0"
+            },
+            "target": "@/components/ui/calendar.tsx"
+        },
+        "resources/js/components/ui/popover.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "popover": "0.1.0"
+            },
+            "target": "@/components/ui/popover.tsx"
         }
     },
     "importPrefix": "@"
