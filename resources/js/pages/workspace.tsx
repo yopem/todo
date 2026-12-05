@@ -9,6 +9,7 @@ import {
   Hash,
   List,
   Menu,
+  Pencil,
   Plus,
 } from "lucide-react"
 import { useRef, useState } from "react"
@@ -44,6 +45,13 @@ import {
   TaskEditor,
   type EntryEditor,
 } from "@/workspace/editors"
+import { SavedFilterEditor } from "@/workspace/saved-filter-editor"
+import {
+  readSavedFilters,
+  storeSavedFilters,
+  type SavedFilter,
+} from "@/workspace/saved-filter-store"
+import { compileSavedFilter } from "@/workspace/saved-filters"
 import { Sidebar } from "@/workspace/sidebar"
 import {
   EmptyTasks,
@@ -83,7 +91,10 @@ interface WorkspaceNavigation {
   layouts: Partial<Record<View, Layout>>
 }
 
-function readNavigation(data: WorkspaceData): WorkspaceNavigation {
+function readNavigation(
+  data: WorkspaceData,
+  filters: SavedFilter[],
+): WorkspaceNavigation {
   const fallback: WorkspaceNavigation = { view: "today", layouts: {} }
 
   try {
@@ -106,6 +117,7 @@ function readNavigation(data: WorkspaceData): WorkspaceNavigation {
       "undated",
       ...data.projects.map((project): View => `project:${project.id}`),
       ...data.labels.map((label): View => `label:${label.id}`),
+      ...filters.map((filter) => filter.id),
     ]
 
     const storedLayouts = saved.layouts
@@ -137,8 +149,15 @@ function taskGroups(
   view: View,
   projectId: number | null,
   today: string,
+  filter?: SavedFilter,
 ): Group[] {
-  const visible = data.tasks.filter((task) => matchesView(task, view, today))
+  const query = filter && compileSavedFilter(filter.query)
+
+  const visible = data.tasks.filter((task) =>
+    query
+      ? query.ok && query.matches(task, today)
+      : matchesView(task, view, today),
+  )
 
   const tasks = visible.filter(
     (task) =>
@@ -279,7 +298,13 @@ function WeekPreview({
 
 export function Workspace(data: WorkspaceData) {
   const today = dateKey(new Date())
-  const [navigation, setNavigation] = useState(() => readNavigation(data))
+  const [filters, setFilters] = useState(readSavedFilters)
+
+  const [navigation, setNavigation] = useState(() =>
+    readNavigation(data, filters),
+  )
+
+  const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
   const { view: currentView, layouts: layoutsByView } = navigation
   const [calendarDate, setCalendarDate] = useState(today)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -304,11 +329,15 @@ export function Workspace(data: WorkspaceData) {
       ? "today"
       : currentView
 
-  const title = project?.name ?? label?.name ?? names[view] ?? "Today"
+  const filter = filters.find((item) => item.id === view)
 
-  const layout = layoutsByView[view] ?? "list"
-  const groups = taskGroups(data, view, project?.id ?? null, today)
+  const title =
+    project?.name ?? label?.name ?? filter?.name ?? names[view] ?? "Today"
+
+  const layout = filter ? "list" : (layoutsByView[view] ?? "list")
+  const groups = taskGroups(data, view, project?.id ?? null, today, filter)
   const done = view === "completed"
+  const showAdd = !done && !filter
   const count = groups.reduce((total, group) => total + group.tasks.length, 0)
   const empty = count === 0 && !project && view !== "upcoming"
 
@@ -319,7 +348,8 @@ export function Workspace(data: WorkspaceData) {
           month: "long",
           day: "numeric",
         })
-      : (subtitles[view] ??
+      : (filter?.query ??
+        subtitles[view] ??
         (project
           ? "Organize your tasks into sections."
           : "Tasks with this label."))
@@ -347,6 +377,30 @@ export function Workspace(data: WorkspaceData) {
     })
     closeNavigation()
     setMutationError(false)
+  }
+
+  function saveFilter(next: SavedFilter) {
+    const updated = filters.some((item) => item.id === next.id)
+      ? filters.map((item) => (item.id === next.id ? next : item))
+      : [...filters, next]
+
+    if (!storeSavedFilters(updated)) return false
+    setFilters(updated)
+    setFilterEditor(undefined)
+    changeView(next.id)
+
+    return true
+  }
+
+  function deleteFilter(removed: SavedFilter) {
+    const remaining = filters.filter((item) => item.id !== removed.id)
+
+    if (!storeSavedFilters(remaining)) return false
+    setFilters(remaining)
+    setFilterEditor(undefined)
+    changeView("today")
+
+    return true
   }
 
   function addTask(change?: Partial<TaskDraft>) {
@@ -430,6 +484,11 @@ export function Workspace(data: WorkspaceData) {
           setMobileOpen(false)
         }}
         onAdd={addTask}
+        filters={filters}
+        onAddFilter={() => {
+          setMobileOpen(false)
+          setFilterEditor({})
+        }}
         onEntry={(item) => {
           setEntry(item)
           setMobileOpen(false)
@@ -539,7 +598,15 @@ export function Workspace(data: WorkspaceData) {
                   <Plus size={16} /> Section
                 </Button>
               )}
-              {!done && (
+              {filter && (
+                <Button
+                  variant="outline"
+                  onClick={() => setFilterEditor({ filter })}
+                >
+                  <Pencil size={16} /> Edit filter
+                </Button>
+              )}
+              {showAdd && (
                 <Button onClick={() => addTask()}>
                   <Plus size={16} /> Add task
                 </Button>
@@ -586,14 +653,14 @@ export function Workspace(data: WorkspaceData) {
                           ? view
                           : "other"
                       }
-                      onAdd={done ? undefined : () => addTask()}
+                      onAdd={showAdd ? () => addTask() : undefined}
                     />
                   ) : (
                     <TaskGroups
                       groups={groups}
                       content={content}
                       board={layout === "board"}
-                      showAdd={!done}
+                      showAdd={showAdd}
                       onEditSection={project ? editSection : undefined}
                     />
                   )}
@@ -611,6 +678,14 @@ export function Workspace(data: WorkspaceData) {
           key={`${entry.kind}:${entry.id ?? "new"}`}
           entry={entry}
           onClose={() => setEntry(undefined)}
+        />
+      )}
+      {filterEditor && (
+        <SavedFilterEditor
+          filter={filterEditor.filter}
+          onSave={saveFilter}
+          onDelete={deleteFilter}
+          onClose={() => setFilterEditor(undefined)}
         />
       )}
       {editor && (

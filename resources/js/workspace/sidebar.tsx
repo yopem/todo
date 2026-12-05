@@ -4,6 +4,7 @@ import {
   CalendarRange,
   CircleCheck,
   Flag,
+  Filter,
   Hash,
   Inbox,
   PanelLeftClose,
@@ -20,6 +21,7 @@ import { Text } from "@/components/ui/text"
 
 import type { View, WorkspaceData } from "./domain"
 import type { EntryEditor } from "./editors"
+import type { SavedFilter } from "./saved-filter-store"
 
 import { styles } from "./sidebar.styles"
 
@@ -40,6 +42,8 @@ export function Sidebar({
   onAdd,
   onEntry,
   onHide,
+  filters,
+  onAddFilter,
 }: {
   data: WorkspaceData
   view: View
@@ -50,6 +54,8 @@ export function Sidebar({
   onAdd: () => void
   onEntry: (entry: EntryEditor) => void
   onHide: () => void
+  filters: SavedFilter[]
+  onAddFilter: () => void
 }) {
   const active = data.tasks.filter((task) => !task.completed)
 
@@ -209,6 +215,14 @@ export function Sidebar({
               >
                 Filters
               </Text>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Add filter"
+                onClick={onAddFilter}
+              >
+                <Plus size={16} />
+              </Button>
             </Box>
             <Button
               variant={view === "priority" ? "secondary" : "ghost"}
@@ -232,6 +246,20 @@ export function Sidebar({
                 No date
               </Box>
             </Button>
+            {filters.map((filter) => (
+              <Button
+                key={filter.id}
+                variant={view === filter.id ? "secondary" : "ghost"}
+                xstyle={styles.item}
+                aria-current={view === filter.id ? "page" : undefined}
+                onClick={() => onView(filter.id)}
+              >
+                <Filter size={16} />
+                <Box render={<span />} xstyle={styles.itemName}>
+                  {filter.name}
+                </Box>
+              </Button>
+            ))}
           </Box>
           <Box xstyle={[styles.items, styles.section]}>
             <Box xstyle={styles.sectionHeader}>

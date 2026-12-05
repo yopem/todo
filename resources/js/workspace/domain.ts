@@ -44,6 +44,7 @@ export type View =
   | "undated"
   | `project:${number}`
   | `label:${number}`
+  | `filter:${string}`
 
 export type Layout = "list" | "board" | "calendar"
 

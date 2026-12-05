@@ -38,7 +38,9 @@ Open <http://127.0.0.1:8000>. This app has no sign-in. Keep both the app and dat
 
 Subscribe to `http://127.0.0.1:8000/calendar.ics` from a calendar client that can reach the app. The feed lists open tasks with dates. Times use the calendar client's local time zone. The feed is read-only; changes made in a calendar client do not update Todo. Keep the feed on loopback because it includes task details.
 
-Todo does not include recurring tasks, collaboration, reminders, custom filter queries, or two-way calendar sync.
+Select **Add filter** to save a query in this browser. Separate terms with spaces to require every term. For example, `"release plan" priority:p1 due:overdue` finds open overdue priority-one tasks with that phrase. Queries also support `due:today|upcoming|none`, `project:inbox` or `project:<id>`, `label:<id>`, and `is:open|completed`.
+
+Todo does not include recurring tasks, collaboration, reminders, or two-way calendar sync.
 
 ## Checks
 

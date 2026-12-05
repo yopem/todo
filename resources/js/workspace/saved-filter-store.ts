@@ -1,0 +1,50 @@
+import { compileSavedFilter } from "./saved-filters"
+
+const storageKey = "todo-saved-filters"
+
+export interface SavedFilter {
+  id: `filter:${string}`
+  name: string
+  query: string
+}
+
+function isText(value: unknown): value is string {
+  return !(value instanceof Object) && value === String(value)
+}
+
+function isSavedFilter(value: unknown): value is SavedFilter {
+  return (
+    value instanceof Object &&
+    "id" in value &&
+    isText(value.id) &&
+    /^filter:[\da-f-]{36}$/.test(value.id) &&
+    "name" in value &&
+    isText(value.name) &&
+    value.name.trim().length > 0 &&
+    value.name.length <= 100 &&
+    "query" in value &&
+    isText(value.query) &&
+    value.query.length <= 500 &&
+    compileSavedFilter(value.query).ok
+  )
+}
+
+export function readSavedFilters(): SavedFilter[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]")
+
+    return Array.isArray(value) ? value.filter(isSavedFilter) : []
+  } catch {
+    return []
+  }
+}
+
+export function storeSavedFilters(filters: SavedFilter[]) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(filters))
+
+    return true
+  } catch {
+    return false
+  }
+}
