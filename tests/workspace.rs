@@ -5,7 +5,7 @@ async fn workspace(app: &Application) -> Value {
     let response = app.get("/").await;
     response.assert_ok();
     let page = response.assert_inertia();
-    page.component("Workspace");
+    page.component("workspace");
     Value::Object(page.page().props.clone())
 }
 

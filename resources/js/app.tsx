@@ -3,8 +3,8 @@ import '@fontsource-variable/geist';
 import { createInertiaApp, router } from '@inertiajs/react';
 import * as stylex from '@stylexjs/stylex';
 import { lightTheme, rootStyles, themeMarker } from './styles/tokens.stylex';
-import { ErrorPage } from './pages/Error';
-import { Workspace } from './pages/Workspace';
+import { ErrorPage } from './pages/error';
+import { Workspace } from './pages/workspace';
 
 if (typeof document !== 'undefined') {
     const { className } = stylex.props(themeMarker, lightTheme, rootStyles.html);
@@ -14,8 +14,8 @@ if (typeof document !== 'undefined') {
 
 void createInertiaApp({
     resolve(name) {
-        if (name === 'Workspace') return Workspace;
-        if (name === 'Error') return ErrorPage;
+        if (name === 'workspace') return Workspace;
+        if (name === 'error') return ErrorPage;
         throw new Error(`Unknown Inertia page: ${name}`);
     },
     serverHead: true,

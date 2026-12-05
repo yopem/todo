@@ -48,7 +48,7 @@ pub async fn index() -> Result<Page> {
         .collect();
 
     Ok(inertia::render(
-        "Workspace",
+        "workspace",
         props! { projects, sections, labels, tasks },
     ))
 }
