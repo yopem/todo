@@ -114,6 +114,20 @@ export default defineConfig({
     watch: { ignored: ["**/storage/**", "**/target/**"] },
   },
 
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-runtime",
+              test: /node_modules\/(react|react-dom|scheduler)\//,
+            },
+          ],
+        },
+      },
+    },
+  },
   resolve: { alias: { "@": yopemSource } },
   css: { postcss: { plugins: [yopemPostcssPlugin] } },
 })
