@@ -23,10 +23,13 @@ cargo run -- key:generate      # Skip if .env already has an APP_KEY.
 npm ci
 npm run build
 cargo run -- migrate
+cargo run -- user:create       # Enter your name, email, and password.
 cargo run -- serve --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000>. This app has no sign-in. Keep both the app and database on loopback. The credentials above are for local development only.
+Open <http://127.0.0.1:8000>, sign in, and create a workspace. To share it, first create an account for each person with `user:create`. Then open **Members** in the workspace and add each account by email. Only owners can add or remove members. Keep both the app and database on loopback for local development.
+
+If you migrate a database with existing tasks, migration moves the tasks into an unclaimed **Legacy workspace**. Use `cargo run -- workspace:claim-legacy <workspace-id> <owner-id>` to assign it to the intended account. Confirm both IDs in the database before you run this command. Until then, no account can open the legacy workspace.
 
 ## Use the workspace
 
@@ -36,11 +39,12 @@ Open <http://127.0.0.1:8000>. This app has no sign-in. Keep both the app and dat
 - On phones, the calendar opens in **3 days**. Switch to **Week** or **Month** for a longer range. Use **Jump to date** to go to a date. Drag a task to another day to change its date. In **Week** and **3 days**, drag a timed task up or down to change its start time, or drag its lower edge to change its duration. The task editor also supports these changes with a keyboard or touch.
 - Search task names and descriptions. Use label views, **Priority 1**, or **No date** to narrow the list. Reopen tasks from **Completed**.
 
-Subscribe to `http://127.0.0.1:8000/calendar.ics` from a calendar client that can reach the app. The feed lists open tasks with dates. Times use the calendar client's local time zone. The feed is read-only; changes made in a calendar client do not update Todo. Keep the feed on loopback because it includes task details.
+Open `/workspaces/<id>/calendar.ics` while signed in to download open dated tasks. The feed is read-only and requires a workspace member's session. Calendar clients without a Todo session cannot subscribe to this URL. Times use the calendar client's local time zone.
 
 Select **Add filter** to save a query in this browser. A saved filter URL works only in the browser that stores the filter. Separate terms with spaces to require every term. For example, `"release plan" priority:p1 due:overdue` finds open overdue priority-one tasks with that phrase. Queries also support `due:today|upcoming|none`, `project:inbox` or `project:<id>`, `label:<id>`, and `is:open|completed`.
 
-Todo does not include collaboration, reminders, or two-way calendar sync.
+
+Two-way calendar sync is not available yet.
 
 ## Checks
 
@@ -49,7 +53,7 @@ Use a separate database for tests. The test harness can reset its database.
 ```sh
 podman exec todo-workspace-postgres createdb -U todo todo_test
 DATABASE_URL=postgres://todo:todo@127.0.0.1:35432/todo_test \
-  cargo test --test workspace --test welcome
+  cargo test --test workspace --test workspace-access --test workspace-isolation -- --test-threads=1
 cargo fmt --check
 cargo clippy --all-targets
 npm run check

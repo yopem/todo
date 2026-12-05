@@ -89,7 +89,34 @@ async fn deleting_either_parent_removes_its_membership(_app: Application) -> lar
 }
 
 #[laravel::test]
+async fn operator_can_assign_the_legacy_workspace_once(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let legacy = create!(Workspace {
+        name: "Legacy workspace"
+    })
+    .await?;
+    let workspace_id = legacy.id.to_string();
+
+    app.command_args(["workspace:claim-legacy", &workspace_id, "0"])
+        .await
+        .assert_failed();
+    app.command_args(["workspace:claim-legacy", &workspace_id, &owner.id.to_string()])
+        .await
+        .assert_successful();
+    app.command_args(["workspace:claim-legacy", &workspace_id, &other.id.to_string()])
+        .await
+        .assert_failed();
+    let membership = WorkspaceMember::find_for(legacy.id, owner.id).await?.unwrap();
+    assert_eq!(membership.role, WorkspaceRole::Owner);
+    assert!(WorkspaceMember::find_for(legacy.id, other.id).await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn operator_can_provision_a_workspace_for_an_existing_user(app: Application) -> laravel::Result<()> {
+    let original_count = Workspace::query().get().await?.len();
     let owner = User::factory().create().await?;
     app.command_args(["workspace:provision", &owner.id.to_string(), "Provisioned workspace"])
         .await
@@ -110,7 +137,7 @@ async fn operator_can_provision_a_workspace_for_an_existing_user(app: Applicatio
     app.command_args(["workspace:provision", &owner.id.to_string(), "   "])
         .await
         .assert_failed();
-    app.assert_database_count("workspaces", 1).await;
+    assert_eq!(Workspace::query().get().await?.len(), original_count + 1);
 
     Ok(())
 }
