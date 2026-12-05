@@ -6,6 +6,7 @@ import { styles } from '../workspace/app.styles';
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, CheckCircle2, ChevronRight, Columns3, Ellipsis, Hash, List, Menu, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import {
@@ -161,8 +162,9 @@ export function Workspace(data: WorkspaceData) {
               }[view as string] ?? (project ? 'Organize your tasks into sections.' : 'Tasks with this label.'));
 
     function closeNavigation() {
-        setMobileOpen(false);
-        if (mobileOpen) requestAnimationFrame(() => navigationTrigger.current?.focus());
+        if (!mobileOpen) return;
+        flushSync(() => setMobileOpen(false));
+        navigationTrigger.current?.focus();
     }
 
     function changeView(next: View) {
