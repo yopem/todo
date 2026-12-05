@@ -184,18 +184,15 @@ export function Workspace(data: WorkspaceData) {
         setEditor({ task, draft });
     }
 
-    function toggleTask(task: Task) {
+    function updateTask(task: Task, changes: Partial<Pick<TaskDraft, 'completed' | 'due_date'>>) {
+        if (busy) return;
         setMutationError(false);
-        router.patch(
-            `/tasks/${task.id}`,
-            { completed: !task.completed },
-            {
-                preserveScroll: true,
-                onStart: () => setBusy(true),
-                onError: () => setMutationError(true),
-                onFinish: () => setBusy(false),
-            },
-        );
+        router.patch(`/tasks/${task.id}`, changes, {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onError: () => setMutationError(true),
+            onFinish: () => setBusy(false),
+        });
     }
 
     function openDay(key: string) {
@@ -214,7 +211,7 @@ export function Workspace(data: WorkspaceData) {
         projects: data.projects,
         labels: data.labels,
         today,
-        onToggle: toggleTask,
+        onToggle: (task) => updateTask(task, { completed: !task.completed }),
         onEdit: editTask,
         onAdd: addTask,
         busy,
@@ -356,6 +353,8 @@ export function Workspace(data: WorkspaceData) {
                                     tasks={calendarTasks}
                                     onAdd={addTask}
                                     onEdit={editTask}
+                                    onReschedule={(task, date) => updateTask(task, { due_date: date })}
+                                    busy={busy}
                                 />
                             ) : (
                                 <>

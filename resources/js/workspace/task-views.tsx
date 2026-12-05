@@ -4,7 +4,7 @@ import { Heading } from '../components/ui/heading';
 import { Text } from '../components/ui/text';
 import { styles } from './views.styles';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, ListTodo, Plus, Tag } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Calendar } from '../components/ui/calendar';
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from '../components/ui/popover';
@@ -214,6 +214,8 @@ export function CalendarView({
     tasks,
     onAdd,
     onEdit,
+    onReschedule,
+    busy,
 }: {
     date: string;
     onDate: (value: string) => void;
@@ -221,7 +223,11 @@ export function CalendarView({
     tasks: Task[];
     onAdd: TaskActions['onAdd'];
     onEdit: TaskActions['onEdit'];
+    onReschedule: (task: Task, date: string) => void;
+    busy: boolean;
 }) {
+    const draggedTask = useRef<Task | null>(null);
+    const [dropDay, setDropDay] = useState<string>();
     const [period, setPeriod] = useState<'month' | 'week'>('month');
     const [datePickerOpen, setDatePickerOpen] = useState(false);
     const week = period === 'week';
@@ -312,10 +318,33 @@ export function CalendarView({
                                     styles.calendarDay,
                                     week && styles.calendarWeekDay,
                                     !week && date.getMonth() !== first.getMonth() && styles.outsideMonth,
+                                    dropDay === key && styles.dropDay,
                                 )}
                                 key={key}
                                 aria-label={formatDate(date, { dateStyle: 'full' })}
                                 data-outside={!week && date.getMonth() !== first.getMonth()}
+                                onDragOver={(event) => {
+                                    if (busy || !draggedTask.current || draggedTask.current.due_date === key) return;
+                                    event.preventDefault();
+                                    event.dataTransfer.dropEffect = 'move';
+                                    if (dropDay !== key) setDropDay(key);
+                                }}
+                                onDragLeave={(event) => {
+                                    if (
+                                        event.relatedTarget instanceof Node &&
+                                        event.currentTarget.contains(event.relatedTarget)
+                                    )
+                                        return;
+                                    setDropDay((day) => (day === key ? undefined : day));
+                                }}
+                                onDrop={(event) => {
+                                    const task = draggedTask.current;
+                                    if (!task) return;
+                                    event.preventDefault();
+                                    draggedTask.current = null;
+                                    setDropDay(undefined);
+                                    if (!busy && task.due_date !== key) onReschedule(task, key);
+                                }}
                             >
                                 <div {...stylex.props(styles.dayHeader)}>
                                     <time
@@ -346,6 +375,19 @@ export function CalendarView({
                                                 priorityStyle(task.priority),
                                             )}
                                             data-priority={task.priority}
+                                            draggable={!busy}
+                                            onDragStart={(event) => {
+                                                draggedTask.current = task;
+                                                event.dataTransfer.effectAllowed = 'move';
+                                                event.dataTransfer.setData(
+                                                    'application/x-daymark-task',
+                                                    String(task.id),
+                                                );
+                                            }}
+                                            onDragEnd={() => {
+                                                draggedTask.current = null;
+                                                setDropDay(undefined);
+                                            }}
                                             onClick={() => onEdit(task)}
                                         >
                                             <span {...stylex.props(styles.calendarText)}>

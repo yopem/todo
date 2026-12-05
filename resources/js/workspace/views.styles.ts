@@ -283,6 +283,9 @@ export const styles = stylex.create({
         padding: '6px',
         background: tokens['--background'],
     },
+    dropDay: {
+        boxShadow: `inset 0 0 0 2px ${tokens['--primary']}`,
+    },
     calendarWeekDay: {
         minHeight: '216px',
     },
