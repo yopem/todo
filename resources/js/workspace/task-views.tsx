@@ -28,8 +28,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
+import type { CalendarSchedulePatch } from "./calendar-timeline"
 import type { CalendarPeriod } from "./navigation"
 
+import {
+  CalendarTimeline,
+  isTimedCalendarTask,
+  useCalendarTimeline,
+} from "./calendar-timeline"
 import {
   addDays,
   dateKey,
@@ -297,11 +303,33 @@ export function EmptyTasks({
   )
 }
 
+export function CalendarTaskText({ task }: { task: Task }) {
+  return (
+    <Box render={<span />} xstyle={styles.calendarText}>
+      {task.due_time && `${task.due_time.slice(0, 5)} `}
+      {task.duration_minutes ? `· ${task.duration_minutes} min ` : ""}
+      {task.title}
+    </Box>
+  )
+}
+
 const calendarPeriods = [
   { key: "month", label: "Month", region: "Monthly calendar" },
   { key: "week", label: "Week", region: "Weekly calendar" },
   { key: "3 days", label: "3 days", region: "3-day calendar" },
 ] as const
+
+interface CalendarViewProps {
+  date: string
+  onNavigate: (date: string, period: CalendarPeriod) => void
+  period?: CalendarPeriod
+  today: string
+  tasks: Task[]
+  onAdd: TaskActions["onAdd"]
+  onEdit: TaskActions["onEdit"]
+  onReschedule: (task: Task, patch: CalendarSchedulePatch) => void
+  busy: boolean
+}
 
 export function CalendarView({
   date,
@@ -313,20 +341,7 @@ export function CalendarView({
   onEdit,
   onReschedule,
   busy,
-}: {
-  date: string
-  onNavigate: (date: string, period: CalendarPeriod) => void
-  period?: CalendarPeriod
-  today: string
-  tasks: Task[]
-  onAdd: TaskActions["onAdd"]
-  onEdit: TaskActions["onEdit"]
-  onReschedule: (task: Task, date: string) => void
-  busy: boolean
-}) {
-  const draggedTask = useRef<Task | null>(null)
-  const [dropDay, setDropDay] = useState<string>()
-
+}: CalendarViewProps) {
   const [defaultPeriod] = useState<CalendarPeriod>(() =>
     globalThis.window?.matchMedia("(max-width: 720px)").matches
       ? "3 days"
@@ -442,63 +457,116 @@ export function CalendarView({
           </Box>
         </Box>
       </Box>
-      <Box xstyle={styles.calendarScroll}>
-        <Box
-          xstyle={[styles.calendarGrid, threeDays && styles.calendarShortGrid]}
-        >
-          {days.slice(0, columns).map((date) => (
-            <Box xstyle={styles.calendarWeekday} key={dateKey(date)}>
-              {formatDate(date, { weekday: "short" })}
-            </Box>
-          ))}
-          {days.map((date) => {
-            const key = dateKey(date)
+      <CalendarGrid
+        days={days}
+        period={period}
+        firstMonth={first.getMonth()}
+        today={today}
+        tasks={tasks}
+        onAdd={onAdd}
+        onEdit={onEdit}
+        onReschedule={onReschedule}
+        busy={busy}
+      />
+    </Box>
+  )
+}
 
-            return (
-              <Box
-                render={<section />}
-                xstyle={[
-                  styles.calendarDay,
-                  !month && styles.calendarRangeDay,
-                  month &&
-                    date.getMonth() !== first.getMonth() &&
-                    styles.outsideMonth,
-                  dropDay === key && styles.dropDay,
-                ]}
-                key={key}
-                aria-label={formatDate(date, { dateStyle: "full" })}
-                data-outside={month && date.getMonth() !== first.getMonth()}
-                onDragOver={(event) => {
-                  if (
-                    busy ||
-                    !draggedTask.current ||
-                    draggedTask.current.due_date === key
-                  )
-                    return
-                  event.preventDefault()
-                  event.dataTransfer.dropEffect = "move"
+export function CalendarGrid({
+  days,
+  period,
+  firstMonth,
+  today,
+  tasks,
+  onAdd,
+  onEdit,
+  onReschedule,
+  busy,
+}: Pick<
+  CalendarViewProps,
+  "today" | "tasks" | "onAdd" | "onEdit" | "onReschedule" | "busy"
+> & {
+  days: Date[]
+  period: CalendarPeriod
+  firstMonth: number
+}) {
+  const draggedTask = useRef<Task | null>(null)
+  const [dropDay, setDropDay] = useState<string>()
 
-                  if (dropDay !== key) setDropDay(key)
-                }}
-                onDragLeave={(event) => {
-                  if (
-                    event.relatedTarget instanceof Node &&
-                    event.currentTarget.contains(event.relatedTarget)
-                  )
-                    return
-                  setDropDay((day) => (day === key ? undefined : day))
-                }}
-                onDrop={(event) => {
-                  const task = draggedTask.current
+  const { preview, taskEvents } = useCalendarTimeline(
+    busy,
+    onReschedule,
+    onEdit,
+  )
 
-                  if (!task) return
-                  event.preventDefault()
-                  draggedTask.current = null
-                  setDropDay(undefined)
+  const month = period === "month"
+  const threeDays = period === "3 days"
+  const columns = threeDays ? 3 : 7
 
-                  if (!busy && task.due_date !== key) onReschedule(task, key)
-                }}
-              >
+  return (
+    <Box xstyle={styles.calendarScroll}>
+      <Box
+        xstyle={[styles.calendarGrid, threeDays && styles.calendarShortGrid]}
+        data-calendar-time-grid={month ? undefined : ""}
+      >
+        {days.slice(0, columns).map((date) => (
+          <Box xstyle={styles.calendarWeekday} key={dateKey(date)}>
+            {formatDate(date, { weekday: "short" })}
+          </Box>
+        ))}
+        {days.map((date, index) => {
+          const key = dateKey(date)
+
+          const dayTasks = tasks
+            .filter((task) => task.due_date === key)
+            .sort((a, b) => (a.due_time ?? "").localeCompare(b.due_time ?? ""))
+
+          return (
+            <Box
+              render={<section />}
+              xstyle={[
+                styles.calendarDay,
+                !month && styles.calendarRangeDay,
+                month && date.getMonth() !== firstMonth && styles.outsideMonth,
+                dropDay === key && styles.dropDay,
+              ]}
+              key={key}
+              aria-label={formatDate(date, { dateStyle: "full" })}
+              data-outside={month && date.getMonth() !== firstMonth}
+              data-calendar-day={key}
+              onDragOver={(event) => {
+                if (
+                  busy ||
+                  !draggedTask.current ||
+                  draggedTask.current.due_date === key
+                )
+                  return
+                event.preventDefault()
+                event.dataTransfer.dropEffect = "move"
+
+                if (dropDay !== key) setDropDay(key)
+              }}
+              onDragLeave={(event) => {
+                if (
+                  event.relatedTarget instanceof Node &&
+                  event.currentTarget.contains(event.relatedTarget)
+                )
+                  return
+                setDropDay((day) => (day === key ? undefined : day))
+              }}
+              onDrop={(event) => {
+                const task = draggedTask.current
+
+                if (!task) return
+                event.preventDefault()
+                draggedTask.current = null
+                setDropDay(undefined)
+
+                if (!busy && task.due_date !== key)
+                  onReschedule(task, { due_date: key })
+              }}
+            >
+              <Box xstyle={!month && styles.calendarShelf}>
                 <Box xstyle={styles.dayHeader}>
                   <time
                     {...stylex.props(
@@ -524,11 +592,8 @@ export function CalendarView({
                     <Plus size={13} />
                   </Button>
                 </Box>
-                {tasks
-                  .filter((task) => task.due_date === key)
-                  .sort((a, b) =>
-                    (a.due_time ?? "").localeCompare(b.due_time ?? ""),
-                  )
+                {dayTasks
+                  .filter((task) => month || !isTimedCalendarTask(task))
                   .map((task) => (
                     <Button
                       key={task.id}
@@ -554,19 +619,43 @@ export function CalendarView({
                       }}
                       onClick={() => onEdit(task)}
                     >
-                      <Box render={<span />} xstyle={styles.calendarText}>
-                        {task.due_time && `${task.due_time.slice(0, 5)} `}
-                        {task.duration_minutes
-                          ? `· ${task.duration_minutes} min `
-                          : ""}
-                        {task.title}
-                      </Box>
+                      <CalendarTaskText task={task} />
                     </Button>
                   ))}
               </Box>
-            )
-          })}
-        </Box>
+              {!month && (
+                <CalendarTimeline
+                  day={key}
+                  showHours={index === 0}
+                  tasks={dayTasks.filter(isTimedCalendarTask)}
+                  preview={preview}
+                  renderTask={(task) => (
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      xstyle={[
+                        styles.calendarTask,
+                        styles.timelineTask,
+                        priorityStyle(task.priority),
+                      ]}
+                      data-priority={task.priority}
+                      {...taskEvents(task)}
+                    >
+                      <CalendarTaskText task={task} />
+                      <Box
+                        render={<span />}
+                        xstyle={styles.timelineGrip}
+                        data-calendar-resize=""
+                        aria-hidden="true"
+                        title="Drag to resize"
+                      />
+                    </Button>
+                  )}
+                />
+              )}
+            </Box>
+          )
+        })}
       </Box>
     </Box>
   )

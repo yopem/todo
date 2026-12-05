@@ -571,9 +571,7 @@ export function Workspace(data: WorkspaceData) {
                     tasks={calendarTasks}
                     onAdd={addTask}
                     onEdit={editTask}
-                    onReschedule={(task, date) =>
-                      updateTask(task, { due_date: date })
-                    }
+                    onReschedule={updateTask}
                     busy={busy}
                   />
                 ) : (
