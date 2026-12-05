@@ -18,7 +18,13 @@
         "resources/js/components/ui/heading.tsx": "sha256-YXrzLPE8gQLrYClQdCDci6uwTsba5hHKnh/lEljWPsM=",
         "resources/js/components/ui/text.tsx": "sha256-7IftFYTfZnc0IU9MWVhnqWQINeMHf93WUFJWzrXXhDo=",
         "resources/js/components/ui/calendar.tsx": "sha256-BbX5jii8OovHCUz6mky4ryslZygoezS97R6JknJq4tc=",
-        "resources/js/components/ui/popover.tsx": "sha256-R9K+tvnoo/d84wExQpQex13CXKjqNm0fQR12LwI0PWc="
+        "resources/js/components/ui/popover.tsx": "sha256-R9K+tvnoo/d84wExQpQex13CXKjqNm0fQR12LwI0PWc=",
+        "resources/js/hooks/use-event-callback.ts": "sha256-28rZ/AdH+TGs7SjY6wvt6v3bUThJ0Nk8rbLcHaK7Kew=",
+        "resources/js/themes/theme.tsx": "sha256-dOFIDn7Ei+CF0cApTGAFJ9Zvgt9UwrhTh0e68a0FAeg=",
+        "resources/js/themes/theme-provider.tsx": "sha256-/Uoa2NrtrJscDvuyYPp8nKEcjQise0zdTddiiIdGzDI=",
+        "resources/js/components/ui/empty.tsx": "sha256-Yi7Q4WPx+XMXl/pK5e8dfgtsAQjgnNIrelGGdbRtQH4=",
+        "resources/js/components/ui/container.tsx": "sha256-1fBSKhSZlkX8QJ8w7aUkzECpIvix1u880n0G9RSbols=",
+        "resources/js/components/ui/hstack.tsx": "sha256-HWFbfH2LQtsfYhlzLaZaPcUwGri39L1CdzDNQvanO5A="
     },
     "provider": "base-ui",
     "paths": {
@@ -156,6 +162,48 @@
                 "popover": "0.1.0"
             },
             "target": "@/components/ui/popover.tsx"
+        },
+        "resources/js/hooks/use-event-callback.ts": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "use-event-callback": "0.1.0"
+            },
+            "target": "@/hooks/use-event-callback.ts"
+        },
+        "resources/js/themes/theme.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "theme": "0.1.0"
+            },
+            "target": "@/theme/theme.tsx"
+        },
+        "resources/js/themes/theme-provider.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "theme": "0.1.0"
+            },
+            "target": "@/theme/theme-provider.tsx"
+        },
+        "resources/js/components/ui/empty.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "empty": "0.1.0"
+            },
+            "target": "@/components/ui/empty.tsx"
+        },
+        "resources/js/components/ui/container.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "container": "0.1.0"
+            },
+            "target": "@/components/ui/container.tsx"
+        },
+        "resources/js/components/ui/hstack.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "hstack": "0.1.0"
+            },
+            "target": "@/components/ui/hstack.tsx"
         }
     },
     "importPrefix": "@"
