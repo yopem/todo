@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { Box } from '../components/ui/box';
 import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '../components/ui/empty';
 import { styles } from './views.styles';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, ListTodo, Plus, Tag } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Tag } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Calendar } from '../components/ui/calendar';
@@ -132,7 +132,7 @@ export function TaskGroups({
                     >
                         {group.name && (
                             <div {...stylex.props(styles.groupHeader)}>
-                                <Heading xstyle={styles.groupTitle}>
+                                <Heading>
                                     {group.name} <span {...stylex.props(styles.groupCount)}>{group.tasks.length}</span>
                                 </Heading>
                                 {sectionId !== null && onEditSection && (
@@ -186,24 +186,22 @@ export function EmptyTasks({ kind, onAdd }: { kind: 'today' | 'inbox' | 'complet
     };
     const [title, description] = words[kind];
     return (
-        <div {...stylex.props(styles.empty)}>
-            <div {...stylex.props(styles.art)} aria-hidden>
-                <div {...stylex.props(styles.paper, styles.paperBack)} />
-                <div {...stylex.props(styles.paper, styles.paperFront)}>
-                    <ListTodo size={34} strokeWidth={1.4} />
-                </div>
-                <span {...stylex.props(styles.paperStamp)}>
-                    <CircleCheck size={26} fill="currentColor" {...stylex.props(styles.stampIcon)} />
-                </span>
-            </div>
-            <Heading xstyle={styles.emptyTitle}>{title}</Heading>
-            <Text xstyle={styles.emptyText}>{description}</Text>
+        <Empty>
+            <EmptyHeader>
+                <EmptyMedia variant="icon" aria-hidden>
+                    <ListTodo size={18} />
+                </EmptyMedia>
+                <Heading>{title}</Heading>
+                <EmptyDescription>{description}</EmptyDescription>
+            </EmptyHeader>
             {onAdd && (
-                <Button variant="outline" xstyle={styles.emptyButton} onClick={onAdd}>
-                    <Plus size={16} /> Add a task
-                </Button>
+                <EmptyContent>
+                    <Button variant="outline" onClick={onAdd}>
+                        <Plus size={16} /> Add a task
+                    </Button>
+                </EmptyContent>
             )}
-        </div>
+        </Empty>
     );
 }
 
@@ -237,10 +235,11 @@ export function CalendarView({
     const start = addDays(first, -offset);
     const days = Array.from({ length: week ? 7 : 42 }, (_, index) => addDays(start, index));
     const title = week
-        ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).formatRange(
-              start,
-              addDays(start, 6),
-          )
+        ? new Intl.DateTimeFormat(undefined, {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+          }).formatRange(start, addDays(start, 6))
         : formatDate(first, { month: 'long', year: 'numeric' });
     function step(delta: number) {
         const next = week ? addDays(anchor, delta * 7) : new Date(first.getFullYear(), first.getMonth() + delta, 1);
@@ -249,9 +248,7 @@ export function CalendarView({
     return (
         <section aria-label={`${week ? 'Weekly' : 'Monthly'} calendar`}>
             <div {...stylex.props(styles.calendarBar)}>
-                <Heading xstyle={styles.calendarTitle} aria-live="polite">
-                    {title}
-                </Heading>
+                <Heading aria-live="polite">{title}</Heading>
                 <div {...stylex.props(styles.calendarNav)}>
                     <div {...stylex.props(styles.periodSwitch)} role="group" aria-label="Calendar period">
                         <Button
@@ -379,10 +376,7 @@ export function CalendarView({
                                             onDragStart={(event) => {
                                                 draggedTask.current = task;
                                                 event.dataTransfer.effectAllowed = 'move';
-                                                event.dataTransfer.setData(
-                                                    'application/x-todo-task',
-                                                    String(task.id),
-                                                );
+                                                event.dataTransfer.setData('application/x-todo-task', String(task.id));
                                             }}
                                             onDragEnd={() => {
                                                 draggedTask.current = null;

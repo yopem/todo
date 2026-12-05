@@ -1,5 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { Box } from '../components/ui/box';
+import { Container } from '../components/ui/container';
+import { HStack } from '../components/ui/hstack';
 import { ThemeSwitcher } from '../components/theme-switcher';
 import { Heading } from '../components/ui/heading';
 import { Text } from '../components/ui/text';
@@ -72,7 +74,12 @@ function taskGroups(data: WorkspaceData, view: View, projectId: number | null, t
     if (view === 'today' && tasks.some((task) => task.due_date && task.due_date < today)) {
         return [
             { id: null, name: 'Overdue', tasks: tasks.filter((task) => task.due_date !== today) },
-            { id: null, date: today, name: 'Due today', tasks: tasks.filter((task) => task.due_date === today) },
+            {
+                id: null,
+                date: today,
+                name: 'Due today',
+                tasks: tasks.filter((task) => task.due_date === today),
+            },
         ];
     }
     return [{ id: null, name: '', tasks }];
@@ -88,7 +95,7 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
         <aside {...stylex.props(styles.week)} aria-label="Week at a glance">
             <div {...stylex.props(styles.weekHeader)}>
                 <CalendarDays size={17} />
-                <Heading xstyle={styles.weekTitle}>Week at a glance</Heading>
+                <Heading>Week at a glance</Heading>
             </div>
             <div {...stylex.props(styles.weekDays)}>
                 {days.map((date) => {
@@ -309,8 +316,8 @@ export function Workspace(data: WorkspaceData) {
                         <ThemeSwitcher />
                     </div>
                 </header>
-                <div {...stylex.props(styles.content)}>
-                    <div {...stylex.props(styles.headingRow)}>
+                <Container xstyle={styles.content}>
+                    <HStack xstyle={styles.headingRow}>
                         <div>
                             <Heading render={<h1 />} xstyle={styles.title}>
                                 {project && (
@@ -322,7 +329,9 @@ export function Workspace(data: WorkspaceData) {
                                 )}
                                 {title}
                             </Heading>
-                            <Text xstyle={styles.subtitle}>{subtitle}</Text>
+                            <Text tone="muted" size="small" xstyle={styles.subtitle}>
+                                {subtitle}
+                            </Text>
                         </div>
                         <div {...stylex.props(styles.actions)}>
                             {project && (
@@ -339,7 +348,7 @@ export function Workspace(data: WorkspaceData) {
                                 </Button>
                             )}
                         </div>
-                    </div>
+                    </HStack>
                     {mutationError && (
                         <Text role="alert" xstyle={styles.errors}>
                             Could not update the task. Try again.
@@ -390,7 +399,7 @@ export function Workspace(data: WorkspaceData) {
                         </div>
                         {view === 'today' && <WeekPreview today={today} data={data} onDay={openDay} />}
                     </div>
-                </div>
+                </Container>
             </main>
             {entry && (
                 <NameEditor
@@ -408,7 +417,11 @@ export function Workspace(data: WorkspaceData) {
                     onClose={() => setEditor(undefined)}
                     onEditChild={editTask}
                     onAddChild={(parent) =>
-                        addTask({ parent_id: parent.id, project_id: parent.project_id, section_id: parent.section_id })
+                        addTask({
+                            parent_id: parent.id,
+                            project_id: parent.project_id,
+                            section_id: parent.section_id,
+                        })
                     }
                 />
             )}

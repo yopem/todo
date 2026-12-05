@@ -8,7 +8,7 @@ export const styles = stylex.create({
         cursor: 'pointer',
         outline: {
             default: null,
-            ':focus-visible': `2px solid ${tokens['--primary']}`,
+            ':focus-visible': `2px solid ${tokens['--ring']}`,
         },
         outlineOffset: {
             default: null,
@@ -68,7 +68,7 @@ export const styles = stylex.create({
         },
         minWidth: 0,
         color: tokens['--muted-foreground'],
-        fontSize: '13px',
+        fontSize: '0.875rem',
     },
     tools: {
         display: 'flex',
@@ -78,7 +78,6 @@ export const styles = stylex.create({
     },
     locationName: {
         color: tokens['--foreground'],
-        fontWeight: 580,
         overflow: 'hidden',
         whiteSpace: 'nowrap',
         textOverflow: 'ellipsis',
@@ -98,11 +97,10 @@ export const styles = stylex.create({
         background: tokens['--sidebar'],
     },
     content: {
-        maxWidth: '1260px',
-        marginInline: 'auto',
-        padding: {
-            default: '43px clamp(24px, 4.2vw, 68px) 56px',
-            '@media (max-width: 720px)': '24px 16px 36px',
+        paddingBlock: `calc(${tokens['--spacing']} * 8)`,
+        paddingInline: {
+            default: `calc(${tokens['--spacing']} * 8)`,
+            '@media (max-width: 720px)': `calc(${tokens['--spacing']} * 4)`,
         },
     },
     headingRow: {
@@ -129,20 +127,13 @@ export const styles = stylex.create({
         display: 'flex',
         alignItems: 'center',
         gap: '8px',
-        margin: 0,
-        fontWeight: 660,
-        fontSize: 'clamp(30px, 4.4vw, 42px)',
-        lineHeight: '1.12',
-        letterSpacing: '-0.05em',
         overflowWrap: 'anywhere',
     },
     titleIcon: {
         flexShrink: 0,
     },
     subtitle: {
-        marginTop: '7px',
-        color: tokens['--muted-foreground'],
-        fontSize: '14px',
+        marginBlockStart: tokens['--spacing'],
     },
     actions: {
         display: 'flex',
@@ -169,7 +160,7 @@ export const styles = stylex.create({
         color: tokens['--muted-foreground'],
         padding: '11px 1px 13px',
         borderBottom: `1px solid ${tokens['--sidebar-border']}`,
-        fontSize: '13px',
+        fontSize: '0.875rem',
     },
     summaryRow: {
         display: 'flex',
@@ -177,13 +168,12 @@ export const styles = stylex.create({
         gap: '8px',
     },
     summaryTitle: {
-        color: tokens['--workspace-text'],
-        fontWeight: 590,
+        color: tokens['--foreground'],
     },
     week: {
         border: `1px solid ${tokens['--sidebar-border']}`,
-        background: tokens['--sidebar'],
-        borderRadius: '12px',
+        background: tokens['--card'],
+        borderRadius: tokens['--radius'],
         maxWidth: {
             default: null,
             '@media (max-width: 1120px)': '345px',
@@ -198,7 +188,7 @@ export const styles = stylex.create({
     },
     weekTitle: {
         fontWeight: 620,
-        fontSize: '13px',
+        fontSize: '0.875rem',
         color: tokens['--foreground'],
     },
     weekDays: {
@@ -228,8 +218,7 @@ export const styles = stylex.create({
         color: tokens['--primary'],
     },
     weekDate: {
-        fontSize: '13px',
-        fontWeight: 650,
+        fontSize: '0.875rem',
         color: tokens['--foreground'],
     },
     weekDot: {
@@ -253,7 +242,7 @@ export const styles = stylex.create({
     errors: {
         color: tokens['--priority-1'],
         marginBottom: '8px',
-        fontSize: '13px',
+        fontSize: '0.875rem',
     },
     locationHint: {
         display: {

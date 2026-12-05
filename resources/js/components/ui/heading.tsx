@@ -1,11 +1,12 @@
 'use client';
 
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
-
 import { useRender } from '@base-ui/react/use-render';
-import { mergeStylexProps, stylexProps } from '@/../resources/js/lib/stylex';
-import { tokens } from '@/../resources/js/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
+
+import type { StyleXComponentProps } from '../../lib/stylex';
+
+import { mergeStylexProps, stylexProps } from '../../lib/stylex';
+import { tokens } from '../../styles/tokens.stylex';
 
 const styles = stylex.create({
     root: {
@@ -13,8 +14,15 @@ const styles = stylex.create({
         fontFamily: tokens['--font-heading'],
         fontSize: {
             default: '1.5rem',
-            ':is(h1)': '2.25rem',
-            ':is(h3)': '1.25rem',
+            '@media (max-width: 640px)': '1.25rem',
+            ':is(h1)': {
+                default: '2.25rem',
+                '@media (max-width: 640px)': '1.75rem',
+            },
+            ':is(h3)': {
+                default: '1.25rem',
+                '@media (max-width: 640px)': '1.125rem',
+            },
             ':is(h4)': '1.125rem',
             ':is(h5)': '1rem',
             ':is(h6)': '0.875rem',

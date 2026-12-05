@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { tokens } from '../styles/tokens.stylex';
+import { themeMarker, tokens } from '../styles/tokens.stylex';
 
 export const styles = stylex.create({
     accent: (color: string) => ({ color }),
@@ -18,7 +18,7 @@ export const styles = stylex.create({
         maxHeight: '100dvh',
         minHeight: '100dvh',
         overflowY: 'auto',
-        padding: '25px 17px 16px',
+        padding: `calc(${tokens['--spacing']} * 4)`,
         background: tokens['--sidebar'],
         borderRight: `1px solid ${tokens['--sidebar-border']}`,
         display: {
@@ -42,18 +42,21 @@ export const styles = stylex.create({
     brand: {
         display: 'flex',
         alignItems: 'center',
-        gap: '11px',
-        padding: '0 7px',
+        gap: `calc(${tokens['--spacing']} * 2)`,
     },
     brandName: {
         display: 'block',
-        fontSize: '17px',
-        letterSpacing: '-0.04em',
-        fontWeight: 700,
+        fontSize: '16px',
+        letterSpacing: '-0.02em',
+        fontWeight: 500,
         lineHeight: '1.2',
     },
     logo: {
         flexShrink: 0,
+        filter: {
+            default: 'none',
+            [stylex.when.ancestor('[data-theme="dark"]', themeMarker)]: 'invert(1)',
+        },
     },
     topActions: {
         display: 'grid',
@@ -64,42 +67,12 @@ export const styles = stylex.create({
         justifyContent: 'center',
     },
     search: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        width: '100%',
-        padding: '8px 10px',
-        borderRadius: '7px',
-        fontSize: '13px',
-        color: tokens['--muted-foreground'],
-        textAlign: 'left',
-        minHeight: '36px',
-        border: `1px solid ${tokens['--sidebar-border']}`,
-        background: {
-            default: tokens['--background'],
-            ':hover': tokens['--workspace-hover'],
-        },
+        justifyContent: 'flex-start',
     },
     item: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        width: '100%',
-        padding: '8px 10px',
-        borderRadius: '7px',
-        fontSize: '13px',
-        color: tokens['--workspace-text'],
-        textAlign: 'left',
-        minHeight: '36px',
-        background: {
-            default: null,
-            ':hover': tokens['--workspace-hover'],
-        },
-    },
-    active: {
-        background: tokens['--sidebar-accent'],
-        color: tokens['--sidebar-accent-foreground'],
-        fontWeight: 620,
+        inlineSize: '100%',
+        justifyContent: 'flex-start',
+        textAlign: 'start',
     },
     itemIcon: {
         flexShrink: 0,
@@ -128,30 +101,6 @@ export const styles = stylex.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         color: tokens['--muted-foreground'],
-    },
-    sectionHeading: {
-        fontSize: '11px',
-        fontWeight: 680,
-        textTransform: 'uppercase',
-        letterSpacing: '0.065em',
-    },
-    placeholder: {
-        color: tokens['--muted-foreground'],
-    },
-    local: {
-        marginTop: 'auto',
-        padding: '28px 9px 0',
-        fontSize: '11px',
-        color: tokens['--muted-foreground'],
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-    },
-    online: {
-        height: '7px',
-        width: '7px',
-        borderRadius: '100%',
-        background: tokens['--success'],
     },
     mobileClose: {
         display: {

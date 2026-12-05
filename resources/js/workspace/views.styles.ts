@@ -4,7 +4,6 @@ import { tokens } from '../styles/tokens.stylex';
 export const styles = stylex.create({
     accent: (color: string) => ({ color }),
     projectColor: (color: string) => ({ backgroundColor: color }),
-    stampIcon: { stroke: tokens['--primary'] },
     normalPriority: { color: tokens['--priority-4'], borderColor: tokens['--priority-4'] },
     control: {
         cursor: 'pointer',
@@ -34,67 +33,6 @@ export const styles = stylex.create({
         borderRadius: '10px',
         background: tokens['--sidebar'],
     },
-    empty: {
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        textAlign: 'center',
-        gap: '9px',
-        padding: '59px 20px 58px',
-        paddingBlock: {
-            default: null,
-            '@media (max-width: 720px)': '34px',
-        },
-    },
-    emptyTitle: {
-        fontSize: '21px',
-        fontWeight: 640,
-        lineHeight: '1.2',
-        letterSpacing: '-0.045em',
-    },
-    emptyText: {
-        maxWidth: '270px',
-        color: tokens['--muted-foreground'],
-        fontSize: '13px',
-        lineHeight: '1.55',
-    },
-    emptyButton: {
-        marginTop: '7px',
-    },
-    art: {
-        display: 'grid',
-        placeItems: 'center',
-        position: 'relative',
-        width: '103px',
-        height: '90px',
-        marginBottom: '10px',
-        color: tokens['--primary'],
-        backgroundImage: `radial-gradient(${tokens['--workspace-art-dot']} 1px, transparent 1px)`,
-        backgroundSize: '8px 8px',
-    },
-    paper: {
-        position: 'absolute',
-        width: '53px',
-        height: '64px',
-        borderRadius: '8px',
-        border: `1px solid ${tokens['--workspace-paper-rule']}`,
-    },
-    paperBack: {
-        background: tokens['--workspace-paper-back'],
-        transform: 'translate(4px, -3px) rotate(13deg)',
-    },
-    paperFront: {
-        display: 'grid',
-        placeItems: 'center',
-        background: tokens['--background'],
-        transform: 'translate(-5px, 2px) rotate(-9deg)',
-    },
-    paperStamp: {
-        position: 'absolute',
-        color: tokens['--background'],
-        right: '12px',
-        bottom: '7px',
-    },
     groups: {
         display: 'grid',
         gap: '18px',
@@ -108,11 +46,6 @@ export const styles = stylex.create({
         alignItems: 'center',
         minHeight: '37px',
         borderBottom: `1px solid ${tokens['--sidebar-border']}`,
-    },
-    groupTitle: {
-        fontSize: '14px',
-        fontWeight: 630,
-        overflowWrap: 'anywhere',
     },
     groupCount: {
         fontSize: '11px',
@@ -164,9 +97,6 @@ export const styles = stylex.create({
         flex: '1',
     },
     taskTitle: {
-        fontSize: '14px',
-        lineHeight: '1.45',
-        fontWeight: 540,
         overflowWrap: 'anywhere',
     },
     complete: {
@@ -210,8 +140,7 @@ export const styles = stylex.create({
         gap: '7px',
         color: tokens['--primary'],
         minHeight: '38px',
-        fontSize: '13px',
-        fontWeight: 560,
+        fontSize: '0.875rem',
         padding: '0 4px',
         borderRadius: '6px',
         textDecoration: {
@@ -249,11 +178,6 @@ export const styles = stylex.create({
         gap: '10px',
         paddingBottom: '12px',
     },
-    calendarTitle: {
-        fontSize: '19px',
-        letterSpacing: '-0.04em',
-        fontWeight: 640,
-    },
     calendarNav: {
         display: 'flex',
         alignItems: 'center',
@@ -275,7 +199,6 @@ export const styles = stylex.create({
         padding: '8px',
         color: tokens['--muted-foreground'],
         fontSize: '11px',
-        fontWeight: 610,
         background: tokens['--sidebar'],
     },
     calendarDay: {

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Heading } from '../components/ui/heading';
+import { Text } from '../components/ui/text';
 import { Stack } from '../components/ui/stack';
 import { styles } from './sidebar.styles';
 import {
@@ -93,9 +93,9 @@ export function Sidebar({
                     <Button xstyle={styles.addTask} onClick={onAdd}>
                         <Plus size={18} /> Add task
                     </Button>
-                    <button {...stylex.props(styles.control, styles.search)} onClick={onSearch}>
+                    <Button variant="outline" xstyle={styles.search} onClick={onSearch}>
                         <Search size={17} /> Search tasks
-                    </button>
+                    </Button>
                 </div>
                 <nav aria-label="Workspace">
                     <Stack xstyle={styles.items}>
@@ -107,8 +107,9 @@ export function Sidebar({
                                       ? active.filter((task) => task.due_date && task.due_date <= today).length
                                       : 0;
                             return (
-                                <button
-                                    {...stylex.props(styles.control, styles.item, item === view && styles.active)}
+                                <Button
+                                    variant={item === view ? 'secondary' : 'ghost'}
+                                    xstyle={styles.item}
                                     key={item}
                                     aria-current={item === view ? 'page' : undefined}
                                     onClick={() => onView(item)}
@@ -116,13 +117,15 @@ export function Sidebar({
                                     <Icon size={17} {...stylex.props(styles.itemIcon)} />{' '}
                                     <span {...stylex.props(styles.itemName)}>{name}</span>
                                     {count > 0 && <small {...stylex.props(styles.count)}>{count}</small>}
-                                </button>
+                                </Button>
                             );
                         })}
                     </Stack>
                     <div {...stylex.props(styles.items, styles.section)}>
                         <div {...stylex.props(styles.sectionHeader)}>
-                            <Heading xstyle={styles.sectionHeading}>My projects</Heading>
+                            <Text role="heading" aria-level={2} size="small" tone="muted" variant="label">
+                                My projects
+                            </Text>
                             <Button
                                 size="icon"
                                 variant="ghost"
@@ -133,54 +136,54 @@ export function Sidebar({
                             </Button>
                         </div>
                         {data.projects.map((project) => (
-                            <button
-                                {...stylex.props(
-                                    styles.control,
-                                    styles.item,
-                                    view === `project:${project.id}` && styles.active,
-                                )}
+                            <Button
+                                variant={view === `project:${project.id}` ? 'secondary' : 'ghost'}
+                                xstyle={styles.item}
                                 key={project.id}
                                 aria-current={view === `project:${project.id}` ? 'page' : undefined}
                                 onClick={() => onView(`project:${project.id}`)}
                             >
                                 <Hash size={16} {...stylex.props(styles.itemIcon, styles.accent(project.color))} />{' '}
                                 <span {...stylex.props(styles.itemName)}>{project.name}</span>
-                            </button>
+                            </Button>
                         ))}
                         {data.projects.length === 0 && (
-                            <button
-                                {...stylex.props(styles.control, styles.item, styles.placeholder)}
-                                onClick={() => onEntry({ kind: 'project' })}
-                            >
+                            <Button variant="ghost" xstyle={styles.item} onClick={() => onEntry({ kind: 'project' })}>
                                 <Plus size={16} />
                                 <span {...stylex.props(styles.itemName)}>New project</span>
-                            </button>
+                            </Button>
                         )}
                     </div>
                     <div {...stylex.props(styles.items, styles.section)}>
                         <div {...stylex.props(styles.sectionHeader)}>
-                            <Heading xstyle={styles.sectionHeading}>Filters</Heading>
+                            <Text role="heading" aria-level={2} size="small" tone="muted" variant="label">
+                                Filters
+                            </Text>
                         </div>
-                        <button
-                            {...stylex.props(styles.control, styles.item, view === 'priority' && styles.active)}
+                        <Button
+                            variant={view === 'priority' ? 'secondary' : 'ghost'}
+                            xstyle={styles.item}
                             aria-current={view === 'priority' ? 'page' : undefined}
                             onClick={() => onView('priority')}
                         >
                             <Flag size={16} />
                             <span {...stylex.props(styles.itemName)}>Priority 1</span>
-                        </button>
-                        <button
-                            {...stylex.props(styles.control, styles.item, view === 'undated' && styles.active)}
+                        </Button>
+                        <Button
+                            variant={view === 'undated' ? 'secondary' : 'ghost'}
+                            xstyle={styles.item}
                             aria-current={view === 'undated' ? 'page' : undefined}
                             onClick={() => onView('undated')}
                         >
                             <CalendarX2 size={16} />
                             <span {...stylex.props(styles.itemName)}>No date</span>
-                        </button>
+                        </Button>
                     </div>
                     <div {...stylex.props(styles.items, styles.section)}>
                         <div {...stylex.props(styles.sectionHeader)}>
-                            <Heading xstyle={styles.sectionHeading}>Labels</Heading>
+                            <Text role="heading" aria-level={2} size="small" tone="muted" variant="label">
+                                Labels
+                            </Text>
                             <Button
                                 size="icon"
                                 variant="ghost"
@@ -191,34 +194,25 @@ export function Sidebar({
                             </Button>
                         </div>
                         {data.labels.map((label) => (
-                            <button
-                                {...stylex.props(
-                                    styles.control,
-                                    styles.item,
-                                    view === `label:${label.id}` && styles.active,
-                                )}
+                            <Button
+                                variant={view === `label:${label.id}` ? 'secondary' : 'ghost'}
+                                xstyle={styles.item}
                                 key={label.id}
                                 aria-current={view === `label:${label.id}` ? 'page' : undefined}
                                 onClick={() => onView(`label:${label.id}`)}
                             >
                                 <Tag size={15} {...stylex.props(styles.itemIcon, styles.accent(label.color))} />
                                 <span {...stylex.props(styles.itemName)}>{label.name}</span>
-                            </button>
+                            </Button>
                         ))}
                         {data.labels.length === 0 && (
-                            <button
-                                {...stylex.props(styles.control, styles.item, styles.placeholder)}
-                                onClick={() => onEntry({ kind: 'label' })}
-                            >
+                            <Button variant="ghost" xstyle={styles.item} onClick={() => onEntry({ kind: 'label' })}>
                                 <Plus size={16} />
                                 <span {...stylex.props(styles.itemName)}>New label</span>
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </nav>
-                <div {...stylex.props(styles.local)}>
-                    <span {...stylex.props(styles.online)} /> Local workspace
-                </div>
             </aside>
         </>
     );
