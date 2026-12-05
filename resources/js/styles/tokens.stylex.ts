@@ -6,6 +6,16 @@ import * as stylex from '@stylexjs/stylex';
 // Plain local constants avoid defineConsts '--key' names being substituted for
 // live CSS variables during StyleX's final CSS processing.
 export const lightValues = {
+    '--workspace-text': '#48485f',
+    '--workspace-hover': '#f0eff7',
+    '--workspace-paper-back': '#e9e6fb',
+    '--workspace-paper-rule': '#d5d1f6',
+    '--workspace-art-dot': '#dfdcfa',
+    '--priority-1': '#b12d4e',
+    '--priority-2': '#a45416',
+    '--priority-3': '#255ca5',
+    '--priority-4': '#6a6a80',
+
     '--spacing': '0.25rem',
     '--accent': '#f3f4f6',
     '--accent-foreground': '#111111',

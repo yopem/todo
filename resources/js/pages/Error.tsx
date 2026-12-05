@@ -1,21 +1,28 @@
-interface Props {
-    error: {
-        status: number;
-        message: string;
-    };
-}
+import * as stylex from '@stylexjs/stylex';
+import { Heading } from '../components/ui/heading';
+import { Text } from '../components/ui/text';
+import { tokens } from '../styles/tokens.stylex';
 
-export default function Error({ error }: Props) {
+const styles = stylex.create({
+    main: {
+        display: 'grid',
+        minHeight: '100dvh',
+        justifyContent: 'center',
+        alignContent: 'center',
+        gap: 12,
+        padding: 24,
+    },
+    title: { fontWeight: 650 },
+    message: { color: tokens['--muted-foreground'] },
+});
+
+export function ErrorPage({ error }: { error: { status: number; message: string } }) {
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
-            </div>
-        </>
+        <main {...stylex.props(styles.main)}>
+            <Heading render={<h1 />} xstyle={styles.title}>
+                {error.status}
+            </Heading>
+            <Text xstyle={styles.message}>{error.message}</Text>
+        </main>
     );
 }

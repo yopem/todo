@@ -1,3 +1,8 @@
+import * as stylex from '@stylexjs/stylex';
+import { Box } from '../components/ui/box';
+import { Heading } from '../components/ui/heading';
+import { Text } from '../components/ui/text';
+import { styles } from '../workspace/app.styles';
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, CheckCircle2, ChevronRight, Columns3, Ellipsis, Hash, List, Menu, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -78,12 +83,12 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
         .filter((task) => !task.completed && task.due_date && task.due_date > today)
         .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))[0];
     return (
-        <aside className="week-preview" aria-label="Week at a glance">
-            <div className="week-header">
+        <aside {...stylex.props(styles.week)} aria-label="Week at a glance">
+            <div {...stylex.props(styles.weekHeader)}>
                 <CalendarDays size={17} />
-                <h2>Week at a glance</h2>
+                <Heading xstyle={styles.weekTitle}>Week at a glance</Heading>
             </div>
-            <div className="week-days">
+            <div {...stylex.props(styles.weekDays)}>
                 {days.map((date) => {
                     const key = dateKey(date);
                     const hasTasks = data.tasks.some((task) => !task.completed && task.due_date === key);
@@ -92,17 +97,18 @@ function WeekPreview({ today, data, onDay }: { today: string; data: WorkspaceDat
                             type="button"
                             key={key}
                             aria-label={`Open calendar for ${formatDate(date, { dateStyle: 'full' })}${hasTasks ? ', tasks scheduled' : ''}`}
+                            {...stylex.props(styles.control, styles.weekDay, key === today && styles.currentDay)}
                             aria-current={key === today ? 'date' : undefined}
                             onClick={() => onDay(key)}
                         >
                             <span>{formatDate(date, { weekday: 'short' })}</span>
-                            <strong>{date.getDate()}</strong>
-                            <i data-scheduled={hasTasks} />
+                            <strong {...stylex.props(styles.weekDate)}>{date.getDate()}</strong>
+                            <i {...stylex.props(styles.weekDot, hasTasks && styles.scheduledDot)} />
                         </button>
                     );
                 })}
             </div>
-            <div className="week-footer">
+            <div {...stylex.props(styles.weekFooter)}>
                 <span>
                     {next?.due_date ? `Next task: ${dateLabel(next.due_date, today)}` : 'Nothing scheduled after today'}
                 </span>
@@ -215,9 +221,13 @@ export function Workspace(data: WorkspaceData) {
         view === 'upcoming' ? !task.completed && task.due_date : matchesView(task, view, today),
     );
     return (
-        <div className="daymark">
+        <Box xstyle={styles.shell}>
             <Head title={`${title} · Daymark`} />
-            <a className="skip-link" href="#workspace-content" tabIndex={mobileOpen ? -1 : undefined}>
+            <a
+                {...stylex.props(styles.control, styles.skipLink)}
+                href="#workspace-content"
+                tabIndex={mobileOpen ? -1 : undefined}
+            >
                 Skip to tasks
             </a>
             <Sidebar
@@ -237,10 +247,10 @@ export function Workspace(data: WorkspaceData) {
                     setMobileOpen(false);
                 }}
             />
-            <main className="workspace-main" id="workspace-content" inert={mobileOpen}>
-                <header className="workspace-bar">
-                    <div className="workspace-location">
-                        <span className="mobile-menu">
+            <main {...stylex.props(styles.main)} id="workspace-content" inert={mobileOpen}>
+                <header {...stylex.props(styles.bar)}>
+                    <div {...stylex.props(styles.location)}>
+                        <span {...stylex.props(styles.mobileMenu)}>
                             <Button
                                 size="icon"
                                 variant="ghost"
@@ -252,11 +262,11 @@ export function Workspace(data: WorkspaceData) {
                                 <Menu size={19} />
                             </Button>
                         </span>
-                        <span>Workspace</span>
-                        <ChevronRight size={15} />
-                        <strong>{title}</strong>
+                        <span {...stylex.props(styles.locationHint)}>Workspace</span>
+                        <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
+                        <strong {...stylex.props(styles.locationName)}>{title}</strong>
                     </div>
-                    <div className="workspace-tools">
+                    <div {...stylex.props(styles.tools)}>
                         {project && (
                             <Button
                                 variant="ghost"
@@ -278,7 +288,7 @@ export function Workspace(data: WorkspaceData) {
                             </Button>
                         )}
                         {(project || view === 'upcoming') && (
-                            <div className="layout-switch" role="group" aria-label="Layout">
+                            <div {...stylex.props(styles.layoutSwitch)} role="group" aria-label="Layout">
                                 {layouts
                                     .filter((item) => project || item.value !== 'board')
                                     .map(({ value, name, icon: Icon }) => (
@@ -286,10 +296,11 @@ export function Workspace(data: WorkspaceData) {
                                             variant={layout === value ? 'outline' : 'ghost'}
                                             size="sm"
                                             key={value}
+                                            xstyle={styles.layoutButton}
                                             aria-pressed={layout === value}
                                             onClick={() => setLayouts((previous) => ({ ...previous, [view]: value }))}
                                         >
-                                            <Icon size={16} />
+                                            <Icon size={16} {...stylex.props(styles.layoutIcon)} />
                                             <span>{name}</span>
                                         </Button>
                                     ))}
@@ -297,16 +308,22 @@ export function Workspace(data: WorkspaceData) {
                         )}
                     </div>
                 </header>
-                <div className={`workspace-content${layout === 'list' && view === 'today' ? ' workspace-today' : ''}`}>
-                    <div className="view-heading">
+                <div {...stylex.props(styles.content)}>
+                    <div {...stylex.props(styles.headingRow)}>
                         <div>
-                            <h1>
-                                {project && <Hash aria-hidden size={30} style={{ color: project.color }} />}
+                            <Heading render={<h1 />} xstyle={styles.title}>
+                                {project && (
+                                    <Hash
+                                        aria-hidden
+                                        size={30}
+                                        {...stylex.props(styles.titleIcon, styles.accent(project.color))}
+                                    />
+                                )}
                                 {title}
-                            </h1>
-                            <p>{subtitle}</p>
+                            </Heading>
+                            <Text xstyle={styles.subtitle}>{subtitle}</Text>
                         </div>
-                        <div className="heading-actions">
+                        <div {...stylex.props(styles.actions)}>
                             {project && (
                                 <Button
                                     variant="outline"
@@ -323,12 +340,12 @@ export function Workspace(data: WorkspaceData) {
                         </div>
                     </div>
                     {mutationError && (
-                        <p role="alert" className="form-errors">
+                        <Text role="alert" xstyle={styles.errors}>
                             Could not update the task. Try again.
-                        </p>
+                        </Text>
                     )}
-                    <div className="view-body">
-                        <div className="view-tasks">
+                    <div {...stylex.props(styles.body, view === 'today' && styles.todayBody)}>
+                        <div>
                             {layout === 'calendar' ? (
                                 <CalendarView
                                     date={calendarDate}
@@ -341,10 +358,12 @@ export function Workspace(data: WorkspaceData) {
                             ) : (
                                 <>
                                     {!project && view !== 'upcoming' && (
-                                        <div className="view-summary">
-                                            <div>
+                                        <div {...stylex.props(styles.summary)}>
+                                            <div {...stylex.props(styles.summaryRow)}>
                                                 <CheckCircle2 size={16} />
-                                                <strong>{done ? 'Completed tasks' : 'Tasks'}</strong>
+                                                <strong {...stylex.props(styles.summaryTitle)}>
+                                                    {done ? 'Completed tasks' : 'Tasks'}
+                                                </strong>
                                             </div>
                                             <Badge variant="secondary">{count}</Badge>
                                         </div>
@@ -391,6 +410,6 @@ export function Workspace(data: WorkspaceData) {
                 />
             )}
             {search && <SearchDialog tasks={data.tasks} onClose={() => setSearch(false)} onEdit={editTask} />}
-        </div>
+        </Box>
     );
 }

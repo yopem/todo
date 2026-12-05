@@ -1,3 +1,8 @@
+import * as stylex from '@stylexjs/stylex';
+import { Box } from '../components/ui/box';
+import { Heading } from '../components/ui/heading';
+import { Text } from '../components/ui/text';
+import { styles } from './views.styles';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, ListTodo, Plus, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -27,34 +32,51 @@ export type TaskContent = TaskActions & {
     busy: boolean;
 };
 
+function priorityStyle(priority: number) {
+    if (priority === 1) return styles.priority1;
+    if (priority === 2) return styles.priority2;
+    if (priority === 3) return styles.priority3;
+    return styles.normalPriority;
+}
+
 export function TaskRow({
     task,
     childrenCount,
+    board,
     today,
     projects,
     labels,
     busy,
     onToggle,
     onEdit,
-}: Omit<TaskContent, 'tasks' | 'onAdd'> & { task: Task; childrenCount: number }) {
+}: Omit<TaskContent, 'tasks' | 'onAdd'> & { task: Task; childrenCount: number; board: boolean }) {
     const project = projects.find((candidate) => candidate.id === task.project_id);
     return (
-        <div className="task-row">
+        <div {...stylex.props(styles.row, board && styles.boardRow)}>
             <button
-                className="task-check"
+                {...stylex.props(styles.control, styles.check, priorityStyle(task.priority))}
                 data-priority={task.priority}
                 aria-label={`${task.completed ? 'Reopen' : 'Complete'} ${task.title}`}
                 disabled={busy}
                 onClick={() => onToggle(task)}
             >
-                <Check size={13} aria-hidden />
+                <Check
+                    size={13}
+                    aria-hidden
+                    {...stylex.props(styles.checkIcon, task.completed && styles.checkIconVisible)}
+                />
             </button>
-            <button className="task-main" onClick={() => onEdit(task)}>
-                <span className={task.completed ? 'task-title is-complete' : 'task-title'}>{task.title}</span>
-                {task.description && <span className="task-description">{task.description}</span>}
-                <span className="task-meta">
+            <button {...stylex.props(styles.control, styles.taskButton)} onClick={() => onEdit(task)}>
+                <span {...stylex.props(styles.taskTitle, task.completed && styles.complete)}>{task.title}</span>
+                {task.description && <span {...stylex.props(styles.description)}>{task.description}</span>}
+                <span {...stylex.props(styles.meta)}>
                     {task.due_date && (
-                        <span data-overdue={!task.completed && task.due_date < today}>
+                        <span
+                            {...stylex.props(
+                                styles.metaItem,
+                                !task.completed && task.due_date < today && styles.overdue,
+                            )}
+                        >
                             <CalendarDays size={13} /> {dateLabel(task.due_date, today)}
                             {task.due_time && `, ${task.due_time.slice(0, 5)}`}
                         </span>
@@ -62,17 +84,18 @@ export function TaskRow({
                     {labels
                         .filter((label) => task.labels.includes(label.id))
                         .map((label) => (
-                            <span key={label.id}>
-                                <Tag size={12} style={{ color: label.color }} /> {label.name}
+                            <span key={label.id} {...stylex.props(styles.metaItem)}>
+                                <Tag size={12} {...stylex.props(styles.accent(label.color))} /> {label.name}
                             </span>
                         ))}
                     {project && (
-                        <span className="task-project">
-                            <i style={{ backgroundColor: project.color }} /> {project.name}
+                        <span {...stylex.props(styles.metaItem)}>
+                            <i {...stylex.props(styles.projectDot, styles.projectColor(project.color))} />{' '}
+                            {project.name}
                         </span>
                     )}
                     {childrenCount > 0 && (
-                        <span>
+                        <span {...stylex.props(styles.metaItem)}>
                             {childrenCount} {childrenCount === 1 ? 'subtask' : 'subtasks'}
                         </span>
                     )}
@@ -96,16 +119,20 @@ export function TaskGroups({
     onEditSection?: (id: number) => void;
 }) {
     return (
-        <div className={board ? 'board-view' : 'task-groups'}>
+        <div {...stylex.props(board ? styles.board : styles.groups)} data-layout={board ? 'board' : 'list'}>
             {groups.map((group) => {
                 const sectionId = group.id;
                 return (
-                    <section className="task-group" key={group.date ?? group.id ?? 'main'}>
+                    <Box
+                        render={<section />}
+                        xstyle={[styles.group, board && styles.boardGroup]}
+                        key={group.date ?? group.id ?? 'main'}
+                    >
                         {group.name && (
-                            <div className="group-heading">
-                                <h2>
-                                    {group.name} <span>{group.tasks.length}</span>
-                                </h2>
+                            <div {...stylex.props(styles.groupHeader)}>
+                                <Heading xstyle={styles.groupTitle}>
+                                    {group.name} <span {...stylex.props(styles.groupCount)}>{group.tasks.length}</span>
+                                </Heading>
                                 {sectionId !== null && onEditSection && (
                                     <Button
                                         type="button"
@@ -124,12 +151,13 @@ export function TaskGroups({
                                 key={task.id}
                                 {...content}
                                 task={task}
+                                board={board}
                                 childrenCount={content.tasks.filter((child) => child.parent_id === task.id).length}
                             />
                         ))}
                         {showAdd && group.name !== 'Overdue' && (
                             <button
-                                className="inline-add"
+                                {...stylex.props(styles.control, styles.add)}
                                 onClick={() =>
                                     content.onAdd({
                                         section_id: group.id,
@@ -140,7 +168,7 @@ export function TaskGroups({
                                 <Plus size={16} /> Add task
                             </button>
                         )}
-                    </section>
+                    </Box>
                 );
             })}
         </div>
@@ -156,20 +184,20 @@ export function EmptyTasks({ kind, onAdd }: { kind: 'today' | 'inbox' | 'complet
     };
     const [title, description] = words[kind];
     return (
-        <div className="empty-tasks">
-            <div className="empty-illustration" aria-hidden>
-                <div className="paper paper-back" />
-                <div className="paper paper-front">
+        <div {...stylex.props(styles.empty)}>
+            <div {...stylex.props(styles.art)} aria-hidden>
+                <div {...stylex.props(styles.paper, styles.paperBack)} />
+                <div {...stylex.props(styles.paper, styles.paperFront)}>
                     <ListTodo size={34} strokeWidth={1.4} />
                 </div>
-                <span>
-                    <CircleCheck size={26} fill="currentColor" stroke="var(--daymark-accent)" />
+                <span {...stylex.props(styles.paperStamp)}>
+                    <CircleCheck size={26} fill="currentColor" {...stylex.props(styles.stampIcon)} />
                 </span>
             </div>
-            <h2>{title}</h2>
-            <p>{description}</p>
+            <Heading xstyle={styles.emptyTitle}>{title}</Heading>
+            <Text xstyle={styles.emptyText}>{description}</Text>
             {onAdd && (
-                <Button variant="outline" onClick={onAdd}>
+                <Button variant="outline" xstyle={styles.emptyButton} onClick={onAdd}>
                     <Plus size={16} /> Add a task
                 </Button>
             )}
@@ -210,14 +238,17 @@ export function CalendarView({
         onDate(dateKey(next));
     }
     return (
-        <section className="calendar" aria-label={`${week ? 'Weekly' : 'Monthly'} calendar`}>
-            <div className="calendar-toolbar">
-                <h2 aria-live="polite">{title}</h2>
-                <div className="calendar-nav">
-                    <div className="layout-switch" role="group" aria-label="Calendar period">
+        <section aria-label={`${week ? 'Weekly' : 'Monthly'} calendar`}>
+            <div {...stylex.props(styles.calendarBar)}>
+                <Heading xstyle={styles.calendarTitle} aria-live="polite">
+                    {title}
+                </Heading>
+                <div {...stylex.props(styles.calendarNav)}>
+                    <div {...stylex.props(styles.periodSwitch)} role="group" aria-label="Calendar period">
                         <Button
                             variant={week ? 'ghost' : 'outline'}
                             size="sm"
+                            xstyle={styles.periodButton}
                             aria-pressed={!week}
                             onClick={() => setPeriod('month')}
                         >
@@ -226,6 +257,7 @@ export function CalendarView({
                         <Button
                             variant={week ? 'outline' : 'ghost'}
                             size="sm"
+                            xstyle={styles.periodButton}
                             aria-pressed={week}
                             onClick={() => setPeriod('week')}
                         >
@@ -243,10 +275,10 @@ export function CalendarView({
                     </Button>
                 </div>
             </div>
-            <div className="calendar-scroll">
-                <div className="calendar-grid" data-week={week}>
+            <div {...stylex.props(styles.calendarScroll)}>
+                <div {...stylex.props(styles.calendarGrid)} data-week={week}>
                     {days.slice(0, 7).map((date) => (
-                        <div className="calendar-weekday" key={dateKey(date)}>
+                        <div {...stylex.props(styles.calendarWeekday)} key={dateKey(date)}>
                             {formatDate(date, { weekday: 'short' })}
                         </div>
                     ))}
@@ -254,18 +286,26 @@ export function CalendarView({
                         const key = dateKey(date);
                         return (
                             <section
-                                className="calendar-day"
+                                {...stylex.props(
+                                    styles.calendarDay,
+                                    week && styles.calendarWeekDay,
+                                    !week && date.getMonth() !== first.getMonth() && styles.outsideMonth,
+                                )}
                                 key={key}
                                 aria-label={formatDate(date, { dateStyle: 'full' })}
                                 data-outside={!week && date.getMonth() !== first.getMonth()}
                             >
-                                <div className="calendar-day-heading">
-                                    <time dateTime={key} aria-current={key === today ? 'date' : undefined}>
+                                <div {...stylex.props(styles.dayHeader)}>
+                                    <time
+                                        {...stylex.props(styles.dayNumber, key === today && styles.todayNumber)}
+                                        dateTime={key}
+                                        aria-current={key === today ? 'date' : undefined}
+                                    >
                                         {date.getDate()}
                                     </time>
                                     <button
                                         type="button"
-                                        className="day-add"
+                                        {...stylex.props(styles.control, styles.dayAdd)}
                                         aria-label={`Add task on ${key}`}
                                         onClick={() => onAdd({ due_date: key })}
                                     >
@@ -278,11 +318,15 @@ export function CalendarView({
                                     .map((task) => (
                                         <button
                                             key={task.id}
-                                            className="calendar-task"
+                                            {...stylex.props(
+                                                styles.control,
+                                                styles.calendarTask,
+                                                priorityStyle(task.priority),
+                                            )}
                                             data-priority={task.priority}
                                             onClick={() => onEdit(task)}
                                         >
-                                            <span>
+                                            <span {...stylex.props(styles.calendarText)}>
                                                 {task.due_time && `${task.due_time.slice(0, 5)} `}
                                                 {task.title}
                                             </span>

@@ -12,7 +12,11 @@
         "resources/js/components/ui/textarea.tsx": "sha256-+iYN9Tw9IlWnbJrk+IO5Awac01d3NLImm0F6F5racRA=",
         "resources/js/components/ui/select.tsx": "sha256-VLQhT4ZUfimyx7xFC36HktsCrxHRj3Y1J7gsAmz0xQA=",
         "resources/js/components/ui/badge.tsx": "sha256-ddaoD2WkHWw4sj99v3fxiqsIyRfbWLnxyPoSLsgowaw=",
-        "resources/js/components/ui/checkbox.tsx": "sha256-u163n9WKqv5CcdVkyOsJ+dfvs/ZrLbUPhCrIHIDJ+mQ="
+        "resources/js/components/ui/checkbox.tsx": "sha256-u163n9WKqv5CcdVkyOsJ+dfvs/ZrLbUPhCrIHIDJ+mQ=",
+        "resources/js/components/ui/box.tsx": "sha256-e2qLSWOP4q5inDX9n+66RZyrSGennGLBv08JT7rpVNA=",
+        "resources/js/components/ui/stack.tsx": "sha256-boya5D0zo/Izv8+Gk1wbMt7DD5aufr2aeXjrrkqWTiA=",
+        "resources/js/components/ui/heading.tsx": "sha256-YXrzLPE8gQLrYClQdCDci6uwTsba5hHKnh/lEljWPsM=",
+        "resources/js/components/ui/text.tsx": "sha256-7IftFYTfZnc0IU9MWVhnqWQINeMHf93WUFJWzrXXhDo="
     },
     "provider": "base-ui",
     "paths": {
@@ -108,6 +112,34 @@
                 "checkbox": "0.1.0"
             },
             "target": "@/components/ui/checkbox.tsx"
+        },
+        "resources/js/components/ui/box.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "box": "0.1.0"
+            },
+            "target": "@/components/ui/box.tsx"
+        },
+        "resources/js/components/ui/stack.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "stack": "0.1.0"
+            },
+            "target": "@/components/ui/stack.tsx"
+        },
+        "resources/js/components/ui/heading.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "heading": "0.1.0"
+            },
+            "target": "@/components/ui/heading.tsx"
+        },
+        "resources/js/components/ui/text.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "text": "0.1.0"
+            },
+            "target": "@/components/ui/text.tsx"
         }
     },
     "importPrefix": "@"
