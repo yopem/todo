@@ -31,8 +31,9 @@ Open <http://127.0.0.1:8000>. This app has no sign-in. Keep both the app and dat
 ## Use the workspace
 
 - Capture unassigned tasks in **Inbox**. Use **Today** for due and overdue tasks and **Upcoming** for planning ahead.
-- Add projects and sections. Switch a project between **List**, **Board**, and **Calendar** without moving its tasks.
-- Add dates, optional times, priorities, labels, and subtasks from the task editor. Use **Jump to date** in the **Month** or **Week** calendar to go to a date. Drag a task to another day to change its date without changing its time. You can also change the date in the task editor.
+- Add projects and sections. Switch a project between **List**, **Board**, and **Calendar** without moving its tasks. The browser saves the active view and its layout.
+- Add dates, optional times, priorities, labels, and subtasks from the task editor. Saving a subtask returns to its parent task.
+- On phones, the calendar opens in **3 days**. Switch to **Week** or **Month** for a longer range. Use **Jump to date** to go to a date. Drag a task to another day to change its date without changing its time. You can also change the date in the task editor.
 - Search task names and descriptions. Use label views, **Priority 1**, or **No date** to narrow the list. Reopen tasks from **Completed**.
 
 Todo does not include recurring tasks, collaboration, reminders, custom filter queries, or calendar sync.
