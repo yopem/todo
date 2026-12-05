@@ -1,0 +1,114 @@
+{
+    "version": 1,
+    "files": {
+        "resources/js/styles/tokens.stylex.ts": "sha256-MBNXjd+4a4LGVMuGly1+42djXnHbS/b0WeSod1IG+Gs=",
+        "resources/js/styles/styles.css": "sha256-xcE/9++rXB2XjazRkcK8+r5iFzvhhVNB+E+CrP+Qung=",
+        "resources/js/lib/stylex.ts": "sha256-LGorihfdgskJvXQf5t2vxeGrxBP+OwYH1DnBu+oS5n4=",
+        "resources/js/components/ui/spinner.tsx": "sha256-2Lgioay5LaRzhrbOShXhSu5iCg/xj4/i7X0VHz3jSCk=",
+        "resources/js/components/ui/button.tsx": "sha256-yW1e6XuqpQcN2iQ6xFvWBl2KyLa3l+BK+MsQxlStrLw=",
+        "resources/js/components/ui/scroll-area.tsx": "sha256-1DqmcyAU0Y8MzJDO+UqQJDXNJE56fcqZa7upUM/eBhM=",
+        "resources/js/components/ui/dialog.tsx": "sha256-Ngx0tQNBFZQjHbA3mecx65SuuE7Fe9CSkEuEYajzKUE=",
+        "resources/js/components/ui/input.tsx": "sha256-+0458P4y3r63iCZeSg+aoII5PZxVUrcPfN22zdFy/n0=",
+        "resources/js/components/ui/textarea.tsx": "sha256-+iYN9Tw9IlWnbJrk+IO5Awac01d3NLImm0F6F5racRA=",
+        "resources/js/components/ui/select.tsx": "sha256-VLQhT4ZUfimyx7xFC36HktsCrxHRj3Y1J7gsAmz0xQA=",
+        "resources/js/components/ui/badge.tsx": "sha256-ddaoD2WkHWw4sj99v3fxiqsIyRfbWLnxyPoSLsgowaw=",
+        "resources/js/components/ui/checkbox.tsx": "sha256-u163n9WKqv5CcdVkyOsJ+dfvs/ZrLbUPhCrIHIDJ+mQ="
+    },
+    "provider": "base-ui",
+    "paths": {
+        "ui": "resources/js/components/ui",
+        "components": "resources/js/components",
+        "hooks": "resources/js/hooks",
+        "lib": "resources/js/lib",
+        "styles": "resources/js/styles",
+        "theme": "resources/js/themes"
+    },
+    "sourceRoot": "src",
+    "provenance": {
+        "resources/js/styles/tokens.stylex.ts": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "base": "0.1.0"
+            },
+            "target": "@/styles/tokens.stylex.ts"
+        },
+        "resources/js/styles/styles.css": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "base": "0.1.0"
+            },
+            "target": "@/styles/styles.css"
+        },
+        "resources/js/lib/stylex.ts": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "base": "0.1.0"
+            },
+            "target": "@/lib/stylex.ts"
+        },
+        "resources/js/components/ui/spinner.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "spinner": "0.1.0"
+            },
+            "target": "@/components/ui/spinner.tsx"
+        },
+        "resources/js/components/ui/button.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "button": "0.1.0"
+            },
+            "target": "@/components/ui/button.tsx"
+        },
+        "resources/js/components/ui/scroll-area.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "scroll-area": "0.1.0"
+            },
+            "target": "@/components/ui/scroll-area.tsx"
+        },
+        "resources/js/components/ui/dialog.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "dialog": "0.1.0"
+            },
+            "target": "@/components/ui/dialog.tsx"
+        },
+        "resources/js/components/ui/input.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "input": "0.1.0"
+            },
+            "target": "@/components/ui/input.tsx"
+        },
+        "resources/js/components/ui/textarea.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "textarea": "0.1.0"
+            },
+            "target": "@/components/ui/textarea.tsx"
+        },
+        "resources/js/components/ui/select.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "select": "0.1.0"
+            },
+            "target": "@/components/ui/select.tsx"
+        },
+        "resources/js/components/ui/badge.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "badge": "0.1.0"
+            },
+            "target": "@/components/ui/badge.tsx"
+        },
+        "resources/js/components/ui/checkbox.tsx": {
+            "registryUrl": "https://ui.yopem.com/r",
+            "items": {
+                "checkbox": "0.1.0"
+            },
+            "target": "@/components/ui/checkbox.tsx"
+        }
+    },
+    "importPrefix": "@"
+}
