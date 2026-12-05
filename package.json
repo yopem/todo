@@ -1,60 +1,60 @@
 {
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "dev": "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,yellow \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\"",
-        "dev:server": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run\"",
-        "dev:queue": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- queue:work\"",
-        "dev:vite": "vp dev",
-        "build": "vp build",
-        "build:ssr": "vp build && vp build --ssr",
-        "ssr": "node bootstrap/ssr/app.js",
-        "types:check": "tsc --noEmit",
-        "check": "vp check",
-        "check:fix": "vp check --fix"
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,yellow \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\"",
+    "dev:server": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run\"",
+    "dev:queue": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- queue:work\"",
+    "dev:vite": "vp dev",
+    "build": "vp build",
+    "build:ssr": "vp build && vp build --ssr",
+    "ssr": "node bootstrap/ssr/app.js",
+    "types:check": "tsc --noEmit",
+    "check": "vp check",
+    "check:fix": "vp check --fix"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@daypicker/react": "^10.0.2",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@inertiajs/react": "^3.8.0",
+    "@inertiajs/vite": "^3.8.0",
+    "@stylexjs/stylex": "^0.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.17",
+    "@rolldown/plugin-babel": "^0.2.4",
+    "@stylexjs/babel-plugin": "^0.19.2",
+    "@stylexjs/postcss-plugin": "^0.19.2",
+    "@types/node": "^22.13.5",
+    "@yopem-ui/oxlint-plugin": "^0.1.3",
+    "@yopem/oxfmt-config": "0.1.0",
+    "@yopem/oxlint-config": "0.9.0",
+    "concurrently": "^10.0.6",
+    "laravel-vite-plugin": "^3.2.0",
+    "nodemon": "3.1.11",
+    "oxlint": "^1.96.0",
+    "tsrs": "7.1.0-beta.tsrs9",
+    "vite-plus": "1.8.0"
+  },
+  "overrides": {
+    "@yopem/oxlint-config": {
+      "@yopem/eslint-plugin": "0.1.0",
+      "eslint-plugin-oxfmt": "0.35.0"
     },
-    "dependencies": {
-        "@base-ui/react": "^1.9.0",
-        "@daypicker/react": "^10.0.2",
-        "@fontsource-variable/geist": "^5.3.0",
-        "@fontsource-variable/geist-mono": "^5.3.0",
-        "@inertiajs/react": "^3.8.0",
-        "@inertiajs/vite": "^3.8.0",
-        "@stylexjs/stylex": "^0.19.2",
-        "@types/react": "^19.3.0",
-        "@types/react-dom": "^19.3.0",
-        "@vitejs/plugin-react": "^6.1.1",
-        "clsx": "^2.1.1",
-        "lucide-react": "^1.88.0",
-        "react": "^19.3.0",
-        "react-dom": "^19.3.0",
-        "typescript": "^5.9.3",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
-    },
-    "devDependencies": {
-        "@babel/core": "^7.29.17",
-        "@rolldown/plugin-babel": "^0.2.4",
-        "@stylexjs/babel-plugin": "^0.19.2",
-        "@stylexjs/postcss-plugin": "^0.19.2",
-        "@types/node": "^22.13.5",
-        "@yopem-ui/oxlint-plugin": "^0.1.3",
-        "@yopem/oxfmt-config": "0.1.0",
-        "@yopem/oxlint-config": "0.9.0",
-        "concurrently": "^10.0.6",
-        "laravel-vite-plugin": "^3.2.0",
-        "nodemon": "3.1.11",
-        "oxlint": "^1.96.0",
-        "tsrs": "7.1.0-beta.tsrs9",
-        "vite-plus": "1.8.0"
-    },
-    "overrides": {
-        "@yopem/oxlint-config": {
-            "@yopem/eslint-plugin": "0.1.0",
-            "eslint-plugin-oxfmt": "0.35.0"
-        },
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
-    },
-    "engines": {
-        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
-    }
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  }
 }

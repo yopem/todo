@@ -1,455 +1,563 @@
-import * as stylex from '@stylexjs/stylex';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Tag } from 'lucide-react';
-import { useRef, useState } from 'react';
+import * as stylex from "@stylexjs/stylex"
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ListTodo,
+  Plus,
+  Tag,
+} from "lucide-react"
+import { useRef, useState } from "react"
 
-import { Box } from '@/components/ui/box';
-import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/ui/empty';
-import { Heading } from '@/components/ui/heading';
-import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { Box } from "@/components/ui/box"
+import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty"
+import { Heading } from "@/components/ui/heading"
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 import {
-    addDays,
-    dateKey,
-    dateLabel,
-    formatDate,
-    fromDateKey,
-    type Label,
-    type Project,
-    type Task,
-    type TaskDraft,
-} from './domain';
-import { styles } from './views.styles';
+  addDays,
+  dateKey,
+  dateLabel,
+  formatDate,
+  fromDateKey,
+  type Label,
+  type Project,
+  type Task,
+  type TaskDraft,
+} from "./domain"
+import { styles } from "./views.styles"
 
 export interface Group {
-    id: number | null;
-    name: string;
-    tasks: Task[];
-    date?: string;
+  id: number | null
+  name: string
+  tasks: Task[]
+  date?: string
 }
 
 export interface TaskActions {
-    onEdit: (task: Task) => void;
-    onToggle: (task: Task) => void;
-    onAdd: (draft?: Partial<TaskDraft>) => void;
+  onEdit: (task: Task) => void
+  onToggle: (task: Task) => void
+  onAdd: (draft?: Partial<TaskDraft>) => void
 }
 
 export type TaskContent = TaskActions & {
-    tasks: Task[];
-    today: string;
-    projects: Project[];
-    labels: Label[];
-    busy: boolean;
-};
+  tasks: Task[]
+  today: string
+  projects: Project[]
+  labels: Label[]
+  busy: boolean
+}
 
 function priorityStyle(priority: number) {
-    if (priority === 1) return styles.priority1;
+  if (priority === 1) return styles.priority1
 
-    if (priority === 2) return styles.priority2;
+  if (priority === 2) return styles.priority2
 
-    if (priority === 3) return styles.priority3;
+  if (priority === 3) return styles.priority3
 
-    return styles.normalPriority;
+  return styles.normalPriority
 }
 
 export function TaskRow({
-    task,
-    childrenCount,
-    board,
-    today,
-    projects,
-    labels,
-    busy,
-    onToggle,
-    onEdit,
-}: Omit<TaskContent, 'tasks' | 'onAdd'> & {
-    task: Task;
-    childrenCount: number;
-    board: boolean;
+  task,
+  childrenCount,
+  board,
+  today,
+  projects,
+  labels,
+  busy,
+  onToggle,
+  onEdit,
+}: Omit<TaskContent, "tasks" | "onAdd"> & {
+  task: Task
+  childrenCount: number
+  board: boolean
 }) {
-    const project = projects.find((candidate) => candidate.id === task.project_id);
+  const project = projects.find((candidate) => candidate.id === task.project_id)
 
-    return (
-        <Box xstyle={[styles.row, board && styles.boardRow]}>
-            <Button
-                variant="outline"
-                size="icon-xs"
-                xstyle={[styles.check, priorityStyle(task.priority)]}
-                data-priority={task.priority}
-                aria-label={`${task.completed ? 'Reopen' : 'Complete'} ${task.title}`}
-                disabled={busy}
-                onClick={() => onToggle(task)}
-            >
-                <Check
-                    size={13}
-                    aria-hidden
-                    {...stylex.props(styles.checkIcon, task.completed && styles.checkIconVisible)}
-                />
-            </Button>
-            <Button variant="ghost" xstyle={styles.taskButton} onClick={() => onEdit(task)}>
-                <Box render={<span />} xstyle={[styles.taskTitle, task.completed && styles.complete]}>
-                    {task.title}
-                </Box>
-                {task.description && (
-                    <Box render={<span />} xstyle={styles.description}>
-                        {task.description}
-                    </Box>
-                )}
-                <Box render={<span />} xstyle={styles.meta}>
-                    {task.due_date && (
-                        <Box
-                            render={<span />}
-                            xstyle={[styles.metaItem, !task.completed && task.due_date < today && styles.overdue]}
-                        >
-                            <CalendarDays size={13} /> {dateLabel(task.due_date, today)}
-                            {task.due_time && `, ${task.due_time.slice(0, 5)}`}
-                        </Box>
-                    )}
-                    {labels
-                        .filter((label) => task.labels.includes(label.id))
-                        .map((label) => (
-                            <Box render={<span />} key={label.id} xstyle={styles.metaItem}>
-                                <Tag size={12} {...stylex.props(styles.accent(label.color))} /> {label.name}
-                            </Box>
-                        ))}
-                    {project && (
-                        <Box render={<span />} xstyle={styles.metaItem}>
-                            <i {...stylex.props(styles.projectDot, styles.projectColor(project.color))} />{' '}
-                            {project.name}
-                        </Box>
-                    )}
-                    {childrenCount > 0 && (
-                        <Box render={<span />} xstyle={styles.metaItem}>
-                            {childrenCount} {childrenCount === 1 ? 'subtask' : 'subtasks'}
-                        </Box>
-                    )}
-                </Box>
-            </Button>
+  return (
+    <Box xstyle={[styles.row, board && styles.boardRow]}>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        xstyle={[styles.check, priorityStyle(task.priority)]}
+        data-priority={task.priority}
+        aria-label={`${task.completed ? "Reopen" : "Complete"} ${task.title}`}
+        disabled={busy}
+        onClick={() => onToggle(task)}
+      >
+        <Check
+          size={13}
+          aria-hidden
+          {...stylex.props(
+            styles.checkIcon,
+            task.completed && styles.checkIconVisible,
+          )}
+        />
+      </Button>
+      <Button
+        variant="ghost"
+        xstyle={styles.taskButton}
+        onClick={() => onEdit(task)}
+      >
+        <Box
+          render={<span />}
+          xstyle={[styles.taskTitle, task.completed && styles.complete]}
+        >
+          {task.title}
         </Box>
-    );
+        {task.description && (
+          <Box render={<span />} xstyle={styles.description}>
+            {task.description}
+          </Box>
+        )}
+        <Box render={<span />} xstyle={styles.meta}>
+          {task.due_date && (
+            <Box
+              render={<span />}
+              xstyle={[
+                styles.metaItem,
+                !task.completed && task.due_date < today && styles.overdue,
+              ]}
+            >
+              <CalendarDays size={13} /> {dateLabel(task.due_date, today)}
+              {task.due_time && `, ${task.due_time.slice(0, 5)}`}
+            </Box>
+          )}
+          {labels
+            .filter((label) => task.labels.includes(label.id))
+            .map((label) => (
+              <Box render={<span />} key={label.id} xstyle={styles.metaItem}>
+                <Tag size={12} {...stylex.props(styles.accent(label.color))} />{" "}
+                {label.name}
+              </Box>
+            ))}
+          {project && (
+            <Box render={<span />} xstyle={styles.metaItem}>
+              <i
+                {...stylex.props(
+                  styles.projectDot,
+                  styles.projectColor(project.color),
+                )}
+              />{" "}
+              {project.name}
+            </Box>
+          )}
+          {childrenCount > 0 && (
+            <Box render={<span />} xstyle={styles.metaItem}>
+              {childrenCount} {childrenCount === 1 ? "subtask" : "subtasks"}
+            </Box>
+          )}
+        </Box>
+      </Button>
+    </Box>
+  )
 }
 
 export function TaskGroups({
-    groups,
-    content,
-    board,
-    onEditSection,
-    showAdd,
+  groups,
+  content,
+  board,
+  onEditSection,
+  showAdd,
 }: {
-    groups: Group[];
-    content: TaskContent;
-    board: boolean;
-    showAdd: boolean;
-    onEditSection?: (id: number) => void;
+  groups: Group[]
+  content: TaskContent
+  board: boolean
+  showAdd: boolean
+  onEditSection?: (id: number) => void
 }) {
-    return (
-        <Box xstyle={board ? styles.board : styles.groups} data-layout={board ? 'board' : 'list'}>
-            {groups.map((group) => {
-                const sectionId = group.id;
+  return (
+    <Box
+      xstyle={board ? styles.board : styles.groups}
+      data-layout={board ? "board" : "list"}
+    >
+      {groups.map((group) => {
+        const sectionId = group.id
 
-                return (
-                    <Box
-                        render={<section />}
-                        xstyle={[styles.group, board && styles.boardGroup]}
-                        key={group.date ?? group.id ?? 'main'}
-                    >
-                        {group.name && (
-                            <Box xstyle={styles.groupHeader}>
-                                <Heading>
-                                    {group.name}{' '}
-                                    <Box render={<span />} xstyle={styles.groupCount}>
-                                        {group.tasks.length}
-                                    </Box>
-                                </Heading>
-                                {sectionId !== null && onEditSection && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label={`Edit ${group.name} section`}
-                                        onClick={() => onEditSection(sectionId)}
-                                    >
-                                        ···
-                                    </Button>
-                                )}
-                            </Box>
-                        )}
-                        {group.tasks.map((task) => (
-                            <TaskRow
-                                key={task.id}
-                                {...content}
-                                task={task}
-                                board={board}
-                                childrenCount={content.tasks.filter((child) => child.parent_id === task.id).length}
-                            />
-                        ))}
-                        {showAdd && group.name !== 'Overdue' && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                xstyle={styles.add}
-                                onClick={() => {
-                                    const draft: Partial<TaskDraft> = { section_id: group.id };
+        return (
+          <Box
+            render={<section />}
+            xstyle={[styles.group, board && styles.boardGroup]}
+            key={group.date ?? group.id ?? "main"}
+          >
+            {group.name && (
+              <Box xstyle={styles.groupHeader}>
+                <Heading>
+                  {group.name}{" "}
+                  <Box render={<span />} xstyle={styles.groupCount}>
+                    {group.tasks.length}
+                  </Box>
+                </Heading>
+                {sectionId !== null && onEditSection && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Edit ${group.name} section`}
+                    onClick={() => onEditSection(sectionId)}
+                  >
+                    ···
+                  </Button>
+                )}
+              </Box>
+            )}
+            {group.tasks.map((task) => (
+              <TaskRow
+                key={task.id}
+                {...content}
+                task={task}
+                board={board}
+                childrenCount={
+                  content.tasks.filter((child) => child.parent_id === task.id)
+                    .length
+                }
+              />
+            ))}
+            {showAdd && group.name !== "Overdue" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                xstyle={styles.add}
+                onClick={() => {
+                  const draft: Partial<TaskDraft> = { section_id: group.id }
 
-                                    if (group.date) draft.due_date = group.date;
-                                    content.onAdd(draft);
-                                }}
-                            >
-                                <Plus size={16} /> Add task
-                            </Button>
-                        )}
-                    </Box>
-                );
-            })}
-        </Box>
-    );
+                  if (group.date) draft.due_date = group.date
+                  content.onAdd(draft)
+                }}
+              >
+                <Plus size={16} /> Add task
+              </Button>
+            )}
+          </Box>
+        )
+      })}
+    </Box>
+  )
 }
 
-export function EmptyTasks({ kind, onAdd }: { kind: 'today' | 'inbox' | 'completed' | 'other'; onAdd?: () => void }) {
-    const words = {
-        today: ['Your day is clear', 'Add something you want to get done today, or plan ahead in Upcoming.'],
-        inbox: ['Your inbox is empty', 'Capture a task here now. You can decide where it belongs later.'],
-        completed: ['No completed tasks yet', 'Tasks show up here when you mark them complete.'],
-        other: ['No tasks here yet', 'Add a task to get started.'],
-    };
+export function EmptyTasks({
+  kind,
+  onAdd,
+}: {
+  kind: "today" | "inbox" | "completed" | "other"
+  onAdd?: () => void
+}) {
+  const words = {
+    today: [
+      "Your day is clear",
+      "Add something you want to get done today, or plan ahead in Upcoming.",
+    ],
+    inbox: [
+      "Your inbox is empty",
+      "Capture a task here now. You can decide where it belongs later.",
+    ],
+    completed: [
+      "No completed tasks yet",
+      "Tasks show up here when you mark them complete.",
+    ],
+    other: ["No tasks here yet", "Add a task to get started."],
+  }
 
-    const [title, description] = words[kind];
+  const [title, description] = words[kind]
 
-    return (
-        <Empty>
-            <EmptyHeader>
-                <EmptyMedia variant="icon" aria-hidden>
-                    <ListTodo size={18} />
-                </EmptyMedia>
-                <Heading>{title}</Heading>
-                <EmptyDescription>{description}</EmptyDescription>
-            </EmptyHeader>
-            {onAdd && (
-                <EmptyContent>
-                    <Button variant="outline" onClick={onAdd}>
-                        <Plus size={16} /> Add a task
-                    </Button>
-                </EmptyContent>
-            )}
-        </Empty>
-    );
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon" aria-hidden>
+          <ListTodo size={18} />
+        </EmptyMedia>
+        <Heading>{title}</Heading>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      {onAdd && (
+        <EmptyContent>
+          <Button variant="outline" onClick={onAdd}>
+            <Plus size={16} /> Add a task
+          </Button>
+        </EmptyContent>
+      )}
+    </Empty>
+  )
 }
 
 const calendarPeriods = [
-    { key: 'month', label: 'Month', region: 'Monthly calendar' },
-    { key: 'week', label: 'Week', region: 'Weekly calendar' },
-    { key: '3 days', label: '3 days', region: '3-day calendar' },
-] as const;
+  { key: "month", label: "Month", region: "Monthly calendar" },
+  { key: "week", label: "Week", region: "Weekly calendar" },
+  { key: "3 days", label: "3 days", region: "3-day calendar" },
+] as const
 
-type CalendarPeriod = (typeof calendarPeriods)[number]['key'];
+type CalendarPeriod = (typeof calendarPeriods)[number]["key"]
 
 export function CalendarView({
-    date,
-    onDate,
-    today,
-    tasks,
-    onAdd,
-    onEdit,
-    onReschedule,
-    busy,
+  date,
+  onDate,
+  today,
+  tasks,
+  onAdd,
+  onEdit,
+  onReschedule,
+  busy,
 }: {
-    date: string;
-    onDate: (value: string) => void;
-    today: string;
-    tasks: Task[];
-    onAdd: TaskActions['onAdd'];
-    onEdit: TaskActions['onEdit'];
-    onReschedule: (task: Task, date: string) => void;
-    busy: boolean;
+  date: string
+  onDate: (value: string) => void
+  today: string
+  tasks: Task[]
+  onAdd: TaskActions["onAdd"]
+  onEdit: TaskActions["onEdit"]
+  onReschedule: (task: Task, date: string) => void
+  busy: boolean
 }) {
-    const draggedTask = useRef<Task | null>(null);
-    const [dropDay, setDropDay] = useState<string>();
+  const draggedTask = useRef<Task | null>(null)
+  const [dropDay, setDropDay] = useState<string>()
 
-    const [period, setPeriod] = useState<CalendarPeriod>(() =>
-        globalThis.window?.matchMedia('(max-width: 720px)').matches ? '3 days' : 'month',
-    );
+  const [period, setPeriod] = useState<CalendarPeriod>(() =>
+    globalThis.window?.matchMedia("(max-width: 720px)").matches
+      ? "3 days"
+      : "month",
+  )
 
-    const [datePickerOpen, setDatePickerOpen] = useState(false);
-    const month = period === 'month';
-    const threeDays = period === '3 days';
-    const columns = threeDays ? 3 : 7;
-    const anchor = fromDateKey(date);
+  const [datePickerOpen, setDatePickerOpen] = useState(false)
+  const month = period === "month"
+  const threeDays = period === "3 days"
+  const columns = threeDays ? 3 : 7
+  const anchor = fromDateKey(date)
 
-    const first = month ? new Date(anchor.getFullYear(), anchor.getMonth(), 1) : anchor;
+  const first = month
+    ? new Date(anchor.getFullYear(), anchor.getMonth(), 1)
+    : anchor
 
-    const offset = (first.getDay() + 6) % 7;
-    const start = threeDays ? anchor : addDays(first, -offset);
+  const offset = (first.getDay() + 6) % 7
+  const start = threeDays ? anchor : addDays(first, -offset)
 
-    const days = Array.from({ length: month ? 42 : columns }, (_, index) => addDays(start, index));
+  const days = Array.from({ length: month ? 42 : columns }, (_, index) =>
+    addDays(start, index),
+  )
 
-    const title = month
-        ? formatDate(first, { month: 'long', year: 'numeric' })
-        : new Intl.DateTimeFormat(undefined, {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-          }).formatRange(start, addDays(start, columns - 1));
+  const title = month
+    ? formatDate(first, { month: "long", year: "numeric" })
+    : new Intl.DateTimeFormat(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }).formatRange(start, addDays(start, columns - 1))
 
-    function step(delta: number) {
-        const next = month
-            ? new Date(first.getFullYear(), first.getMonth() + delta, 1)
-            : addDays(anchor, delta * columns);
+  function step(delta: number) {
+    const next = month
+      ? new Date(first.getFullYear(), first.getMonth() + delta, 1)
+      : addDays(anchor, delta * columns)
 
-        onDate(dateKey(next));
-    }
+    onDate(dateKey(next))
+  }
 
-    return (
-        <Box render={<section />} aria-label={calendarPeriods.find(({ key }) => key === period)?.region}>
-            <Box xstyle={styles.calendarBar}>
-                <Heading aria-live="polite">{title}</Heading>
-                <Box xstyle={styles.calendarNav}>
-                    <Box xstyle={styles.periodSwitch} role="group" aria-label="Calendar period">
-                        {calendarPeriods.map(({ key, label }) => (
-                            <Button
-                                key={key}
-                                variant={key === period ? 'outline' : 'ghost'}
-                                size="sm"
-                                xstyle={styles.periodButton}
-                                aria-pressed={key === period}
-                                onClick={() => setPeriod(key)}
-                            >
-                                {label}
-                            </Button>
-                        ))}
-                    </Box>
-                    <Box xstyle={styles.calendarNav}>
-                        <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
-                            <PopoverTrigger render={<Button variant="ghost" size="icon" />} aria-label="Jump to date">
-                                <CalendarDays size={17} />
-                            </PopoverTrigger>
-                            <PopoverPopup align="end">
-                                <PopoverTitle>Jump to date</PopoverTitle>
-                                <Calendar
-                                    mode="single"
-                                    required
-                                    weekStartsOn={1}
-                                    defaultMonth={anchor}
-                                    selected={anchor}
-                                    onSelect={(day) => {
-                                        onDate(dateKey(day));
-                                        setDatePickerOpen(false);
-                                    }}
-                                />
-                            </PopoverPopup>
-                        </Popover>
-                        <Button variant="outline" size="sm" onClick={() => onDate(today)}>
-                            Today
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Previous ${period}`} onClick={() => step(-1)}>
-                            <ChevronLeft size={17} />
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Next ${period}`} onClick={() => step(1)}>
-                            <ChevronRight size={17} />
-                        </Button>
-                    </Box>
-                </Box>
-            </Box>
-            <Box xstyle={styles.calendarScroll}>
-                <Box xstyle={[styles.calendarGrid, threeDays && styles.calendarShortGrid]}>
-                    {days.slice(0, columns).map((date) => (
-                        <Box xstyle={styles.calendarWeekday} key={dateKey(date)}>
-                            {formatDate(date, { weekday: 'short' })}
-                        </Box>
-                    ))}
-                    {days.map((date) => {
-                        const key = dateKey(date);
-
-                        return (
-                            <Box
-                                render={<section />}
-                                xstyle={[
-                                    styles.calendarDay,
-                                    !month && styles.calendarRangeDay,
-                                    month && date.getMonth() !== first.getMonth() && styles.outsideMonth,
-                                    dropDay === key && styles.dropDay,
-                                ]}
-                                key={key}
-                                aria-label={formatDate(date, { dateStyle: 'full' })}
-                                data-outside={month && date.getMonth() !== first.getMonth()}
-                                onDragOver={(event) => {
-                                    if (busy || !draggedTask.current || draggedTask.current.due_date === key) return;
-                                    event.preventDefault();
-                                    event.dataTransfer.dropEffect = 'move';
-
-                                    if (dropDay !== key) setDropDay(key);
-                                }}
-                                onDragLeave={(event) => {
-                                    if (
-                                        event.relatedTarget instanceof Node &&
-                                        event.currentTarget.contains(event.relatedTarget)
-                                    )
-                                        return;
-                                    setDropDay((day) => (day === key ? undefined : day));
-                                }}
-                                onDrop={(event) => {
-                                    const task = draggedTask.current;
-
-                                    if (!task) return;
-                                    event.preventDefault();
-                                    draggedTask.current = null;
-                                    setDropDay(undefined);
-
-                                    if (!busy && task.due_date !== key) onReschedule(task, key);
-                                }}
-                            >
-                                <Box xstyle={styles.dayHeader}>
-                                    <time
-                                        {...stylex.props(styles.dayNumber, key === today && styles.todayNumber)}
-                                        dateTime={key}
-                                        aria-current={key === today ? 'date' : undefined}
-                                    >
-                                        {date.getDate()}
-                                    </time>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        xstyle={[styles.dayAdd, threeDays && styles.calendarTouchAdd]}
-                                        aria-label={`Add task on ${key}`}
-                                        onClick={() => onAdd({ due_date: key })}
-                                    >
-                                        <Plus size={13} />
-                                    </Button>
-                                </Box>
-                                {tasks
-                                    .filter((task) => task.due_date === key)
-                                    .sort((a, b) => (a.due_time ?? '').localeCompare(b.due_time ?? ''))
-                                    .map((task) => (
-                                        <Button
-                                            key={task.id}
-                                            variant="secondary"
-                                            size="xs"
-                                            xstyle={[styles.calendarTask, priorityStyle(task.priority)]}
-                                            data-priority={task.priority}
-                                            draggable={!busy}
-                                            onDragStart={(event) => {
-                                                draggedTask.current = task;
-                                                event.dataTransfer.effectAllowed = 'move';
-                                                event.dataTransfer.setData('application/x-todo-task', String(task.id));
-                                            }}
-                                            onDragEnd={() => {
-                                                draggedTask.current = null;
-                                                setDropDay(undefined);
-                                            }}
-                                            onClick={() => onEdit(task)}
-                                        >
-                                            <Box render={<span />} xstyle={styles.calendarText}>
-                                                {task.due_time && `${task.due_time.slice(0, 5)} `}
-                                                {task.title}
-                                            </Box>
-                                        </Button>
-                                    ))}
-                            </Box>
-                        );
-                    })}
-                </Box>
-            </Box>
+  return (
+    <Box
+      render={<section />}
+      aria-label={calendarPeriods.find(({ key }) => key === period)?.region}
+    >
+      <Box xstyle={styles.calendarBar}>
+        <Heading aria-live="polite">{title}</Heading>
+        <Box xstyle={styles.calendarNav}>
+          <Box
+            xstyle={styles.periodSwitch}
+            role="group"
+            aria-label="Calendar period"
+          >
+            {calendarPeriods.map(({ key, label }) => (
+              <Button
+                key={key}
+                variant={key === period ? "outline" : "ghost"}
+                size="sm"
+                xstyle={styles.periodButton}
+                aria-pressed={key === period}
+                onClick={() => setPeriod(key)}
+              >
+                {label}
+              </Button>
+            ))}
+          </Box>
+          <Box xstyle={styles.calendarNav}>
+            <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+              <PopoverTrigger
+                render={<Button variant="ghost" size="icon" />}
+                aria-label="Jump to date"
+              >
+                <CalendarDays size={17} />
+              </PopoverTrigger>
+              <PopoverPopup align="end">
+                <PopoverTitle>Jump to date</PopoverTitle>
+                <Calendar
+                  mode="single"
+                  required
+                  weekStartsOn={1}
+                  defaultMonth={anchor}
+                  selected={anchor}
+                  onSelect={(day) => {
+                    onDate(dateKey(day))
+                    setDatePickerOpen(false)
+                  }}
+                />
+              </PopoverPopup>
+            </Popover>
+            <Button variant="outline" size="sm" onClick={() => onDate(today)}>
+              Today
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Previous ${period}`}
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft size={17} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Next ${period}`}
+              onClick={() => step(1)}
+            >
+              <ChevronRight size={17} />
+            </Button>
+          </Box>
         </Box>
-    );
+      </Box>
+      <Box xstyle={styles.calendarScroll}>
+        <Box
+          xstyle={[styles.calendarGrid, threeDays && styles.calendarShortGrid]}
+        >
+          {days.slice(0, columns).map((date) => (
+            <Box xstyle={styles.calendarWeekday} key={dateKey(date)}>
+              {formatDate(date, { weekday: "short" })}
+            </Box>
+          ))}
+          {days.map((date) => {
+            const key = dateKey(date)
+
+            return (
+              <Box
+                render={<section />}
+                xstyle={[
+                  styles.calendarDay,
+                  !month && styles.calendarRangeDay,
+                  month &&
+                    date.getMonth() !== first.getMonth() &&
+                    styles.outsideMonth,
+                  dropDay === key && styles.dropDay,
+                ]}
+                key={key}
+                aria-label={formatDate(date, { dateStyle: "full" })}
+                data-outside={month && date.getMonth() !== first.getMonth()}
+                onDragOver={(event) => {
+                  if (
+                    busy ||
+                    !draggedTask.current ||
+                    draggedTask.current.due_date === key
+                  )
+                    return
+                  event.preventDefault()
+                  event.dataTransfer.dropEffect = "move"
+
+                  if (dropDay !== key) setDropDay(key)
+                }}
+                onDragLeave={(event) => {
+                  if (
+                    event.relatedTarget instanceof Node &&
+                    event.currentTarget.contains(event.relatedTarget)
+                  )
+                    return
+                  setDropDay((day) => (day === key ? undefined : day))
+                }}
+                onDrop={(event) => {
+                  const task = draggedTask.current
+
+                  if (!task) return
+                  event.preventDefault()
+                  draggedTask.current = null
+                  setDropDay(undefined)
+
+                  if (!busy && task.due_date !== key) onReschedule(task, key)
+                }}
+              >
+                <Box xstyle={styles.dayHeader}>
+                  <time
+                    {...stylex.props(
+                      styles.dayNumber,
+                      key === today && styles.todayNumber,
+                    )}
+                    dateTime={key}
+                    aria-current={key === today ? "date" : undefined}
+                  >
+                    {date.getDate()}
+                  </time>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    xstyle={[
+                      styles.dayAdd,
+                      threeDays && styles.calendarTouchAdd,
+                    ]}
+                    aria-label={`Add task on ${key}`}
+                    onClick={() => onAdd({ due_date: key })}
+                  >
+                    <Plus size={13} />
+                  </Button>
+                </Box>
+                {tasks
+                  .filter((task) => task.due_date === key)
+                  .sort((a, b) =>
+                    (a.due_time ?? "").localeCompare(b.due_time ?? ""),
+                  )
+                  .map((task) => (
+                    <Button
+                      key={task.id}
+                      variant="secondary"
+                      size="xs"
+                      xstyle={[
+                        styles.calendarTask,
+                        priorityStyle(task.priority),
+                      ]}
+                      data-priority={task.priority}
+                      draggable={!busy}
+                      onDragStart={(event) => {
+                        draggedTask.current = task
+                        event.dataTransfer.effectAllowed = "move"
+                        event.dataTransfer.setData(
+                          "application/x-todo-task",
+                          String(task.id),
+                        )
+                      }}
+                      onDragEnd={() => {
+                        draggedTask.current = null
+                        setDropDay(undefined)
+                      }}
+                      onClick={() => onEdit(task)}
+                    >
+                      <Box render={<span />} xstyle={styles.calendarText}>
+                        {task.due_time && `${task.due_time.slice(0, 5)} `}
+                        {task.title}
+                      </Box>
+                    </Button>
+                  ))}
+              </Box>
+            )
+          })}
+        </Box>
+      </Box>
+    </Box>
+  )
 }

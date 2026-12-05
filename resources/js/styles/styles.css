@@ -3,171 +3,174 @@
 @stylex;
 
 @layer yopem-reset {
-    *,
-    *::before,
-    *::after {
-        border: 0 solid;
-        box-sizing: border-box;
-        min-inline-size: 0;
-        margin: 0;
-        padding: 0;
-    }
+  *,
+  *::before,
+  *::after {
+    border: 0 solid;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+  }
 
-    html {
-        text-size-adjust: 100%;
-    }
+  html {
+    text-size-adjust: 100%;
+  }
 
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-        font-size: inherit;
-        font-weight: inherit;
-    }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
 
-    code,
-    kbd,
-    pre,
-    samp {
-        font-family: 'Geist Mono Variable', 'Geist Mono', ui-monospace, monospace;
-    }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  }
 
-    a {
-        color: inherit;
-        text-decoration: inherit;
-    }
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
 
-    button,
-    input,
-    optgroup,
-    select,
-    textarea {
-        background-color: transparent;
-        border-radius: 0;
-        color: inherit;
-        font: inherit;
-        letter-spacing: inherit;
-        opacity: 1;
-    }
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
+    background-color: transparent;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    opacity: 1;
+  }
 
-    button,
-    select {
-        text-transform: none;
-    }
+  button,
+  select {
+    text-transform: none;
+  }
 
-    button,
-    input:where([type='button'], [type='reset'], [type='submit']) {
-        appearance: button;
-    }
+  button,
+  input:where([type="button"], [type="reset"], [type="submit"]) {
+    appearance: button;
+  }
 
-    ol:not([data-slot='list']),
-    ul:not([data-slot='list']),
-    menu {
-        list-style: none;
-    }
+  ol:not([data-slot="list"]),
+  ul:not([data-slot="list"]),
+  menu {
+    list-style: none;
+  }
 
-    img,
-    svg,
-    video,
-    canvas,
-    audio,
-    iframe,
-    embed,
-    object {
-        display: block;
-        vertical-align: middle;
-    }
+  img,
+  svg,
+  video,
+  canvas,
+  audio,
+  iframe,
+  embed,
+  object {
+    display: block;
+    vertical-align: middle;
+  }
 
-    button,
-    [role='button'] {
-        touch-action: manipulation;
-    }
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
 }
 
 @layer yopem-base {
-    @media (prefers-reduced-motion: reduce) {
-        [data-slot] {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            scroll-behavior: auto !important;
-            transition-duration: 0.01ms !important;
-        }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot] {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
     }
+  }
 
-    /* Base UI owns these measured transition containers. Viewport's render prop
+  /* Base UI owns these measured transition containers. Viewport's render prop
      targets the outer viewport, not its current/previous content wrappers. */
-    :where([data-slot='popover-viewport'], [data-slot='tooltip-viewport']) :where([data-current], [data-previous]) {
-        inline-size: calc(var(--popup-width) - 2 * var(--viewport-inline-padding) - 2px);
-        opacity: 1;
-        transition-property: opacity;
-    }
+  :where([data-slot="popover-viewport"], [data-slot="tooltip-viewport"])
+    :where([data-current], [data-previous]) {
+    inline-size: calc(
+      var(--popup-width) - 2 * var(--viewport-inline-padding) - 2px
+    );
+    opacity: 1;
+    transition-property: opacity;
+  }
 
-    :where([data-slot='popover-viewport'], [data-slot='tooltip-viewport'])
-        :where([data-current], [data-previous])[data-ending-style],
-    :where([data-slot='popover-viewport'], [data-slot='tooltip-viewport'])
-        :where([data-current], [data-previous])[data-starting-style] {
-        opacity: 0;
-    }
+  :where([data-slot="popover-viewport"], [data-slot="tooltip-viewport"])
+    :where([data-current], [data-previous])[data-ending-style],
+  :where([data-slot="popover-viewport"], [data-slot="tooltip-viewport"])
+    :where([data-current], [data-previous])[data-starting-style] {
+    opacity: 0;
+  }
 
-    [data-slot='tooltip-viewport'] [data-previous] {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    [data-slot='chart'] svg[role='img']:focus-visible {
-        outline: 2px solid var(--ring);
-        outline-offset: 2px;
-    }
+  [data-slot="tooltip-viewport"] [data-previous] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-slot="chart"] svg[role="img"]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    :where(
-        [data-block-hover='control'],
-        [data-block-hover='file'] [data-slot='file-upload'] button,
-        a[data-block-hover='link'],
-        [data-block-hover='prose'] a,
-        a[data-block-hover='decoration']
-    ):not(
-        :disabled,
-        [aria-disabled='true'],
-        [data-disabled],
-        [data-loading],
-        [inert],
-        [inert] *,
-        a:not([href]),
-        a[href=''],
-        a[href='#']
-    ) {
-        &:is([data-block-hover='control'], button) {
-            transition-property: box-shadow, translate !important;
+  :where(
+    [data-block-hover="control"],
+    [data-block-hover="file"] [data-slot="file-upload"] button,
+    a[data-block-hover="link"],
+    [data-block-hover="prose"] a,
+    a[data-block-hover="decoration"]
+  ):not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled],
+    [data-loading],
+    [inert],
+    [inert] *,
+    a:not([href]),
+    a[href=""],
+    a[href="#"]
+  ) {
+    &:is([data-block-hover="control"], button) {
+      transition-property: box-shadow, translate !important;
 
-            &:not([data-slot='switch'][role='switch']) {
-                transition-duration: 150ms !important;
-                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
-            }
+      &:not([data-slot="switch"][role="switch"]) {
+        transition-duration: 150ms !important;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+      }
 
-            &:hover:not(:focus-visible, :has(:focus-visible)) {
-                translate: 0 -1px;
-            }
-        }
-
-        &[data-slot='switch'][role='switch'] {
-            transition-property: background-color, box-shadow, translate !important;
-        }
-
-        &:where(a[data-block-hover='link'], [data-block-hover='prose'] a) {
-            transition: text-underline-offset 150ms cubic-bezier(0.4, 0, 0.2, 1);
-
-            &:hover:not(:focus-visible) {
-                text-decoration-line: underline;
-                text-underline-offset: 0.3em;
-            }
-        }
-
-        &[data-block-hover='decoration'] {
-            transition: text-decoration-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
-        }
+      &:hover:not(:focus-visible, :has(:focus-visible)) {
+        translate: 0 -1px;
+      }
     }
+
+    &[data-slot="switch"][role="switch"] {
+      transition-property: background-color, box-shadow, translate !important;
+    }
+
+    &:where(a[data-block-hover="link"], [data-block-hover="prose"] a) {
+      transition: text-underline-offset 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+      &:hover:not(:focus-visible) {
+        text-decoration-line: underline;
+        text-underline-offset: 0.3em;
+      }
+    }
+
+    &[data-block-hover="decoration"] {
+      transition: text-decoration-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  }
 }
