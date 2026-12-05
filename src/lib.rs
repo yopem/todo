@@ -1,4 +1,5 @@
 mod app;
+pub mod calendar_sync;
 pub mod config;
 mod console;
 pub mod events;
