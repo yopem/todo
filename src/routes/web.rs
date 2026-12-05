@@ -1,10 +1,11 @@
 use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
-use crate::http::handlers::{labels, projects, sections, tasks, workspace};
+use crate::http::handlers::{calendar_feed, labels, projects, sections, tasks, workspace};
 
 pub fn routes(route: &mut Router) {
     route.get("/", workspace::index);
+    route.get("/calendar.ics", calendar_feed::show);
 
     route.post("/projects", projects::store);
     route.patch("/projects/{id}", projects::update);

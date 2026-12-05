@@ -36,7 +36,9 @@ Open <http://127.0.0.1:8000>. This app has no sign-in. Keep both the app and dat
 - On phones, the calendar opens in **3 days**. Switch to **Week** or **Month** for a longer range. Use **Jump to date** to go to a date. Drag a task to another day to change its date without changing its time. You can also change the date in the task editor.
 - Search task names and descriptions. Use label views, **Priority 1**, or **No date** to narrow the list. Reopen tasks from **Completed**.
 
-Todo does not include recurring tasks, collaboration, reminders, custom filter queries, or calendar sync.
+Subscribe to `http://127.0.0.1:8000/calendar.ics` from a calendar client that can reach the app. The feed lists open tasks with dates. Times use the calendar client's local time zone. The feed is read-only; changes made in a calendar client do not update Todo. Keep the feed on loopback because it includes task details.
+
+Todo does not include recurring tasks, collaboration, reminders, custom filter queries, or two-way calendar sync.
 
 ## Checks
 
