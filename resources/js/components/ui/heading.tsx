@@ -3,10 +3,10 @@
 import { useRender } from '@base-ui/react/use-render';
 import * as stylex from '@stylexjs/stylex';
 
-import type { StyleXComponentProps } from '../../lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
 
-import { mergeStylexProps, stylexProps } from '../../lib/stylex';
-import { tokens } from '../../styles/tokens.stylex';
+import { mergeStylexProps, stylexProps } from '@/lib/stylex';
+import { tokens } from '@/styles/tokens.stylex';
 
 const styles = stylex.create({
     root: {

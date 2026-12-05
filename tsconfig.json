@@ -12,7 +12,7 @@
         "forceConsistentCasingInFileNames": true,
         "types": ["vite/client", "node"],
         "paths": {
-            "@/*": ["./src/*"]
+            "@/*": ["./resources/js/*"]
         },
 
         "allowImportingTsExtensions": true

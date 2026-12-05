@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { themeMarker, tokens } from '../styles/tokens.stylex';
+import { themeMarker, tokens } from '@/styles/tokens.stylex';
 
 export const styles = stylex.create({
     accent: (color: string) => ({ color }),

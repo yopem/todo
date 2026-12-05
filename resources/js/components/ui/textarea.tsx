@@ -1,13 +1,13 @@
 'use client';
 
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
-import type { StyleXProps } from '@/../resources/js/lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
+import type { StyleXProps } from '@/lib/stylex';
 import type { ComponentPropsWithoutRef, RefAttributes } from 'react';
 
 import { Field as FieldPrimitive } from '@base-ui/react/field';
 import { mergeProps } from '@base-ui/react/merge-props';
-import { isString, stylexProps } from '@/../resources/js/lib/stylex';
-import { tokens } from '@/../resources/js/styles/tokens.stylex';
+import { isString, stylexProps } from '@/lib/stylex';
+import { tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 
 const styles = stylex.create({

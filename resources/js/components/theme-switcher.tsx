@@ -1,5 +1,5 @@
 import { MoonIcon, SunIcon } from 'lucide-react';
-import { useTheme } from '../themes/theme-provider';
+import { useTheme } from '@/themes/theme-provider';
 import { Button } from './ui/button';
 
 export function ThemeSwitcher() {

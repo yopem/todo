@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-import { useEventCallback } from '@/../resources/js/hooks/use-event-callback';
+import { useEventCallback } from '@/hooks/use-event-callback';
 import {
     MEDIA_QUERY,
     STORAGE_KEY,
@@ -10,7 +10,7 @@ import {
     type ResolvedTheme,
     type Theme,
     type ThemeConfig,
-} from '@/../resources/js/themes/theme';
+} from '@/themes/theme';
 import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 function subscribeToSystemTheme(callback: () => void) {

@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { Text } from '../components/ui/text';
-import { Stack } from '../components/ui/stack';
+import { Text } from '@/components/ui/text';
+import { Stack } from '@/components/ui/stack';
 import { styles } from './sidebar.styles';
 import {
     CalendarDays,
@@ -15,7 +15,7 @@ import {
     Tag,
     CalendarX2,
 } from 'lucide-react';
-import { Button } from '../components/ui/button';
+import { Button } from '@/components/ui/button';
 import type { View, WorkspaceData } from './domain';
 import type { EntryEditor } from './editors';
 

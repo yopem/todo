@@ -1,15 +1,15 @@
 'use client';
 
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
 import type { ReactNode } from 'react';
 
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { mergeStylexProps, stylexProps } from '@/../resources/js/lib/stylex';
-import { Button } from '@/../resources/js/components/ui/button';
-import { ScrollArea } from '@/../resources/js/components/ui/scroll-area';
-import { tokens } from '@/../resources/js/styles/tokens.stylex';
+import { mergeStylexProps, stylexProps } from '@/lib/stylex';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { XIcon } from 'lucide-react';
 

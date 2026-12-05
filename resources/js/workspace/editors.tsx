@@ -1,12 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
-import { Text } from '../components/ui/text';
+import { Text } from '@/components/ui/text';
 import { styles } from './editor.styles';
 import { useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button } from '../components/ui/button';
-import { Label } from '../components/ui/label';
-import { Checkbox } from '../components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogDescription,
@@ -15,10 +15,10 @@ import {
     DialogPanel,
     DialogPopup,
     DialogTitle,
-} from '../components/ui/dialog';
-import { Input } from '../components/ui/input';
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Textarea } from '../components/ui/textarea';
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { colors, type Task, type TaskDraft, type WorkspaceData } from './domain';
 
 export type EntryEditor = {

@@ -1,14 +1,14 @@
 'use client';
 
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
-import type { StyleXProps } from '@/../resources/js/lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
+import type { StyleXProps } from '@/lib/stylex';
 import type { ButtonHTMLAttributes } from 'react';
 
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { Spinner } from '@/../resources/js/components/ui/spinner';
-import { stylexProps } from '@/../resources/js/lib/stylex';
-import { themeMarker, tokens } from '@/../resources/js/styles/tokens.stylex';
+import { Spinner } from '@/components/ui/spinner';
+import { stylexProps } from '@/lib/stylex';
+import { themeMarker, tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { clsx } from 'clsx';
 

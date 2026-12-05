@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { tokens } from '../styles/tokens.stylex';
+import { Heading } from '@/components/ui/heading';
+import { Text } from '@/components/ui/text';
+import { tokens } from '@/styles/tokens.stylex';
 
 const styles = stylex.create({
     main: {

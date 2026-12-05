@@ -1,13 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
-import { Box } from '../components/ui/box';
-import { Heading } from '../components/ui/heading';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '../components/ui/empty';
+import { Box } from '@/components/ui/box';
+import { Heading } from '@/components/ui/heading';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/ui/empty';
 import { styles } from './views.styles';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, ListTodo, Plus, Tag } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Button } from '../components/ui/button';
-import { Calendar } from '../components/ui/calendar';
-import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from '../components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import {
     addDays,
     dateKey,

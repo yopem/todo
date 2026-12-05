@@ -1,17 +1,17 @@
 import * as stylex from '@stylexjs/stylex';
-import { Box } from '../components/ui/box';
-import { Container } from '../components/ui/container';
-import { HStack } from '../components/ui/hstack';
-import { ThemeSwitcher } from '../components/theme-switcher';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { styles } from '../workspace/app.styles';
+import { Box } from '@/components/ui/box';
+import { Container } from '@/components/ui/container';
+import { HStack } from '@/components/ui/hstack';
+import { ThemeSwitcher } from '@/components/theme-switcher';
+import { Heading } from '@/components/ui/heading';
+import { Text } from '@/components/ui/text';
+import { styles } from '@/workspace/app.styles';
 import { Head, router } from '@inertiajs/react';
 import { CalendarDays, CheckCircle2, ChevronRight, Columns3, Ellipsis, Hash, List, Menu, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Badge } from '../components/ui/badge';
-import { Button } from '../components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     addDays,
     dateKey,
@@ -26,10 +26,10 @@ import {
     type TaskDraft,
     type View,
     type WorkspaceData,
-} from '../workspace/domain';
-import { NameEditor, SearchDialog, TaskEditor, type EntryEditor } from '../workspace/editors';
-import { Sidebar } from '../workspace/sidebar';
-import { EmptyTasks, CalendarView, TaskGroups, type Group, type TaskContent } from '../workspace/task-views';
+} from '@/workspace/domain';
+import { NameEditor, SearchDialog, TaskEditor, type EntryEditor } from '@/workspace/editors';
+import { Sidebar } from '@/workspace/sidebar';
+import { EmptyTasks, CalendarView, TaskGroups, type Group, type TaskContent } from '@/workspace/task-views';
 
 const names = {
     today: 'Today',

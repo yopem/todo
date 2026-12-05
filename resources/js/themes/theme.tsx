@@ -1,4 +1,4 @@
-import { darkTheme, lightTheme, rootStyles, themeMarker, type tokens } from '@/../resources/js/styles/tokens.stylex';
+import { darkTheme, lightTheme, rootStyles, themeMarker, type tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 
 export type Theme = 'dark' | 'light' | 'system';

@@ -1,12 +1,12 @@
 'use client';
 
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
-import type { StyleXProps } from '@/../resources/js/lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
+import type { StyleXProps } from '@/lib/stylex';
 import type { RefAttributes } from 'react';
 
 import { Input as InputPrimitive } from '@base-ui/react/input';
-import { isCallback, isNumber, isString, stylexProps } from '@/../resources/js/lib/stylex';
-import { tokens } from '@/../resources/js/styles/tokens.stylex';
+import { isCallback, isNumber, isString, stylexProps } from '@/lib/stylex';
+import { tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { clsx } from 'clsx';
 

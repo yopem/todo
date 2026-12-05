@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite-plus';
 
-const yopemSource = yopemFileURLToPath(new URL('./src', import.meta.url));
+const yopemSource = yopemFileURLToPath(new URL('./resources/js', import.meta.url));
 const yopemBabelPlugins = [
     [
         '@stylexjs/babel-plugin',

@@ -1,13 +1,13 @@
 'use client';
 
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
 import type { ButtonHTMLAttributes } from 'react';
 
 import { mergeProps } from '@base-ui/react/merge-props';
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import { useRender } from '@base-ui/react/use-render';
-import { isCallback, isString, mergeStylexProps, stylexProps } from '@/../resources/js/lib/stylex';
-import { tokens } from '@/../resources/js/styles/tokens.stylex';
+import { isCallback, isString, mergeStylexProps, stylexProps } from '@/lib/stylex';
+import { tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { clsx } from 'clsx';
 import { ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon } from 'lucide-react';

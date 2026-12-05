@@ -36,7 +36,7 @@
         "styles": "resources/js/styles",
         "theme": "resources/js/themes"
     },
-    "sourceRoot": "src",
+    "sourceRoot": "resources/js",
     "provenance": {
         "resources/js/styles/tokens.stylex.ts": {
             "registryUrl": "https://ui.yopem.com/r",

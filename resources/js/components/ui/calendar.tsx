@@ -1,12 +1,12 @@
 'use client';
 
 import type { ClassNames } from '@daypicker/react';
-import type { StyleXComponentProps } from '@/../resources/js/lib/stylex';
+import type { StyleXComponentProps } from '@/lib/stylex';
 import type { ComponentProps } from 'react';
 
 import { DayPicker, formatDay, labelDayButton } from '@daypicker/react';
-import { stylexProps } from '@/../resources/js/lib/stylex';
-import { tokens } from '@/../resources/js/styles/tokens.stylex';
+import { stylexProps } from '@/lib/stylex';
+import { tokens } from '@/styles/tokens.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { clsx } from 'clsx';
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon } from 'lucide-react';
