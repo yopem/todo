@@ -55,8 +55,10 @@ export function TaskRow({
     const project = projects.find((candidate) => candidate.id === task.project_id);
     return (
         <div {...stylex.props(styles.row, board && styles.boardRow)}>
-            <button
-                {...stylex.props(styles.control, styles.check, priorityStyle(task.priority))}
+            <Button
+                variant="outline"
+                size="icon-xs"
+                xstyle={[styles.check, priorityStyle(task.priority)]}
                 data-priority={task.priority}
                 aria-label={`${task.completed ? 'Reopen' : 'Complete'} ${task.title}`}
                 disabled={busy}
@@ -67,8 +69,8 @@ export function TaskRow({
                     aria-hidden
                     {...stylex.props(styles.checkIcon, task.completed && styles.checkIconVisible)}
                 />
-            </button>
-            <button {...stylex.props(styles.control, styles.taskButton)} onClick={() => onEdit(task)}>
+            </Button>
+            <Button variant="ghost" xstyle={styles.taskButton} onClick={() => onEdit(task)}>
                 <span {...stylex.props(styles.taskTitle, task.completed && styles.complete)}>{task.title}</span>
                 {task.description && <span {...stylex.props(styles.description)}>{task.description}</span>}
                 <span {...stylex.props(styles.meta)}>
@@ -102,7 +104,7 @@ export function TaskRow({
                         </span>
                     )}
                 </span>
-            </button>
+            </Button>
         </div>
     );
 }
@@ -158,8 +160,10 @@ export function TaskGroups({
                             />
                         ))}
                         {showAdd && group.name !== 'Overdue' && (
-                            <button
-                                {...stylex.props(styles.control, styles.add)}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                xstyle={styles.add}
                                 onClick={() =>
                                     content.onAdd({
                                         section_id: group.id,
@@ -168,7 +172,7 @@ export function TaskGroups({
                                 }
                             >
                                 <Plus size={16} /> Add task
-                            </button>
+                            </Button>
                         )}
                     </Box>
                 );
@@ -351,26 +355,26 @@ export function CalendarView({
                                     >
                                         {date.getDate()}
                                     </time>
-                                    <button
+                                    <Button
                                         type="button"
-                                        {...stylex.props(styles.control, styles.dayAdd)}
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        xstyle={styles.dayAdd}
                                         aria-label={`Add task on ${key}`}
                                         onClick={() => onAdd({ due_date: key })}
                                     >
                                         <Plus size={13} />
-                                    </button>
+                                    </Button>
                                 </div>
                                 {tasks
                                     .filter((task) => task.due_date === key)
                                     .sort((a, b) => (a.due_time ?? '').localeCompare(b.due_time ?? ''))
                                     .map((task) => (
-                                        <button
+                                        <Button
                                             key={task.id}
-                                            {...stylex.props(
-                                                styles.control,
-                                                styles.calendarTask,
-                                                priorityStyle(task.priority),
-                                            )}
+                                            variant="secondary"
+                                            size="xs"
+                                            xstyle={[styles.calendarTask, priorityStyle(task.priority)]}
                                             data-priority={task.priority}
                                             draggable={!busy}
                                             onDragStart={(event) => {
@@ -388,7 +392,7 @@ export function CalendarView({
                                                 {task.due_time && `${task.due_time.slice(0, 5)} `}
                                                 {task.title}
                                             </span>
-                                        </button>
+                                        </Button>
                                     ))}
                             </section>
                         );

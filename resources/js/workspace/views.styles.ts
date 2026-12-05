@@ -5,12 +5,6 @@ export const styles = stylex.create({
     accent: (color: string) => ({ color }),
     projectColor: (color: string) => ({ backgroundColor: color }),
     normalPriority: { color: tokens['--priority-4'], borderColor: tokens['--priority-4'] },
-    control: {
-        cursor: 'pointer',
-        outline: { default: null, ':focus-visible': `2px solid ${tokens['--ring']}` },
-        outlineOffset: 2,
-    },
-
     checkIconVisible: {
         opacity: 1,
     },
@@ -85,16 +79,17 @@ export const styles = stylex.create({
         borderRadius: '4px',
         padding: '3px 4px',
         marginBottom: '3px',
-        fontSize: '11px',
     },
     checkIcon: {
         opacity: 0,
     },
     taskButton: {
-        textAlign: 'left',
+        textAlign: 'start',
         display: 'grid',
+        justifyContent: 'stretch',
         gap: '3px',
         flex: '1',
+        whiteSpace: 'normal',
     },
     taskTitle: {
         overflowWrap: 'anywhere',
@@ -135,18 +130,7 @@ export const styles = stylex.create({
         flexShrink: 0,
     },
     add: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '7px',
-        color: tokens['--primary'],
-        minHeight: '38px',
-        fontSize: '0.875rem',
-        padding: '0 4px',
-        borderRadius: '6px',
-        textDecoration: {
-            default: null,
-            ':hover': 'underline',
-        },
+        justifyContent: 'flex-start',
     },
     board: {
         display: 'grid',
