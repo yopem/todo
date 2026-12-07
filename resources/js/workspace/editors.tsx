@@ -1,8 +1,15 @@
 import { useForm } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import { Plus, Trash2 } from "lucide-react"
-import { useState, type ReactNode, type SubmitEvent } from "react"
+import {
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+  type SubmitEvent,
+} from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -49,11 +56,13 @@ export interface EntryEditor {
 export function WorkspaceDialog({
   title,
   description,
+  initialFocus,
   onClose,
   children,
 }: {
   title: string
   description?: string
+  initialFocus?: RefObject<HTMLInputElement | null>
   onClose: () => void
   children: ReactNode
 }) {
@@ -64,10 +73,14 @@ export function WorkspaceDialog({
         if (!open) onClose()
       }}
     >
-      <DialogPopup>
+      <DialogPopup initialFocus={initialFocus}>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
+          <DialogTitle xstyle={styles.dialogTitle}>{title}</DialogTitle>
+          {description && (
+            <DialogDescription xstyle={styles.wrap}>
+              {description}
+            </DialogDescription>
+          )}
         </DialogHeader>
         {children}
       </DialogPopup>
@@ -106,24 +119,18 @@ function DeleteAction({
 }) {
   const [confirm, setConfirm] = useState(false)
 
-  return confirm ? (
-    <Button
-      type="button"
-      variant="destructive"
-      onClick={onDelete}
-      disabled={busy}
-    >
-      Confirm move {noun} to trash
-    </Button>
-  ) : (
-    <Button
-      type="button"
-      variant="ghost"
-      onClick={() => setConfirm(true)}
-      disabled={busy}
-    >
-      <Trash2 size={15} /> Move {noun} to trash
-    </Button>
+  return (
+    <Box xstyle={styles.dangerAction}>
+      <Button
+        type="button"
+        variant={confirm ? "destructive" : "ghost"}
+        onClick={confirm ? onDelete : () => setConfirm(true)}
+        disabled={busy}
+      >
+        {!confirm && <Trash2 size={15} aria-hidden="true" />}
+        {confirm ? `Confirm move ${noun} to trash` : `Move ${noun} to trash`}
+      </Button>
+    </Box>
   )
 }
 
@@ -210,7 +217,7 @@ export function TaskLabels({
       <legend>Labels</legend>
       <Box xstyle={styles.checks}>
         {labels.map((label) => (
-          <Label key={label.id}>
+          <Label key={label.id} xstyle={styles.wrap}>
             <Checkbox
               checked={selectedIds.has(label.id)}
               onCheckedChange={(checked) =>
@@ -239,9 +246,22 @@ export function Subtasks({
   onAdd: () => void
 }) {
   return (
-    <Box render={<section />} aria-label="Subtasks">
+    <Box
+      render={<section />}
+      aria-labelledby="task-subtasks"
+      xstyle={styles.section}
+    >
+      <Text
+        id="task-subtasks"
+        role="heading"
+        aria-level={3}
+        size="small"
+        variant="label"
+      >
+        Subtasks
+      </Text>
       {tasks.length > 0 && (
-        <Box render={<ul />} xstyle={styles.subtasks}>
+        <Box render={<ul />} xstyle={styles.results}>
           {tasks.map((task) => (
             <Box render={<li />} key={task.id}>
               <Button
@@ -251,16 +271,20 @@ export function Subtasks({
                 xstyle={styles.result}
                 onClick={() => onEdit(task)}
               >
-                {task.completed ? "✓ " : ""}
-                {task.title}
+                <Box render={<span />}>
+                  {task.completed ? "✓ " : ""}
+                  {task.title}
+                </Box>
               </Button>
             </Box>
           ))}
         </Box>
       )}
-      <Button type="button" variant="outline" onClick={onAdd}>
-        <Plus size={15} /> Add subtask
-      </Button>
+      <Box>
+        <Button type="button" variant="outline" size="sm" onClick={onAdd}>
+          <Plus size={15} aria-hidden="true" /> Add subtask
+        </Button>
+      </Box>
     </Box>
   )
 }
@@ -282,6 +306,7 @@ export function TaskEditor({
   onAddChild: (parent: Task) => void
   onEditTask: (task: Task) => void
 }) {
+  const titleInput = useRef<HTMLInputElement>(null)
   const form = useForm<TaskDraft>(draft)
   const fields = form.data
   const selectedLabels = new Set(fields.labels)
@@ -342,19 +367,17 @@ export function TaskEditor({
     <WorkspaceDialog
       title={task ? "Edit task" : parent ? "Add subtask" : "Add task"}
       description={parent ? `Part of ${parent.title}` : undefined}
+      initialFocus={titleInput}
       onClose={onClose}
     >
       <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
-          <StatusField
-            value={form.data.status}
-            onChange={(status) => form.setData("status", status)}
-          />
           <Box xstyle={styles.field}>
             <Label htmlFor="task-title">Task name</Label>
             <Input
               id="task-title"
+              ref={titleInput}
               value={fields.title}
               required
               maxLength={255}
@@ -373,157 +396,77 @@ export function TaskEditor({
               }
             />
           </Box>
-          {!parent && (
-            <Box xstyle={styles.pair}>
-              <Box xstyle={styles.field}>
-                <Label htmlFor="task-project">Project</Label>
-                <Choice
-                  id="task-project"
-                  value={String(fields.project_id ?? "none")}
-                  onChange={(value) =>
-                    form.setData({
-                      ...fields,
-                      project_id: value === "none" ? null : value,
-                      section_id: null,
-                    })
-                  }
-                  options={projectOptions}
-                />
+          <Box
+            render={<section />}
+            aria-labelledby="task-details"
+            xstyle={styles.section}
+          >
+            <Text
+              id="task-details"
+              role="heading"
+              aria-level={3}
+              size="small"
+              variant="label"
+            >
+              Organization
+            </Text>
+            {!parent && (
+              <Box xstyle={styles.pair}>
+                <Box xstyle={styles.field}>
+                  <Label htmlFor="task-project">Project</Label>
+                  <Choice
+                    id="task-project"
+                    value={String(fields.project_id ?? "none")}
+                    onChange={(value) =>
+                      form.setData({
+                        ...fields,
+                        project_id: value === "none" ? null : value,
+                        section_id: null,
+                      })
+                    }
+                    options={projectOptions}
+                  />
+                </Box>
+                <Box xstyle={styles.field}>
+                  <Label htmlFor="task-section">Section</Label>
+                  <Choice
+                    id="task-section"
+                    value={String(fields.section_id ?? "none")}
+                    onChange={(value) =>
+                      form.setData(
+                        "section_id",
+                        value === "none" ? null : value,
+                      )
+                    }
+                    options={sectionOptions}
+                  />
+                </Box>
               </Box>
-              <Box xstyle={styles.field}>
-                <Label htmlFor="task-section">Section</Label>
-                <Choice
-                  id="task-section"
-                  value={String(fields.section_id ?? "none")}
-                  onChange={(value) =>
-                    form.setData("section_id", value === "none" ? null : value)
-                  }
-                  options={sectionOptions}
-                />
-              </Box>
-            </Box>
-          )}
-          <Box xstyle={styles.pair}>
-            <Box xstyle={styles.field}>
-              <Label htmlFor="task-date">Date</Label>
-              <Input
-                id="task-date"
-                type="date"
-                value={fields.due_date ?? ""}
-                onChange={(event) => {
-                  const date = event.target.value || null
-                  form.setData({
-                    ...fields,
-                    due_date: date,
-                    due_time: date ? fields.due_time : null,
-                    duration_minutes: date ? fields.duration_minutes : null,
-                    reminder_minutes: date ? fields.reminder_minutes : null,
-                    recurrence: date ? fields.recurrence : null,
-                  })
-                }}
-              />
-            </Box>
-            <Box xstyle={styles.field}>
-              <Label htmlFor="task-time">Time</Label>
-              <Input
-                id="task-time"
-                type="time"
-                disabled={!fields.due_date}
-                value={fields.due_time?.slice(0, 5) ?? ""}
-                onChange={(event) => {
-                  const time = event.target.value || null
-
-                  form.setData({
-                    ...fields,
-                    due_time: time,
-                    duration_minutes: time ? fields.duration_minutes : null,
-                    reminder_minutes: time ? fields.reminder_minutes : null,
-                  })
-                }}
-              />
-            </Box>
-          </Box>
-          {fields.due_date && fields.due_time && (
-            <Box xstyle={styles.field}>
-              <Label htmlFor="task-duration">Duration (minutes)</Label>
-              <Input
-                id="task-duration"
-                type="number"
-                min={1}
-                max={1440}
-                step={1}
-                value={fields.duration_minutes ?? ""}
-                onChange={(event) =>
-                  form.setData(
-                    "duration_minutes",
-                    event.target.value ? event.target.valueAsNumber : null,
-                  )
-                }
-              />
-            </Box>
-          )}
-          {fields.due_date && fields.due_time && (
-            <Box xstyle={styles.field}>
-              <Label htmlFor="task-reminder">
-                Reminder (minutes before start)
-              </Label>
-              <Input
-                id="task-reminder"
-                type="number"
-                min={0}
-                max={10080}
-                step={1}
-                value={fields.reminder_minutes ?? ""}
-                placeholder="No reminder"
-                onChange={(event) =>
-                  form.setData(
-                    "reminder_minutes",
-                    event.target.value ? event.target.valueAsNumber : null,
-                  )
-                }
-              />
-            </Box>
-          )}
-          {fields.due_date && fields.parent_id === null && (
-            <Box xstyle={styles.field}>
-              <Label htmlFor="task-recurrence">Repeat</Label>
-              <Choice
-                id="task-recurrence"
-                value={fields.recurrence ?? "none"}
-                onChange={(value) => {
-                  const option = recurrenceOptions.find(
-                    (item) => item.value === value,
-                  )
-
-                  if (option)
-                    form.setData(
-                      "recurrence",
-                      option.value === "none" ? null : option.value,
-                    )
-                }}
-                options={recurrenceOptions}
-              />
-            </Box>
-          )}
-          <Box xstyle={styles.field}>
-            <Label htmlFor="task-priority">Priority</Label>
-            <Choice
-              id="task-priority"
-              value={String(fields.priority)}
-              onChange={(value) => form.setData("priority", Number(value))}
-              options={priorities}
-            />
-          </Box>
-          <TaskLabels
-            labels={data.labels.filter(
-              (label) =>
-                label.status !== "in_trash" || selectedLabels.has(label.id),
             )}
-            selected={fields.labels}
-            onChange={(labels) => form.setData("labels", labels)}
-          />
-          {task && (
-            <>
+            <Box xstyle={styles.pair}>
+              <StatusField
+                value={form.data.status}
+                onChange={(status) => form.setData("status", status)}
+              />
+              <Box xstyle={styles.field}>
+                <Label htmlFor="task-priority">Priority</Label>
+                <Choice
+                  id="task-priority"
+                  value={String(fields.priority)}
+                  onChange={(value) => form.setData("priority", Number(value))}
+                  options={priorities}
+                />
+              </Box>
+            </Box>
+            <TaskLabels
+              labels={data.labels.filter(
+                (label) =>
+                  label.status !== "in_trash" || selectedLabels.has(label.id),
+              )}
+              selected={fields.labels}
+              onChange={(labels) => form.setData("labels", labels)}
+            />
+            {task && (
               <Label>
                 <Checkbox
                   checked={fields.completed}
@@ -533,17 +476,134 @@ export function TaskEditor({
                 />{" "}
                 Completed
               </Label>
-              {!parent && (
-                <Subtasks
-                  tasks={children}
-                  onEdit={onEditTask}
-                  onAdd={() => onAddChild(task)}
+            )}
+          </Box>
+          <Box
+            render={<section />}
+            aria-labelledby="task-schedule"
+            xstyle={styles.section}
+          >
+            <Text
+              id="task-schedule"
+              role="heading"
+              aria-level={3}
+              size="small"
+              variant="label"
+            >
+              Schedule
+            </Text>
+            <Box xstyle={styles.pair}>
+              <Box xstyle={styles.field}>
+                <Label htmlFor="task-date">Date</Label>
+                <Input
+                  id="task-date"
+                  type="date"
+                  value={fields.due_date ?? ""}
+                  onChange={(event) => {
+                    const date = event.target.value || null
+                    form.setData({
+                      ...fields,
+                      due_date: date,
+                      due_time: date ? fields.due_time : null,
+                      duration_minutes: date ? fields.duration_minutes : null,
+                      reminder_minutes: date ? fields.reminder_minutes : null,
+                      recurrence: date ? fields.recurrence : null,
+                    })
+                  }}
                 />
-              )}
-            </>
+              </Box>
+              <Box xstyle={styles.field}>
+                <Label htmlFor="task-time">Time</Label>
+                <Input
+                  id="task-time"
+                  type="time"
+                  disabled={!fields.due_date}
+                  value={fields.due_time?.slice(0, 5) ?? ""}
+                  onChange={(event) => {
+                    const time = event.target.value || null
+
+                    form.setData({
+                      ...fields,
+                      due_time: time,
+                      duration_minutes: time ? fields.duration_minutes : null,
+                      reminder_minutes: time ? fields.reminder_minutes : null,
+                    })
+                  }}
+                />
+              </Box>
+            </Box>
+            {fields.due_date && fields.due_time && (
+              <Box xstyle={styles.pair}>
+                <Box xstyle={styles.field}>
+                  <Label htmlFor="task-duration">Duration (minutes)</Label>
+                  <Input
+                    id="task-duration"
+                    type="number"
+                    min={1}
+                    max={1440}
+                    step={1}
+                    value={fields.duration_minutes ?? ""}
+                    onChange={(event) =>
+                      form.setData(
+                        "duration_minutes",
+                        event.target.value ? event.target.valueAsNumber : null,
+                      )
+                    }
+                  />
+                </Box>
+                <Box xstyle={styles.field}>
+                  <Label htmlFor="task-reminder">
+                    Reminder (minutes before start)
+                  </Label>
+                  <Input
+                    id="task-reminder"
+                    type="number"
+                    min={0}
+                    max={10080}
+                    step={1}
+                    value={fields.reminder_minutes ?? ""}
+                    placeholder="No reminder"
+                    onChange={(event) =>
+                      form.setData(
+                        "reminder_minutes",
+                        event.target.value ? event.target.valueAsNumber : null,
+                      )
+                    }
+                  />
+                </Box>
+              </Box>
+            )}
+            {fields.due_date && fields.parent_id === null && (
+              <Box xstyle={styles.field}>
+                <Label htmlFor="task-recurrence">Repeat</Label>
+                <Choice
+                  id="task-recurrence"
+                  value={fields.recurrence ?? "none"}
+                  onChange={(value) => {
+                    const option = recurrenceOptions.find(
+                      (item) => item.value === value,
+                    )
+
+                    if (option)
+                      form.setData(
+                        "recurrence",
+                        option.value === "none" ? null : option.value,
+                      )
+                  }}
+                  options={recurrenceOptions}
+                />
+              </Box>
+            )}
+          </Box>
+          {task && !parent && (
+            <Subtasks
+              tasks={children}
+              onEdit={onEditTask}
+              onAdd={() => onAddChild(task)}
+            />
           )}
         </DialogPanel>
-        <DialogFooter>
+        <DialogFooter xstyle={styles.footer}>
           {task && (
             <DeleteAction
               noun="task"
@@ -572,6 +632,7 @@ export function NameEditor({
   entry: EntryEditor
   onClose: () => void
 }) {
+  const nameInput = useRef<HTMLInputElement>(null)
   const { kind, id, projectId } = entry
 
   const status: EditableStatus = entry.status === "draft" ? "draft" : "active"
@@ -600,35 +661,38 @@ export function NameEditor({
   }
 
   return (
-    <WorkspaceDialog title={title} onClose={onClose}>
+    <WorkspaceDialog title={title} initialFocus={nameInput} onClose={onClose}>
       <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
-          <StatusField
-            value={form.data.status}
-            onChange={(status) => form.setData("status", status)}
-          />
           <Box xstyle={styles.field}>
             <Label htmlFor="entry-name">Name</Label>
             <Input
               id="entry-name"
+              ref={nameInput}
               value={form.data.name}
               required
               maxLength={100}
               onChange={(event) => form.setData("name", event.target.value)}
             />
           </Box>
-          {kind !== "section" && (
-            <Box xstyle={styles.field}>
-              <Label htmlFor="entry-color">Color</Label>
-              <Choice
-                id="entry-color"
-                value={form.data.color ?? colors[0][0]}
-                onChange={(color) => form.setData("color", color)}
-                options={colors.map(([value, label]) => ({ value, label }))}
-              />
-            </Box>
-          )}
+          <Box xstyle={kind === "section" ? styles.field : styles.pair}>
+            {kind !== "section" && (
+              <Box xstyle={styles.field}>
+                <Label htmlFor="entry-color">Color</Label>
+                <Choice
+                  id="entry-color"
+                  value={form.data.color ?? colors[0][0]}
+                  onChange={(color) => form.setData("color", color)}
+                  options={colors.map(([value, label]) => ({ value, label }))}
+                />
+              </Box>
+            )}
+            <StatusField
+              value={form.data.status}
+              onChange={(status) => form.setData("status", status)}
+            />
+          </Box>
           {id && kind === "project" && (
             <Text tone="muted" size="small">
               Moving this project to trash also hides its sections and tasks.
@@ -640,7 +704,7 @@ export function NameEditor({
             </Text>
           )}
         </DialogPanel>
-        <DialogFooter>
+        <DialogFooter xstyle={styles.footer}>
           {id && (
             <DeleteAction
               noun={kind}
@@ -669,6 +733,7 @@ export function SearchDialog({
   onClose: () => void
   onEdit: (task: Task) => void
 }) {
+  const queryInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState("")
   const clean = query.trim().toLocaleLowerCase()
 
@@ -681,38 +746,59 @@ export function SearchDialog({
     : []
 
   return (
-    <WorkspaceDialog title="Search tasks" onClose={onClose}>
+    <WorkspaceDialog
+      title="Search tasks"
+      initialFocus={queryInput}
+      onClose={onClose}
+    >
       <DialogPanel xstyle={styles.fields}>
         <Input
+          ref={queryInput}
           aria-label="Search tasks by name or description"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name or description"
         />
-        <Box aria-live="polite" xstyle={styles.results}>
-          {clean && results.length === 0 && (
-            <Text tone="muted" size="small">
-              No matching tasks.
-            </Text>
-          )}
-          {results.map((task) => (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              xstyle={styles.result}
-              key={task.id}
-              onClick={() => onEdit(task)}
-            >
-              {task.title}
-              {task.completed && (
-                <small {...stylex.props(styles.completedResult)}>
-                  Completed
-                </small>
-              )}
-            </Button>
-          ))}
-        </Box>
+        <Text
+          role="status"
+          tone="muted"
+          size="small"
+          xstyle={results.length === 0 ? styles.emptyResults : undefined}
+        >
+          {!clean
+            ? "Enter a task name or words from its description."
+            : results.length === 0
+              ? "No matching tasks."
+              : `${results.length} ${results.length === 1 ? "task" : "tasks"} found`}
+        </Text>
+        {results.length > 0 && (
+          <Box
+            render={<ul />}
+            aria-label="Matching tasks"
+            xstyle={styles.results}
+          >
+            {results.map((task) => (
+              <Box render={<li />} key={task.id}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  xstyle={styles.result}
+                  onClick={() => onEdit(task)}
+                >
+                  <Box render={<span />} xstyle={styles.resultTitle}>
+                    {task.title}
+                  </Box>
+                  {task.completed && (
+                    <Badge variant="secondary" size="sm">
+                      Completed
+                    </Badge>
+                  )}
+                </Button>
+              </Box>
+            ))}
+          </Box>
+        )}
       </DialogPanel>
     </WorkspaceDialog>
   )

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { useState, type SubmitEvent } from "react"
+import { useRef, useState, type SubmitEvent } from "react"
 
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,7 @@ export function SavedFilterEditor({
   onDelete: (filter: SavedFilter) => boolean
   onClose: () => void
 }) {
+  const nameInput = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(filter?.name ?? "")
   const [query, setQuery] = useState(filter?.query ?? "")
   const [error, setError] = useState("")
@@ -71,7 +72,7 @@ export function SavedFilterEditor({
   return (
     <WorkspaceDialog
       title={filter ? "Edit filter" : "Add filter"}
-      description='All terms must match. Example: "release plan" priority:p1 due:overdue.'
+      initialFocus={nameInput}
       onClose={onClose}
     >
       <form onSubmit={save} {...stylex.props(styles.form)}>
@@ -85,6 +86,7 @@ export function SavedFilterEditor({
             <Label htmlFor="filter-name">Name</Label>
             <Input
               id="filter-name"
+              ref={nameInput}
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
@@ -95,25 +97,35 @@ export function SavedFilterEditor({
             <Label htmlFor="filter-query">Query</Label>
             <Input
               id="filter-query"
+              aria-describedby="filter-query-help filter-query-example"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               required
               maxLength={500}
             />
-            <Text tone="muted" size="small">
-              Use text, priority, due, project, label, or is terms.
+            <Text id="filter-query-help" tone="muted" size="small">
+              All terms must match. Use text or add terms with priority:, due:,
+              project:, label:, or is:.
+            </Text>
+            <Text id="filter-query-example" tone="muted" size="small">
+              Example:{" "}
+              <code {...stylex.props(styles.queryExample)}>
+                {'"release plan" priority:p1 due:overdue'}
+              </code>
             </Text>
           </Box>
         </DialogPanel>
-        <DialogFooter>
+        <DialogFooter xstyle={styles.footer}>
           {filter && (
-            <Button
-              type="button"
-              variant={confirmDelete ? "destructive" : "ghost"}
-              onClick={remove}
-            >
-              {confirmDelete ? "Confirm delete filter" : "Delete filter"}
-            </Button>
+            <Box xstyle={styles.dangerAction}>
+              <Button
+                type="button"
+                variant={confirmDelete ? "destructive" : "ghost"}
+                onClick={remove}
+              >
+                {confirmDelete ? "Confirm delete filter" : "Delete filter"}
+              </Button>
+            </Box>
           )}
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
