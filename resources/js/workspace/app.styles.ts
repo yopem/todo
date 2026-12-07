@@ -47,16 +47,9 @@ export const styles = stylex.create({
   },
   bar: {
     display: "flex",
-    flexDirection: {
-      default: "row",
-      "@media (max-width: 720px)": "column",
-    },
     justifyContent: "space-between",
     gap: "12px",
-    alignItems: {
-      default: "center",
-      "@media (max-width: 720px)": "stretch",
-    },
+    alignItems: "center",
     padding: {
       default: "0 27px",
       "@media (max-width: 720px)": "8px 12px",
@@ -80,13 +73,9 @@ export const styles = stylex.create({
   },
   tools: {
     display: "flex",
-    flexWrap: {
-      default: "nowrap",
-      "@media (max-width: 720px)": "wrap",
-    },
+    flexShrink: 0,
     alignItems: "center",
-    gap: "9px",
-    minWidth: 0,
+    gap: "4px",
   },
   locationName: {
     color: tokens["--foreground"],
@@ -103,6 +92,10 @@ export const styles = stylex.create({
   },
   layoutSwitch: {
     display: "flex",
+    flexWrap: "wrap",
+    inlineSize: "fit-content",
+    maxInlineSize: "100%",
+    marginBlockEnd: `calc(${tokens["--spacing"]} * 4)`,
     padding: "3px",
     gap: "3px",
     borderRadius: "10px",
@@ -256,12 +249,6 @@ export const styles = stylex.create({
     display: {
       default: null,
       "@media (max-width: 720px)": "none",
-    },
-  },
-  layoutButton: {
-    paddingInline: {
-      default: null,
-      "@media (max-width: 410px)": "5px",
     },
   },
   layoutIcon: {

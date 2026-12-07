@@ -101,6 +101,7 @@ async fn workspace_creation_uses_nids_and_only_workspace_routes(app: Application
     let page = show.assert_inertia();
     assert_eq!(page.page().props["workspaceId"], id);
     assert_eq!(page.page().props["accountId"], account.id);
+    assert_eq!(page.page().props["accountName"], account.name);
     assert_eq!(page.page().props["members"][0]["userId"], account.id);
     let other = app.get("/workspaces").acting_as(&outsider).await;
     assert_eq!(other.assert_inertia().page().props["workspaces"], json!([]));

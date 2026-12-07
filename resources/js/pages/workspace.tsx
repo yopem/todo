@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from "@inertiajs/react"
+import { Head, router, usePage } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
   CalendarDays,
@@ -12,10 +12,9 @@ import {
   Pencil,
   Plus,
 } from "lucide-react"
-import { useRef, useState } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 
-import { ThemeSwitcher } from "@/components/theme-switcher"
 import { Badge } from "@/components/ui/badge"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
@@ -69,7 +68,25 @@ import {
   type Group,
   type TaskContent,
 } from "@/workspace/task-views"
+import { UserMenu } from "@/workspace/user-menu"
 import { WorkspaceMembers, type Member } from "@/workspace/workspace-members"
+
+const mobileNavigation = "(max-width: 720px)"
+
+function subscribeToMobileNavigation(onChange: () => void) {
+  const media = matchMedia(mobileNavigation)
+  media.addEventListener("change", onChange)
+
+  return () => media.removeEventListener("change", onChange)
+}
+
+function hasMobileNavigation() {
+  return matchMedia(mobileNavigation).matches
+}
+
+function hasServerMobileNavigation() {
+  return false
+}
 
 const names: Partial<Record<View, string>> = {
   today: "Today",
@@ -254,6 +271,7 @@ function WeekPreview({
 interface WorkspaceProps extends WorkspaceData {
   activeTaskIds: string[]
   accountId: string | null
+  accountName: string | null
   workspaceId: string
   workspaceName: string
   role: "owner" | "member"
@@ -293,14 +311,22 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const scope = `${data.accountId ?? "anonymous"}:${data.workspaceId}`
   const [showMembers, setShowMembers] = useState(false)
   const browserReady = useBrowserReady()
-  const { url, props } = usePage<{ renderDate: string }>()
+  const { url, props } = usePage<{ authEnabled: boolean; renderDate: string }>()
   const today = browserReady ? dateKey(new Date()) : props.renderDate
   const [savedFilters, setFilters] = useState<SavedFilter[]>()
   const filters = savedFilters ?? (browserReady ? readSavedFilters(scope) : [])
   const location = workspaceLocation(base, url)
   const { view, date, period } = location
   const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [navigationOpen, setMobileOpen] = useState(false)
+
+  const isMobileNavigation = useSyncExternalStore(
+    subscribeToMobileNavigation,
+    hasMobileNavigation,
+    hasServerMobileNavigation,
+  )
+
+  const mobileOpen = navigationOpen && isMobileNavigation
   const navigationTrigger = useRef<HTMLButtonElement>(null)
   const [entry, setEntry] = useState<EntryEditor>()
   const [editor, setEditor] = useState<{ draft: TaskDraft; task?: Task }>()
@@ -536,38 +562,14 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
                 <Ellipsis size={19} />
               </Button>
             )}
-            {(project !== undefined || view === "upcoming") && (
-              <Box
-                xstyle={styles.layoutSwitch}
-                role="group"
-                aria-label="Layout"
-              >
-                {layouts.map(({ value, name, icon: Icon }) =>
-                  !project && value === "board" ? null : (
-                    <Button
-                      variant={layout === value ? "outline" : "ghost"}
-                      size="sm"
-                      key={value}
-                      xstyle={styles.layoutButton}
-                      aria-pressed={layout === value}
-                      onClick={() => changeView(view, value)}
-                    >
-                      <Icon size={16} {...stylex.props(styles.layoutIcon)} />
-                      <Box render={<span />}>{name}</Box>
-                    </Button>
-                  ),
-                )}
-              </Box>
-            )}
-            <Button variant="ghost" render={<Link href="/workspaces" />}>
-              Workspaces
-            </Button>
-            {data.role === "owner" && (
-              <Button variant="ghost" onClick={() => setShowMembers(true)}>
-                Members
-              </Button>
-            )}
-            <ThemeSwitcher />
+            <UserMenu
+              accountName={data.accountName}
+              workspaceName={data.workspaceName}
+              authEnabled={props.authEnabled}
+              onMembers={
+                data.role === "owner" ? () => setShowMembers(true) : undefined
+              }
+            />
           </Box>
         </Box>
         <Container xstyle={styles.content}>
@@ -616,6 +618,24 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
               )}
             </Box>
           </HStack>
+          {(project !== undefined || view === "upcoming") && (
+            <Box xstyle={styles.layoutSwitch} role="group" aria-label="Layout">
+              {layouts.map(({ value, name, icon: Icon }) =>
+                !project && value === "board" ? null : (
+                  <Button
+                    variant={layout === value ? "outline" : "ghost"}
+                    size="sm"
+                    key={value}
+                    aria-pressed={layout === value}
+                    onClick={() => changeView(view, value)}
+                  >
+                    <Icon size={16} {...stylex.props(styles.layoutIcon)} />
+                    <Box render={<span />}>{name}</Box>
+                  </Button>
+                ),
+              )}
+            </Box>
+          )}
           {mutationError && (
             <Text role="alert" xstyle={styles.errors}>
               Could not update the task. Try again.

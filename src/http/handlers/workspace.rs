@@ -129,6 +129,11 @@ pub async fn require_member(
 
 pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>) -> Result<Page> {
     let member = membership(&workspace_id, &auth).await?;
+    let account_name = if member.is_some() {
+        current_account(&auth).await?.map(|user| user.name)
+    } else {
+        None
+    };
     let role = member.as_ref().map_or(WorkspaceRole::Owner, |member| member.role);
     let workspace = Workspace::find_or_fail(&workspace_id).await?;
     let members = if role == WorkspaceRole::Owner {
@@ -182,6 +187,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
             "accountId" => member.map(|member| member.user_id),
+            "accountName" => account_name,
             "role" => role,
         },
     ))
