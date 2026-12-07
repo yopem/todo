@@ -61,8 +61,6 @@ pub struct Task {
     pub section_id: Option<String>,
     pub parent_id: Option<String>,
     pub title: String,
-    #[serde(skip)]
-    pub legacy_calendar_uid: Option<String>,
     pub description: Option<String>,
     pub due_date: Option<String>,
     pub due_time: Option<String>,

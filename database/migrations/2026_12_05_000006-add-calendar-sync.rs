@@ -3,7 +3,7 @@ use laravel::db::AnyTransaction;
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     tx.query(
         "CREATE TABLE calendar_sync_connections (
-            workspace_id bigint PRIMARY KEY REFERENCES workspaces (id) ON DELETE RESTRICT,
+            workspace_id text PRIMARY KEY REFERENCES workspaces (id) ON DELETE RESTRICT,
             collection_url text NOT NULL,
             username text NOT NULL,
             namespace uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
@@ -11,8 +11,8 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
         );
         CREATE UNIQUE INDEX calendar_sync_collection ON calendar_sync_connections (md5(collection_url));
         CREATE TABLE calendar_sync_events (
-            workspace_id bigint NOT NULL REFERENCES calendar_sync_connections (workspace_id) ON DELETE CASCADE,
-            task_id bigint NOT NULL,
+            workspace_id text NOT NULL REFERENCES calendar_sync_connections (workspace_id) ON DELETE CASCADE,
+            task_id text NOT NULL,
             href text NOT NULL,
             uid text NOT NULL,
             accepted text,

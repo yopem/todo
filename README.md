@@ -30,7 +30,7 @@ In a second terminal, run `npm run ssr` to render public pages on the server. Th
 
 Open <http://127.0.0.1:8000> and create a workspace. `vp run dev` and `cargo run -- serve` both read `APP_PORT` from `.env`. If you change `APP_PORT`, set `APP_URL` to the same port. Keep the app and database on loopback for local development.
 
-Before you migrate a database that uses numeric resource IDs, stop the app and workers and back up the database. The migration keeps planner data and replaces numeric IDs. Use the new workspace URLs after the upgrade. Sign in again and recreate saved filters that use old IDs.
+New databases use NIDs for users and planner records from the first migration. If your development database used the old migration history, stop the app and workers and run `cargo run -- migrate:fresh`. This deletes all data in the configured database. Do not run it against a database you want to keep.
 
 ## Sign in with Yopem Accounts
 
@@ -47,7 +47,7 @@ Run migrations before you enable sign-in. Use a server-side session store. If yo
 
 At first sign-in, Todo creates a **Personal** workspace and opens **Today**. Use **Workspaces** to switch workspaces or create another one. A workspace owner can add a user in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
 
-A workspace created in anonymous mode has no owner. To give an account access after you enable sign-in, assign ownership to that account. To claim an unassigned **Legacy workspace**, use `cargo run -- workspace:claim-legacy <workspace-id> <owner-id>`. For other workspaces, have an operator add an `owner` row to `workspace_members`. Confirm both IDs before you assign ownership.
+A workspace created in anonymous mode has no owner. To give an account access after you enable sign-in, have an operator add an `owner` row to `workspace_members`. Confirm both IDs before you assign ownership.
 
 ## Run with Docker Compose
 

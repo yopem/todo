@@ -21,10 +21,6 @@ pub fn routes(route: &mut Router) {
         route.get("/", workspace::home);
         route.get("/workspaces", workspace::index);
         route.post("/workspaces", workspace::store);
-        for path in VIEWS {
-            route.get(path, async || Redirect::to("/workspaces"));
-        }
-
         route
             .prefix("/workspaces/{workspace_id}")
             .middleware(workspace::require_member)

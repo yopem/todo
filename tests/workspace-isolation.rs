@@ -71,9 +71,11 @@ async fn task_data_is_private_to_workspace_members(app: Application) -> laravel:
 }
 
 #[laravel::test(app = app::testing::authenticated)]
-async fn workspace_creation_and_legacy_routes_do_not_expose_data(app: Application) -> laravel::Result<()> {
+async fn workspace_creation_uses_nids_and_only_workspace_routes(app: Application) -> laravel::Result<()> {
     let account = User::factory().create().await?;
     let outsider = User::factory().create().await?;
+    let empty = app.get("/workspaces").acting_as(&account).await;
+    assert_eq!(empty.assert_inertia().page().props["workspaces"], json!([]));
     let response = app
         .post("/workspaces")
         .acting_as(&account)
@@ -89,6 +91,10 @@ async fn workspace_creation_and_legacy_routes_do_not_expose_data(app: Applicatio
     assert_eq!(workspaces[0]["name"], "New workspace");
     assert_eq!(workspaces[0]["role"], "owner");
     let id = workspaces[0]["id"].as_str().unwrap();
+    for nid in [account.id.as_str(), id] {
+        assert_eq!(nid.len(), 21);
+        assert!(nid.bytes().all(|byte| byte.is_ascii_alphanumeric()));
+    }
     let path = format!("/workspaces/{id}");
     response.assert_redirect_to(&path);
     let show = app.get(&path).acting_as(&account).await;
@@ -98,13 +104,10 @@ async fn workspace_creation_and_legacy_routes_do_not_expose_data(app: Applicatio
     assert_eq!(page.page().props["members"][0]["userId"], account.id);
     let other = app.get("/workspaces").acting_as(&outsider).await;
     assert_eq!(other.assert_inertia().page().props["workspaces"], json!([]));
-    app.get("/today")
-        .acting_as(&account)
-        .await
-        .assert_redirect_to("/workspaces");
+    app.get("/today").acting_as(&account).await.assert_not_found();
     app.get("/calendar.ics").await.assert_not_found();
     app.post("/tasks")
-        .json(json!({"title": "Legacy write"}))
+        .json(json!({"title": "Unscoped write"}))
         .await
         .assert_not_found();
     Ok(())
