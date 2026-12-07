@@ -6,17 +6,18 @@ import { Badge } from "@/components/ui/badge"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { Heading } from "@/components/ui/heading"
-import { HStack } from "@/components/ui/hstack"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
 import { tokens } from "@/styles/tokens.stylex"
 
 const styles = stylex.create({
-  detail: {
-    marginBlockStart: tokens["--spacing"],
-    maxInlineSize: "50ch",
+  text: { maxInlineSize: "50ch" },
+  detail: { marginBlockStart: tokens["--spacing"] },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: `calc(${tokens["--spacing"]} * 4)`,
   },
-  actions: { flexWrap: "wrap" },
 })
 
 const errorCopy = new Map([
@@ -75,7 +76,7 @@ export function ErrorPage({ error }: { error: { status: number } }) {
         <Box>
           <Badge variant="secondary">Error {status}</Badge>
         </Box>
-        <Box>
+        <Box render={<div {...stylex.props(styles.text)} />}>
           <Heading
             id="error-title"
             render={<h1 />}
@@ -87,7 +88,7 @@ export function ErrorPage({ error }: { error: { status: number } }) {
             {detail}
           </Text>
         </Box>
-        <HStack xstyle={styles.actions}>
+        <Box render={<div {...stylex.props(styles.actions)} />}>
           {canRetry && (
             <Button
               onClick={() => window.location.assign(window.location.href)}
@@ -101,7 +102,7 @@ export function ErrorPage({ error }: { error: { status: number } }) {
           >
             Go to Workspaces
           </Button>
-        </HStack>
+        </Box>
       </Stack>
     </StandalonePage>
   )

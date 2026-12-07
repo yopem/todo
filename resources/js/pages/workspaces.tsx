@@ -35,6 +35,9 @@ import { tokens } from "@/styles/tokens.stylex"
 
 const styles = stylex.create({
   intro: {
+    display: "flex",
+    alignItems: "center",
+    gap: `calc(${tokens["--spacing"]} * 4)`,
     justifyContent: "space-between",
     flexWrap: "wrap",
   },
@@ -109,15 +112,13 @@ export function Workspaces({
       <Head title="Workspaces · Todo" />
       <Dialog>
         <Stack>
-          <HStack xstyle={styles.intro}>
+          <Box render={<div {...stylex.props(styles.intro)} />}>
             <Box>
               <Heading
                 id="workspaces-title"
-                render={<h1 />}
+                render={<h1>Workspaces</h1>}
                 xstyle={standaloneStyles.title}
-              >
-                Workspaces
-              </Heading>
+              />
               {workspaces.length > 0 && (
                 <Text tone="muted" size="small" xstyle={styles.description}>
                   Choose a workspace to open.
@@ -125,15 +126,14 @@ export function Workspaces({
               )}
             </Box>
             {workspaces.length > 0 && createTrigger}
-          </HStack>
+          </Box>
           {workspaces.length > 0 ? (
             <Box render={<nav />} aria-label="Your workspaces">
-              <Box render={<ul />} xstyle={styles.directory}>
+              <Box render={<ul {...stylex.props(styles.directory)} />}>
                 {workspaces.map((workspace) => (
                   <Box
-                    render={<li />}
+                    render={<li {...stylex.props(styles.workspaceItem)} />}
                     key={workspace.id}
-                    xstyle={styles.workspaceItem}
                   >
                     <Link
                       href={`/workspaces/${workspace.id}`}

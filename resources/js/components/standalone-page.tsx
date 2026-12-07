@@ -4,7 +4,6 @@ import { Link } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 
 import { Box } from "@/components/ui/box"
-import { Container } from "@/components/ui/container"
 import { themeMarker, tokens } from "@/styles/tokens.stylex"
 
 const styles = stylex.create({
@@ -18,6 +17,8 @@ const styles = stylex.create({
   },
   page: {
     maxInlineSize: "44rem",
+    marginInline: "auto",
+    paddingInline: `calc(${tokens["--spacing"]} * 4)`,
     paddingBlockEnd: `calc(${tokens["--spacing"]} * 8)`,
   },
   toolbar: {
@@ -69,9 +70,9 @@ export function StandalonePage({
   titleId: string
 }) {
   return (
-    <Box xstyle={styles.frame}>
-      <Container xstyle={styles.page}>
-        <Box render={<header />} xstyle={styles.toolbar}>
+    <Box render={<div {...stylex.props(styles.frame)} />}>
+      <Box render={<div {...stylex.props(styles.page)} />}>
+        <Box render={<header {...stylex.props(styles.toolbar)} />}>
           <Link href="/workspaces" {...stylex.props(styles.brand)}>
             <img
               alt=""
@@ -84,10 +85,13 @@ export function StandalonePage({
           </Link>
           {actions}
         </Box>
-        <Box render={<main />} aria-labelledby={titleId} xstyle={styles.panel}>
+        <Box
+          render={<main {...stylex.props(styles.panel)} />}
+          aria-labelledby={titleId}
+        >
           {children}
         </Box>
-      </Container>
+      </Box>
     </Box>
   )
 }
