@@ -23,6 +23,7 @@ import { Container } from "@/components/ui/container"
 import { Heading } from "@/components/ui/heading"
 import { HStack } from "@/components/ui/hstack"
 import { Text } from "@/components/ui/text"
+import { useBrowserReady } from "@/hooks/use-browser-ready"
 import { styles } from "@/workspace/app.styles"
 import {
   addDays,
@@ -265,10 +266,11 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
   const base = `/workspaces/${data.workspaceId}`
   const scope = `${data.accountId}:${data.workspaceId}`
   const [showMembers, setShowMembers] = useState(false)
-  const today = dateKey(new Date())
-  const [filters, setFilters] = useState(() => readSavedFilters(scope))
-
-  const url = usePage().url
+  const browserReady = useBrowserReady()
+  const { url, props } = usePage<{ renderDate: string }>()
+  const today = browserReady ? dateKey(new Date()) : props.renderDate
+  const [savedFilters, setFilters] = useState<SavedFilter[]>()
+  const filters = savedFilters ?? (browserReady ? readSavedFilters(scope) : [])
   const location = workspaceLocation(base, url)
   const { view, date, period } = location
   const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
@@ -589,7 +591,8 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
               Could not update the task. Try again.
             </Text>
           )}
-          {!unavailable &&
+          {browserReady &&
+            !unavailable &&
             data.tasks.some(
               (task) => !task.completed && task.reminder_minutes != null,
             ) && (

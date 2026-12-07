@@ -83,7 +83,7 @@ export function addDays(date: Date, offset: number) {
 }
 
 export function formatDate(date: Date, options: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat(undefined, options).format(date)
+  return new Intl.DateTimeFormat("en-US", options).format(date)
 }
 
 export function viewId(view: View, kind: "project" | "label") {

@@ -19,12 +19,13 @@ import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
+import { useBrowserReady } from "@/hooks/use-browser-ready"
 
 import type { View, WorkspaceData } from "./domain"
 import type { EntryEditor } from "./editors"
 import type { SavedFilter } from "./saved-filter-store"
 
-import { workspaceLink } from "./navigation"
+import { workspaceHref, workspaceLink } from "./navigation"
 import { styles } from "./sidebar.styles"
 
 const navigation = [
@@ -63,7 +64,14 @@ export function Sidebar({
   filters: SavedFilter[]
   onAddFilter: () => void
 }) {
+  const browserReady = useBrowserReady()
   const active = data.tasks.filter((task) => !task.completed)
+
+  function viewLink(view: View) {
+    return browserReady
+      ? workspaceLink(base, scope, view)
+      : workspaceHref(base, view)
+  }
 
   return (
     <>
@@ -140,12 +148,7 @@ export function Sidebar({
                   xstyle={styles.item}
                   key={item}
                   aria-current={item === view ? "page" : undefined}
-                  render={
-                    <Link
-                      href={workspaceLink(base, scope, item)}
-                      preserveState
-                    />
-                  }
+                  render={<Link href={viewLink(item)} preserveState />}
                   onClick={onNavigate}
                 >
                   <Icon size={17} {...stylex.props(styles.itemIcon)} />{" "}
@@ -191,7 +194,7 @@ export function Sidebar({
                 }
                 render={
                   <Link
-                    href={workspaceLink(base, scope, `project:${project.id}`)}
+                    href={viewLink(`project:${project.id}`)}
                     preserveState
                   />
                 }
@@ -246,12 +249,7 @@ export function Sidebar({
               variant={view === "priority" ? "secondary" : "ghost"}
               xstyle={styles.item}
               aria-current={view === "priority" ? "page" : undefined}
-              render={
-                <Link
-                  href={workspaceLink(base, scope, "priority")}
-                  preserveState
-                />
-              }
+              render={<Link href={viewLink("priority")} preserveState />}
               onClick={onNavigate}
             >
               <Flag size={16} />
@@ -263,12 +261,7 @@ export function Sidebar({
               variant={view === "undated" ? "secondary" : "ghost"}
               xstyle={styles.item}
               aria-current={view === "undated" ? "page" : undefined}
-              render={
-                <Link
-                  href={workspaceLink(base, scope, "undated")}
-                  preserveState
-                />
-              }
+              render={<Link href={viewLink("undated")} preserveState />}
               onClick={onNavigate}
             >
               <CalendarX2 size={16} />
@@ -282,12 +275,7 @@ export function Sidebar({
                 variant={view === filter.id ? "secondary" : "ghost"}
                 xstyle={styles.item}
                 aria-current={view === filter.id ? "page" : undefined}
-                render={
-                  <Link
-                    href={workspaceLink(base, scope, filter.id)}
-                    preserveState
-                  />
-                }
+                render={<Link href={viewLink(filter.id)} preserveState />}
                 onClick={onNavigate}
               >
                 <Filter size={16} />
@@ -324,10 +312,7 @@ export function Sidebar({
                 key={label.id}
                 aria-current={view === `label:${label.id}` ? "page" : undefined}
                 render={
-                  <Link
-                    href={workspaceLink(base, scope, `label:${label.id}`)}
-                    preserveState
-                  />
+                  <Link href={viewLink(`label:${label.id}`)} preserveState />
                 }
                 onClick={onNavigate}
               >

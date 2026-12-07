@@ -12,6 +12,8 @@ async fn search_metadata_lists_only_the_public_about_page(app: Application) {
     let about = app.get("/about?source=share").await;
     about.assert_ok();
     let html = about.text();
+    assert!(html.contains("<h1>Todo</h1>"));
+    assert!(html.contains(r#"<a href="/">Open the task workspace</a>"#));
     assert!(html.contains(&format!(r#"<link rel="canonical" href="{canonical}">"#)));
     assert!(html.contains(&format!(r#"property="og:url" content="{canonical}""#)));
     assert!(html.contains(&format!(r#"property="og:image" content="{origin}/og.png""#)));

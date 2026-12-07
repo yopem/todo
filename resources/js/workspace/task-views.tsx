@@ -27,6 +27,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { useBrowserReady } from "@/hooks/use-browser-ready"
 
 import type { CalendarSchedulePatch } from "./calendar-timeline"
 import type { CalendarPeriod } from "./navigation"
@@ -342,11 +343,12 @@ export function CalendarView({
   onReschedule,
   busy,
 }: CalendarViewProps) {
-  const [defaultPeriod] = useState<CalendarPeriod>(() =>
-    globalThis.window?.matchMedia("(max-width: 720px)").matches
+  const browserReady = useBrowserReady()
+
+  const defaultPeriod =
+    browserReady && globalThis.window.matchMedia("(max-width: 720px)").matches
       ? "3 days"
-      : "month",
-  )
+      : "month"
 
   const [datePickerOpen, setDatePickerOpen] = useState(false)
   const period = requestedPeriod ?? defaultPeriod
@@ -368,7 +370,7 @@ export function CalendarView({
 
   const title = month
     ? formatDate(first, { month: "long", year: "numeric" })
-    : new Intl.DateTimeFormat(undefined, {
+    : new Intl.DateTimeFormat("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
