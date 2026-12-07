@@ -374,7 +374,10 @@ export function CalendarView({
         month: "short",
         day: "numeric",
         year: "numeric",
-      }).formatRange(start, addDays(start, columns - 1))
+      })
+        .formatRange(start, addDays(start, columns - 1))
+        // Node and browsers can use different spaces in the same date range.
+        .replaceAll(/[\u00A0\u2009\u202F]/g, " ")
 
   function step(delta: number) {
     const next = month
