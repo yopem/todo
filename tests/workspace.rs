@@ -98,7 +98,7 @@ async fn workspace_persists_task_details_and_partial_updates(app: Application) {
             "id": task, "status": "active", "title": "Buy milk", "project_id": project, "section_id": section,
             "parent_id": null, "description": null, "due_date": "2028-02-29", "due_time": "09:05",
             "priority": 1, "completed": true, "labels": [label], "recurrence": null,
-            "duration_minutes": null, "reminder_minutes": null
+            "duration_minutes": null, "reminder_offsets": []
         }])
     );
 
@@ -114,15 +114,15 @@ async fn workspace_persists_task_details_and_partial_updates(app: Application) {
 }
 
 #[laravel::test]
-async fn task_reminder_follows_partial_schedule_updates(app: Application) {
+async fn task_reminders_follow_partial_schedule_updates(app: Application) {
     let (user, path) = setup().await;
     app.post(format!("{path}/tasks"))
         .acting_as(&user)
-        .json(json!({"title": "Time block", "due_date": "2028-02-29", "due_time": "09:05", "reminder_minutes": 0}))
+        .json(json!({"title": "Time block", "due_date": "2028-02-29", "due_time": "09:05", "reminder_offsets": [0, 10080]}))
         .await
         .assert_redirect_to(&path);
     let props = workspace(&app, &user, &path).await;
-    assert_eq!(props["tasks"][0]["reminder_minutes"], 0);
+    assert_eq!(props["tasks"][0]["reminder_offsets"], json!([10080, 0]));
     let url = format!("{path}/tasks/{}", id(&props, "tasks", 0));
 
     app.patch(&url)
@@ -133,31 +133,31 @@ async fn task_reminder_follows_partial_schedule_updates(app: Application) {
     let props = workspace(&app, &user, &path).await;
     assert_eq!(props["tasks"][0]["due_date"], "2028-03-01");
     assert_eq!(props["tasks"][0]["due_time"], "09:05");
-    assert_eq!(props["tasks"][0]["reminder_minutes"], 0);
+    assert_eq!(props["tasks"][0]["reminder_offsets"], json!([10080, 0]));
 
     app.patch(&url)
         .acting_as(&user)
-        .json(json!({"reminder_minutes": null}))
+        .json(json!({"reminder_offsets": []}))
         .await
         .assert_redirect_to(&path);
     assert_eq!(
-        workspace(&app, &user, &path).await["tasks"][0].get("reminder_minutes"),
-        Some(&Value::Null)
+        workspace(&app, &user, &path).await["tasks"][0].get("reminder_offsets"),
+        Some(&json!([]))
     );
 
     for field in ["due_time", "due_date"] {
         app.patch(&url)
             .acting_as(&user)
-            .json(json!({"reminder_minutes": 10080}))
+            .json(json!({"reminder_offsets": [10080, 0]}))
             .await
             .assert_redirect_to(&path);
         let before = workspace(&app, &user, &path).await;
-        assert_eq!(before["tasks"][0]["reminder_minutes"], 10080);
+        assert_eq!(before["tasks"][0]["reminder_offsets"], json!([10080, 0]));
         app.patch(&url)
             .acting_as(&user)
-            .json(json!({field: null, "reminder_minutes": 0}))
+            .json(json!({field: null, "reminder_offsets": [0, 30]}))
             .await
-            .assert_invalid(&["reminder_minutes"]);
+            .assert_invalid(&["reminder_offsets"]);
         assert_eq!(workspace(&app, &user, &path).await["tasks"], before["tasks"]);
 
         app.patch(&url)
@@ -167,12 +167,12 @@ async fn task_reminder_follows_partial_schedule_updates(app: Application) {
             .assert_redirect_to(&path);
         let props = workspace(&app, &user, &path).await;
         assert_eq!(props["tasks"][0][field], Value::Null);
-        assert_eq!(props["tasks"][0]["reminder_minutes"], Value::Null);
+        assert_eq!(props["tasks"][0]["reminder_offsets"], json!([]));
         app.patch(&url)
             .acting_as(&user)
-            .json(json!({"reminder_minutes": 0}))
+            .json(json!({"reminder_offsets": [0, 30]}))
             .await
-            .assert_invalid(&["reminder_minutes"]);
+            .assert_invalid(&["reminder_offsets"]);
 
         app.patch(&url)
             .acting_as(&user)
@@ -180,40 +180,50 @@ async fn task_reminder_follows_partial_schedule_updates(app: Application) {
             .await
             .assert_redirect_to(&path);
         assert_eq!(
-            workspace(&app, &user, &path).await["tasks"][0]["reminder_minutes"],
-            Value::Null
+            workspace(&app, &user, &path).await["tasks"][0]["reminder_offsets"],
+            json!([])
         );
     }
 }
 
 #[laravel::test]
-async fn task_reminder_rejects_invalid_values_and_schedules(app: Application) {
+async fn task_reminders_reject_invalid_values_and_schedules(app: Application) {
     let (user, path) = setup().await;
     app.post(format!("{path}/tasks"))
         .acting_as(&user)
-        .json(json!({"title": "No reminder", "reminder_minutes": null}))
+        .json(json!({"title": "No reminder", "reminder_offsets": []}))
         .await
         .assert_redirect_to(&path);
     let props = workspace(&app, &user, &path).await;
-    assert_eq!(props["tasks"][0].get("reminder_minutes"), Some(&Value::Null));
+    assert_eq!(props["tasks"][0].get("reminder_offsets"), Some(&json!([])));
     let url = format!("{path}/tasks/{}", id(&props, "tasks", 0));
-    for reminder in [json!(-1), json!(10081), json!(1.5), json!("many"), json!(true)] {
+    for (reminders, error) in [
+        (json!([15, 15]), "reminder_offsets"),
+        (json!([0, -1]), "reminder_offsets.1"),
+        (json!([0, 10081]), "reminder_offsets.1"),
+        (json!([0, 1.5]), "reminder_offsets.1"),
+        (json!([0, "many"]), "reminder_offsets.1"),
+        (json!([0, true]), "reminder_offsets.1"),
+        (json!([0, null]), "reminder_offsets.1"),
+        (json!(15), "reminder_offsets"),
+        (json!(null), "reminder_offsets"),
+    ] {
         app.post(format!("{path}/tasks")).acting_as(&user)
-            .json(json!({"title": "Invalid reminder", "due_date": "2028-02-29", "due_time": "09:05", "reminder_minutes": reminder}))
+            .json(json!({"title": "Invalid reminder", "due_date": "2028-02-29", "due_time": "09:05", "reminder_offsets": reminders}))
             .await
-            .assert_invalid(&["reminder_minutes"]);
+            .assert_invalid(&[error]);
         app.patch(&url)
             .acting_as(&user)
-            .json(json!({"due_date": "2028-02-29", "due_time": "09:05", "reminder_minutes": reminder}))
+            .json(json!({"due_date": "2028-02-29", "due_time": "09:05", "reminder_offsets": reminders}))
             .await
-            .assert_invalid(&["reminder_minutes"]);
+            .assert_invalid(&[error]);
     }
     for (date, time) in [(None, None), (None, Some("09:05")), (Some("2028-02-29"), None)] {
         app.post(format!("{path}/tasks"))
             .acting_as(&user)
-            .json(json!({"title": "Missing date or time", "due_date": date, "due_time": time, "reminder_minutes": 0}))
+            .json(json!({"title": "Missing date or time", "due_date": date, "due_time": time, "reminder_offsets": [0, 30]}))
             .await
-            .assert_invalid(&["reminder_minutes"]);
+            .assert_invalid(&["reminder_offsets"]);
     }
     assert_eq!(workspace(&app, &user, &path).await["tasks"], props["tasks"]);
 }
@@ -423,7 +433,7 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
             "id": task, "status": "active", "title": "Root", "project_id": null, "section_id": null,
             "parent_id": null, "description": null, "due_date": null, "due_time": null,
             "priority": 4, "completed": false, "labels": [], "recurrence": null,
-            "duration_minutes": null, "reminder_minutes": null
+            "duration_minutes": null, "reminder_offsets": []
         })
     );
     assert_eq!(props["tasks"][1]["parent_id"], task);
@@ -572,7 +582,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
         .json(
             json!({"title": "Water plants", "project_id": project, "section_id": section,
             "due_date": "2028-01-31", "due_time": "09:05", "description": "Use rainwater",
-            "priority": 2, "recurrence": "monthly", "duration_minutes": 60, "reminder_minutes": 15}),
+            "priority": 2, "recurrence": "monthly", "duration_minutes": 60, "reminder_offsets": [15, 5]}),
         )
         .await
         .assert_redirect_to(&path);
@@ -588,7 +598,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
 
     let url = format!("{path}/tasks/{original}");
     app.patch(&url).acting_as(&user)
-        .json(json!({"completed": true, "title": "Water ferns", "labels": [label, label], "duration_minutes": 45, "reminder_minutes": 0}))
+        .json(json!({"completed": true, "title": "Water ferns", "labels": [label, label], "duration_minutes": 45, "reminder_offsets": [0, 30]}))
         .await
         .assert_redirect_to(&path);
     for completed in [true, false, true] {
@@ -610,7 +620,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
         json!({"id": next, "status": "active", "title": "Water ferns", "project_id": project,
         "section_id": section, "parent_id": null, "due_date": "2028-02-29", "due_time": "09:05",
         "priority": 2, "description": "Use rainwater", "completed": false, "labels": [label],
-        "recurrence": "monthly", "duration_minutes": 45, "reminder_minutes": 0})
+        "recurrence": "monthly", "duration_minutes": 45, "reminder_offsets": [30, 0]})
     );
 
     app.patch(format!("{path}/tasks/{next}"))
@@ -622,7 +632,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
     assert_eq!(props["tasks"].as_array().unwrap().len(), 4);
     assert_eq!(props["tasks"][3]["due_date"], "2028-03-29");
     assert_eq!(props["tasks"][3]["duration_minutes"], 45);
-    assert_eq!(props["tasks"][3]["reminder_minutes"], 0);
+    assert_eq!(props["tasks"][3]["reminder_offsets"], json!([30, 0]));
     assert_eq!(props["tasks"][3]["completed"], false);
 
     app.delete(format!("{path}/tasks/{next}"))

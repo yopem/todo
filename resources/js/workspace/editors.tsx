@@ -22,6 +22,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { HStack } from "@/components/ui/hstack"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -36,6 +37,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 import {
   colors,
+  reminderOffsetLabel,
   type Task,
   type TaskDraft,
   type EditableStatus,
@@ -289,6 +291,90 @@ export function Subtasks({
   )
 }
 
+function TaskReminderFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
+  const [minutes, setMinutes] = useState("")
+  const offsets = form.data.reminder_offsets
+  const offset = Number(minutes)
+  const duplicate = minutes !== "" && offsets.includes(offset)
+
+  const canAdd =
+    minutes !== "" &&
+    Number.isInteger(offset) &&
+    offset >= 0 &&
+    offset <= 10080 &&
+    !duplicate
+
+  function addReminder() {
+    if (!canAdd) return
+
+    form.setData("reminder_offsets", [...offsets, offset])
+    setMinutes("")
+  }
+
+  return (
+    <Box xstyle={styles.field}>
+      <Label htmlFor="task-reminder">Reminder (minutes before start)</Label>
+      <HStack>
+        <Input
+          id="task-reminder"
+          type="number"
+          min={0}
+          max={10080}
+          step={1}
+          value={minutes}
+          aria-describedby={duplicate ? "task-reminder-duplicate" : undefined}
+          onChange={(event) => setMinutes(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault()
+              addReminder()
+            }
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!canAdd}
+          onClick={addReminder}
+        >
+          Add reminder
+        </Button>
+      </HStack>
+      {duplicate && (
+        <Text id="task-reminder-duplicate" role="status" size="small">
+          This reminder is already set.
+        </Text>
+      )}
+      {offsets.length > 0 && (
+        <Box render={<ul />} xstyle={styles.results}>
+          {offsets.map((offset) => (
+            <Box render={<li />} key={offset}>
+              <HStack>
+                <Text size="small">{reminderOffsetLabel(offset)}</Text>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove reminder: ${reminderOffsetLabel(offset)}`}
+                  onClick={() =>
+                    form.setData(
+                      "reminder_offsets",
+                      offsets.filter((value) => value !== offset),
+                    )
+                  }
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                </Button>
+              </HStack>
+            </Box>
+          ))}
+        </Box>
+      )}
+    </Box>
+  )
+}
+
 function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
   const fields = form.data
 
@@ -321,7 +407,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
                 due_date: date,
                 due_time: date ? fields.due_time : null,
                 duration_minutes: date ? fields.duration_minutes : null,
-                reminder_minutes: date ? fields.reminder_minutes : null,
+                reminder_offsets: date ? fields.reminder_offsets : [],
                 recurrence: date ? fields.recurrence : null,
               })
             }}
@@ -341,7 +427,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
                 ...fields,
                 due_time: time,
                 duration_minutes: time ? fields.duration_minutes : null,
-                reminder_minutes: time ? fields.reminder_minutes : null,
+                reminder_offsets: time ? fields.reminder_offsets : [],
               })
             }}
           />
@@ -366,28 +452,9 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
               }
             />
           </Box>
-          <Box xstyle={styles.field}>
-            <Label htmlFor="task-reminder">
-              Reminder (minutes before start)
-            </Label>
-            <Input
-              id="task-reminder"
-              type="number"
-              min={0}
-              max={10080}
-              step={1}
-              value={fields.reminder_minutes ?? ""}
-              placeholder="No reminder"
-              onChange={(event) =>
-                form.setData(
-                  "reminder_minutes",
-                  event.target.value ? event.target.valueAsNumber : null,
-                )
-              }
-            />
-          </Box>
         </Box>
       )}
+      {fields.due_date && fields.due_time && <TaskReminderFields form={form} />}
       {fields.due_date && fields.parent_id === null && (
         <Box xstyle={styles.field}>
           <Label htmlFor="task-recurrence">Repeat</Label>

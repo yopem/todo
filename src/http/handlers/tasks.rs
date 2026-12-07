@@ -28,8 +28,9 @@ pub struct TaskInput {
     due_time: Sometimes<Option<String>>,
     #[validate(min_value(1), max_value(1440))]
     duration_minutes: Sometimes<Option<i32>>,
-    #[validate(min_value(0), max_value(10080))]
-    reminder_minutes: Sometimes<Option<i32>>,
+    #[fill(skip)]
+    #[validate(distinct, each(min_value(0), max_value(10080)))]
+    reminder_offsets: Sometimes<Vec<i32>>,
     #[validate(required, min_value(1), max_value(4))]
     priority: Sometimes<i16>,
     #[validate(required)]
@@ -68,7 +69,7 @@ pub async fn store(
             due_date: input.due_date.present().cloned().flatten(),
             due_time: input.due_time.present().cloned().flatten(),
             duration_minutes: input.duration_minutes.present().copied().flatten(),
-            reminder_minutes: input.reminder_minutes.present().copied().flatten(),
+            reminder_offsets: db::Json(input.reminder_offsets.present().cloned().unwrap_or_default()),
             priority: input.priority.present().copied().unwrap_or(4),
             completed: input.completed.present().copied().unwrap_or(false),
             recurrence: input.recurrence.present().copied().flatten(),
@@ -103,7 +104,11 @@ pub async fn update(
         validate_labels(&workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
-        update!(task { ..&input }).await?;
+        let mut changes = update!(task { ..&input });
+        if let Some(offsets) = input.reminder_offsets.present() {
+            changes = changes.reminder_offsets(db::Json(offsets.clone()));
+        }
+        changes.await?;
         let recurrence = task.recurrence_schedule()?;
         if moved {
             placement.move_subtasks(&workspace_id, &id).await?;
@@ -148,20 +153,27 @@ impl TaskInput {
             .present()
             .map_or_else(|| task.is_some_and(|task| task.due_time.is_some()), Option::is_some);
         if has_date && has_time {
+            if let Sometimes::Present(offsets) = &mut self.reminder_offsets {
+                offsets.sort_unstable_by(|left, right| right.cmp(left));
+            }
             return Ok(());
         }
         if let Sometimes::Present(Some(_)) = self.duration_minutes {
             invalid!(duration_minutes => "Enter a due date and time to set a duration.");
         }
-        if let Sometimes::Present(Some(_)) = self.reminder_minutes {
-            invalid!(reminder_minutes => "Enter a due date and time to set a reminder.");
+        if self
+            .reminder_offsets
+            .present()
+            .is_some_and(|offsets| !offsets.is_empty())
+        {
+            invalid!(reminder_offsets => "Enter a due date and time to set reminders.");
         }
         if let Some(task) = task {
             if task.duration_minutes.is_some() {
                 self.duration_minutes = Sometimes::Present(None);
             }
-            if task.reminder_minutes.is_some() {
-                self.reminder_minutes = Sometimes::Present(None);
+            if !task.reminder_offsets.0.is_empty() {
+                self.reminder_offsets = Sometimes::Present(Vec::new());
             }
         }
         Ok(())

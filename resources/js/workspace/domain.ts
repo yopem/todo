@@ -31,7 +31,7 @@ export interface Task {
   due_date: string | null
   due_time: string | null
   duration_minutes: number | null
-  reminder_minutes: number | null
+  reminder_offsets: number[]
   recurrence: Recurrence | null
   priority: number
   completed: boolean
@@ -146,13 +146,21 @@ export function makeDraft(
     due_date: view === "today" || view === "upcoming" ? today : null,
     due_time: null,
     duration_minutes: null,
-    reminder_minutes: null,
+    reminder_offsets: [],
     recurrence: null,
     priority: view === "priority" ? 1 : 4,
     completed: false,
     labels: label === null ? [] : [label],
     ...change,
   }
+}
+
+export function reminderOffsetLabel(minutes: number) {
+  if (minutes === 0) return "At start"
+
+  if (minutes === 1) return "1 minute before start"
+
+  return `${minutes} minutes before start`
 }
 
 export function dateLabel(key: string, today: string) {

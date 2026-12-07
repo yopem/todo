@@ -406,7 +406,7 @@ async fn pull(
         if current.as_deref() != Some(local) {
             return Ok(Some("task changed during sync"));
         }
-        if task.reminder_minutes.is_some() && event.due_time.is_none() {
+        if !task.reminder_offsets.0.is_empty() && event.due_time.is_none() {
             return Ok(Some("task reminder requires a timed event"));
         }
         update!(task {
@@ -437,7 +437,6 @@ async fn import(workspace_id: &str, href: &str, event: &CalendarEvent, accepted:
             due_date: Some(event.due_date.as_str()),
             due_time: &event.due_time,
             duration_minutes: event.duration_minutes,
-            reminder_minutes: None,
             priority: 4,
             completed: false,
             recurrence: None
