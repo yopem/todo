@@ -43,6 +43,7 @@ import {
   type WorkspaceData,
 } from "./domain"
 import { styles } from "./editor.styles"
+import { TaskCapture } from "./task-capture"
 
 export interface EntryEditor {
   kind: "project" | "section" | "label"
@@ -509,6 +510,15 @@ export function TaskEditor({
               onChange={(event) => form.setData("title", event.target.value)}
             />
           </Box>
+          <TaskCapture
+            editing={Boolean(task)}
+            parentId={fields.parent_id}
+            onUse={(title) => {
+              form.setData("title", title)
+              form.clearErrors("title")
+              titleInput.current?.focus()
+            }}
+          />
           <Box xstyle={styles.field}>
             <Label htmlFor="task-description">Description</Label>
             <Textarea
