@@ -5,7 +5,10 @@ use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
 use serde::Deserialize;
 
-use super::workspace::{lock_workspace, return_to_workspace};
+use super::{
+    task_activity,
+    workspace::{lock_workspace, return_to_workspace},
+};
 use crate::models::{ResourceStatus, User};
 
 #[derive(Deserialize)]
@@ -39,7 +42,7 @@ pub(super) async fn put(resource: Resource, workspace_id: &str, id: &str, auth: 
     let table = resource.table();
     change(
         &format!("UPDATE {table} SET trashed_from_draft = status = 'draft', status = 'in_trash' WHERE workspace_id = $1 AND id = $2 AND status <> 'in_trash'"),
-        workspace_id, id, auth,
+        workspace_id, id, auth, matches!(resource, Resource::Tasks).then_some("trashed"),
     )
     .await
 }
@@ -52,7 +55,7 @@ pub async fn destroy(
     let table = resource.table();
     change(
         &format!("UPDATE {table} SET status = CASE WHEN trashed_from_draft THEN 'draft' ELSE 'active' END, trashed_from_draft = false WHERE workspace_id = $1 AND id = $2 AND status = 'in_trash'"),
-        &workspace_id, &id, &auth,
+        &workspace_id, &id, &auth, matches!(resource, Resource::Tasks).then_some("restored"),
     )
     .await?;
     Ok(return_to_workspace(&headers, &workspace_id, None))
@@ -69,12 +72,19 @@ pub async fn purge(
         &workspace_id,
         &id,
         &auth,
+        None,
     )
     .await?;
     Ok(return_to_workspace(&headers, &workspace_id, None))
 }
 
-async fn change(sql: &str, workspace_id: &str, id: &str, auth: &Auth<User>) -> laravel::Result<()> {
+async fn change(
+    sql: &str,
+    workspace_id: &str,
+    id: &str,
+    auth: &Auth<User>,
+    action: Option<&str>,
+) -> laravel::Result<()> {
     db::transaction(async |tx| {
         lock_workspace(workspace_id, auth).await?;
         if tx
@@ -87,6 +97,9 @@ async fn change(sql: &str, workspace_id: &str, id: &str, auth: &Auth<User>) -> l
             == 0
         {
             return Err(laravel::abort(404));
+        }
+        if let Some(action) = action {
+            task_activity::record(workspace_id, id, auth, action).await?;
         }
         Ok(())
     })

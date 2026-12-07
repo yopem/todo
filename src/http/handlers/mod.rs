@@ -4,6 +4,8 @@ pub mod projects;
 pub mod robots;
 pub mod sections;
 pub mod session;
+#[path = "task-activity.rs"]
+pub mod task_activity;
 pub mod tasks;
 pub mod workspace;
 #[path = "workspace-members.rs"]
