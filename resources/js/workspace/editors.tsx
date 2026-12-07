@@ -602,6 +602,17 @@ export function TaskEditor({
               </Label>
             )}
           </Box>
+          <Box xstyle={styles.field}>
+            <Label htmlFor="task-deadline">Deadline</Label>
+            <Input
+              id="task-deadline"
+              type="date"
+              value={fields.deadline ?? ""}
+              onChange={(event) =>
+                form.setData("deadline", event.target.value || null)
+              }
+            />
+          </Box>
           <TaskScheduleFields form={form} />
           {task && !parent && (
             <Subtasks

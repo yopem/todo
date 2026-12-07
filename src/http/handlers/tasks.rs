@@ -26,6 +26,8 @@ pub struct TaskInput {
     due_date: Sometimes<Option<String>>,
     #[validate(date_format("%H:%M"))]
     due_time: Sometimes<Option<String>>,
+    #[validate(date)]
+    deadline: Sometimes<Option<String>>,
     #[validate(min_value(1), max_value(1440))]
     duration_minutes: Sometimes<Option<i32>>,
     #[validate(min_value(0), max_value(10080))]
@@ -67,6 +69,7 @@ pub async fn store(
             parent_id: placement.parent_id,
             due_date: input.due_date.present().cloned().flatten(),
             due_time: input.due_time.present().cloned().flatten(),
+            deadline: input.deadline.present().cloned().flatten(),
             duration_minutes: input.duration_minutes.present().copied().flatten(),
             reminder_minutes: input.reminder_minutes.present().copied().flatten(),
             priority: input.priority.present().copied().unwrap_or(4),

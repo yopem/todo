@@ -151,6 +151,14 @@ export function TaskRow({
               {task.due_time && `, ${task.due_time.slice(0, 5)}`}
             </Box>
           )}
+          {task.deadline && (
+            <Box
+              render={<time dateTime={task.deadline} />}
+              xstyle={styles.metaItem}
+            >
+              Deadline: {dateLabel(task.deadline, today)}
+            </Box>
+          )}
           {labels
             .filter((label) => task.labels.includes(label.id))
             .map((label) => (
