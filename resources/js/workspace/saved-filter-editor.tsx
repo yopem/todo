@@ -40,7 +40,9 @@ export function SavedFilterEditor({
       return
     }
 
-    const result = compileSavedFilter(query)
+    const syntax = query === filter?.query ? filter.syntax : "expression"
+
+    const result = compileSavedFilter(query, syntax ?? "legacy")
 
     if (!result.ok) {
       setError(result.error)
@@ -52,6 +54,7 @@ export function SavedFilterEditor({
       id: filter?.id ?? `filter:${crypto.randomUUID()}`,
       name: name.trim(),
       query: query.trim(),
+      syntax,
     })
 
     if (!saved) setError("Could not save the filter in this browser.")
@@ -97,20 +100,27 @@ export function SavedFilterEditor({
             <Label htmlFor="filter-query">Query</Label>
             <Input
               id="filter-query"
-              aria-describedby="filter-query-help filter-query-example"
+              aria-describedby="filter-query-help filter-query-fields filter-query-example"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               required
               maxLength={500}
             />
             <Text id="filter-query-help" tone="muted" size="small">
-              All terms must match. Use text or add terms with priority:, due:,
-              project:, label:, or is:.
+              Use spaces or &amp; to require both terms, | for either term, and
+              ! to exclude a term. Use parentheses to group terms and quotes for
+              literal text. Operators apply in this order: !, &amp;, |.
+            </Text>
+            <Text id="filter-query-fields" tone="muted" size="small">
+              Use priority:p1–p4, project:inbox or project:ID, label:ID, and
+              due:today, due:tomorrow, due:overdue, due:upcoming, due:none, or
+              due:YYYY-MM-DD. Filters show open tasks unless the query uses
+              is:open or is:completed.
             </Text>
             <Text id="filter-query-example" tone="muted" size="small">
               Example:{" "}
               <code {...stylex.props(styles.queryExample)}>
-                {'"release plan" priority:p1 due:overdue'}
+                {'"release plan" & (due:overdue | due:tomorrow) & !priority:p4'}
               </code>
             </Text>
           </Box>

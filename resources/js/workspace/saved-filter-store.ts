@@ -1,4 +1,4 @@
-import { compileSavedFilter } from "./saved-filters"
+import { compileSavedFilter } from "./saved-filters.ts"
 
 const storageKey = "todo-saved-filters"
 
@@ -6,6 +6,7 @@ export interface SavedFilter {
   id: `filter:${string}`
   name: string
   query: string
+  syntax?: "expression"
 }
 
 function isText(value: unknown): value is string {
@@ -25,7 +26,9 @@ function isSavedFilter(value: unknown): value is SavedFilter {
     "query" in value &&
     isText(value.query) &&
     value.query.length <= 500 &&
-    compileSavedFilter(value.query).ok
+    (!("syntax" in value) || value.syntax === "expression") &&
+    compileSavedFilter(value.query, "syntax" in value ? "expression" : "legacy")
+      .ok
   )
 }
 
