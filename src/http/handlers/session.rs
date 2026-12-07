@@ -410,10 +410,7 @@ fn local_path(path: &str) -> Option<&str> {
 }
 
 fn failure(status: u16) -> Response {
-    let mut response = laravel::view::Html::raw(
-        "<p>Could not sign in with Yopem Accounts.</p><p><a href=\"/auth/login\">Try again</a></p>",
-    )
-    .into_response();
+    let mut response = view("sign-in-error", ()).into_response();
     *response.status_mut() = laravel::http::StatusCode::from_u16(status).expect("valid OIDC error status");
     private(response)
 }

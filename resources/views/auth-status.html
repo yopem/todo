@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
+        <meta name="robots" content="noindex, nofollow">
+        <title>{% block title %}{% endblock %} — Todo</title>
+        {% include "icons" %}
+    </head>
+    <body>
+        <header>
+            <img src="/icons/favicon.svg" width="28" height="28" alt="">
+            <strong>Todo</strong>
+        </header>
+        <main aria-labelledby="auth-status-title">
+            <h1 id="auth-status-title">{{ self.title() }}</h1>
+            {% block message %}{% endblock %}
+        </main>
+    </body>
+</html>
