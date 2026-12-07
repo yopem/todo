@@ -15,7 +15,7 @@ export function compileSavedFilter(query: string): SavedFilterResult {
   let status: "open" | "completed" | undefined
 
   while (tokens.lastIndex < source.length) {
-    const token = tokens.exec(source)?.[1]?.toLowerCase()
+    const token = tokens.exec(source)?.[1]
 
     if (!token)
       return {
@@ -28,19 +28,20 @@ export function compileSavedFilter(query: string): SavedFilterResult {
 
       if (!phrase.trim())
         return { ok: false, error: "Enter text between quotes." }
-      words.push(phrase)
+      words.push(phrase.toLowerCase())
       continue
     }
 
     const separator = token.indexOf(":")
 
     if (separator === -1) {
-      words.push(token)
+      words.push(token.toLowerCase())
       continue
     }
 
-    const field = token.slice(0, separator)
-    const value = token.slice(separator + 1)
+    const field = token.slice(0, separator).toLowerCase()
+    const raw = token.slice(separator + 1)
+    const value = raw.toLowerCase()
 
     switch (field) {
       case "priority": {
@@ -84,10 +85,10 @@ export function compileSavedFilter(query: string): SavedFilterResult {
           break
         }
 
-        const id = Number(value)
+        const id = raw
 
-        if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
-          return { ok: false, error: `Use a positive decimal ID for ${field}.` }
+        if (!/^[-\w]{21}$/.test(id)) {
+          return { ok: false, error: `Use a 21-character ID for ${field}.` }
         }
 
         filters.push(

@@ -10,7 +10,7 @@ import { Text } from "@/components/ui/text"
 import { WorkspaceDialog } from "./editors"
 
 export interface Member {
-  userId: number
+  userId: string
   name: string
   email: string
   role: "owner" | "member"

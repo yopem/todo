@@ -17,7 +17,7 @@ const UID_SUFFIX: &str = "@todo-caldav";
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum SyncError {
-    #[error("use a positive workspace ID and an explicit calendar URL with a trailing slash")]
+    #[error("use a Nano ID for the workspace and an explicit calendar URL with a trailing slash")]
     InvalidSelection,
     #[error("workspace does not exist")]
     MissingWorkspace,
@@ -55,12 +55,12 @@ pub(crate) struct Report {
     pub pushed: usize,
     pub pulled: usize,
     pub skipped: usize,
-    pub conflicts: Vec<(Option<i64>, &'static str)>,
+    pub conflicts: Vec<(Option<String>, &'static str)>,
 }
 
 #[derive(db::FromRow)]
 struct Link {
-    task_id: i64,
+    task_id: String,
     href: String,
     uid: String,
     accepted: Option<String>,
@@ -73,14 +73,14 @@ struct Remote {
 }
 
 pub(crate) async fn sync(
-    workspace_id: i64,
+    workspace_id: &str,
     collection: &str,
     username: &str,
     password: &str,
 ) -> Result<Report, SyncError> {
     let transport = CalendarTransport::new(collection, username, password)?;
     let url = Url::parse(collection).map_err(|_| SyncError::InvalidSelection)?;
-    if workspace_id <= 0
+    if nid::Nanoid::<21>::try_from_str(workspace_id).is_err()
         || url.path() == "/"
         || !url.path().ends_with('/')
         || !url
@@ -101,7 +101,7 @@ pub(crate) async fn sync(
     result.map_err(|_| SyncError::Timeout)?
 }
 
-async fn acquire(workspace_id: i64, collection_url: &str, username: &str) -> Result<String, SyncError> {
+async fn acquire(workspace_id: &str, collection_url: &str, username: &str) -> Result<String, SyncError> {
     let existing = db::transaction(async |_| {
         if !Workspace::query()
             .filter(Workspace::id.eq(workspace_id))
@@ -143,7 +143,7 @@ async fn acquire(workspace_id: i64, collection_url: &str, username: &str) -> Res
     existing.ok_or(SyncError::MissingWorkspace)?
 }
 
-async fn release(workspace_id: i64) -> laravel::Result<()> {
+async fn release(workspace_id: &str) -> laravel::Result<()> {
     db::query!("UPDATE calendar_sync_connections SET running = false WHERE workspace_id = {workspace_id}")
         .update()
         .await?;
@@ -151,7 +151,7 @@ async fn release(workspace_id: i64) -> laravel::Result<()> {
 }
 
 async fn reconcile(
-    workspace_id: i64,
+    workspace_id: &str,
     namespace: &str,
     path: &str,
     transport: &CalendarTransport,
@@ -165,7 +165,7 @@ async fn reconcile(
         .select_as::<Link>()
         .await?;
         let tasks = Task::query()
-            .filter(Task::workspace_id.eq(workspace_id) & Task::due_date.is_not_null() & Task::recurrence.is_null())
+            .filter(Task::active_in_workspace(workspace_id) & Task::due_date.is_not_null() & Task::recurrence.is_null())
             .order_by(Task::id.asc())
             .limit(LIMIT as u64 + 1)
             .get()
@@ -183,7 +183,7 @@ async fn reconcile(
     }
     let mapped_paths: HashSet<_> = links.iter().map(|link| path_key(&link.href)).collect();
     let mapped_uids: HashSet<_> = links.iter().map(|link| link.uid.as_str()).collect();
-    let mut tasks: BTreeMap<_, _> = tasks.into_iter().map(|task| (task.id, task)).collect();
+    let mut tasks: BTreeMap<_, _> = tasks.into_iter().map(|task| (task.id.clone(), task)).collect();
     let mut report = Report::default();
     let mut slots = LIMIT - links.len();
     for link in &links {
@@ -195,7 +195,7 @@ async fn reconcile(
             reconcile_link(workspace_id, transport, link, task.as_ref(), member, &mut report).await?
         };
         if let Some(issue) = issue {
-            report.conflicts.push((Some(link.task_id), issue));
+            report.conflicts.push((Some(link.task_id.clone()), issue));
         }
     }
     let reserved_path = format!("{path}todo-{namespace}-");
@@ -242,14 +242,16 @@ async fn reconcile(
         if remote.contains_key(&path_key(&href)) || counts.contains_key(uid.as_str()) {
             report
                 .conflicts
-                .push((Some(task.id), "new event href or UID is already in use"));
+                .push((Some(task.id.clone()), "new event href or UID is already in use"));
             continue;
         }
         if slots == 0 {
-            report.conflicts.push((Some(task.id), "no free calendar mapping slots"));
+            report
+                .conflicts
+                .push((Some(task.id.clone()), "no free calendar mapping slots"));
             continue;
         }
-        let task_id = task.id;
+        let task_id = task.id.as_str();
         db::query!(
             "INSERT INTO calendar_sync_events (workspace_id, task_id, href, uid, pending)
              VALUES ({workspace_id}, {task_id}, {href}, {uid}, {pending})"
@@ -262,7 +264,9 @@ async fn reconcile(
                 accept(workspace_id, task_id, &pending).await?;
                 report.exported += 1;
             }
-            Err(TransportError::Conflict) => report.conflicts.push((Some(task_id), "conditional create failed")),
+            Err(TransportError::Conflict) => report
+                .conflicts
+                .push((Some(task_id.to_owned()), "conditional create failed")),
             Err(error) => return Err(error.into()),
         }
     }
@@ -297,14 +301,14 @@ async fn read_remote(transport: &CalendarTransport) -> Result<BTreeMap<Vec<u8>, 
 }
 
 async fn reconcile_link(
-    workspace_id: i64,
+    workspace_id: &str,
     transport: &CalendarTransport,
     link: &Link,
     task: Option<&Task>,
     member: Option<&Remote>,
     report: &mut Report,
 ) -> Result<Option<&'static str>, SyncError> {
-    let task_id = link.task_id;
+    let task_id = link.task_id.as_str();
     let Some(member) = member else {
         return Ok(Some("mapped remote resource is missing or moved"));
     };
@@ -352,8 +356,8 @@ async fn reconcile_link(
 }
 
 async fn push(
-    workspace_id: i64,
-    task_id: i64,
+    workspace_id: &str,
+    task_id: &str,
     transport: &CalendarTransport,
     resource: &CalendarResource,
     pending: &str,
@@ -382,8 +386,8 @@ async fn push(
 }
 
 async fn pull(
-    workspace_id: i64,
-    task_id: i64,
+    workspace_id: &str,
+    task_id: &str,
     local: &str,
     event: &CalendarEvent,
     accepted: &str,
@@ -391,7 +395,7 @@ async fn pull(
     db::transaction(async |_| {
         lock_workspace(workspace_id).await?;
         let Some(mut task) = Task::query()
-            .filter(Task::workspace_id.eq(workspace_id) & Task::id.eq(task_id))
+            .filter(Task::active_in_workspace(workspace_id) & Task::id.eq(task_id))
             .lock_for_update()
             .first()
             .await?
@@ -419,10 +423,11 @@ async fn pull(
     .await
 }
 
-async fn import(workspace_id: i64, href: &str, event: &CalendarEvent, accepted: &str) -> laravel::Result<()> {
+async fn import(workspace_id: &str, href: &str, event: &CalendarEvent, accepted: &str) -> laravel::Result<()> {
     db::transaction(async |_| {
         lock_workspace(workspace_id).await?;
         let task = create!(Task {
+            id: crate::models::new_id(),
             workspace_id,
             title: &event.summary,
             description: &event.description,
@@ -449,7 +454,7 @@ async fn import(workspace_id: i64, href: &str, event: &CalendarEvent, accepted: 
     .await
 }
 
-async fn lock_workspace(workspace_id: i64) -> laravel::Result<()> {
+async fn lock_workspace(workspace_id: &str) -> laravel::Result<()> {
     Workspace::query()
         .filter(Workspace::id.eq(workspace_id))
         .lock_for_update()
@@ -458,7 +463,7 @@ async fn lock_workspace(workspace_id: i64) -> laravel::Result<()> {
     Ok(())
 }
 
-async fn accept(workspace_id: i64, task_id: i64, accepted: &str) -> laravel::Result<()> {
+async fn accept(workspace_id: &str, task_id: &str, accepted: &str) -> laravel::Result<()> {
     db::query!(
         "UPDATE calendar_sync_events SET accepted = {accepted}, pending = NULL
          WHERE workspace_id = {workspace_id} AND task_id = {task_id}"

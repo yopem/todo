@@ -4,7 +4,7 @@ use laravel::testing::prelude::*;
 #[laravel::test]
 async fn calendar_feed_tracks_open_dated_tasks(app: Application) {
     let user = User::factory().create().await.unwrap();
-    let workspace = Workspace::create_with_owner("Test workspace", user.id).await.unwrap();
+    let workspace = Workspace::create_with_owner("Test workspace", &user.id).await.unwrap();
     let path = format!("/workspaces/{}", workspace.id);
     let feed = app.get(format!("{path}/calendar.ics")).acting_as(&user).await;
     feed.assert_ok()
@@ -47,7 +47,7 @@ async fn calendar_feed_tracks_open_dated_tasks(app: Application) {
 
     let workspace = app.get(&path).acting_as(&user).await;
     let page = workspace.assert_inertia();
-    let task = page.page().props["tasks"][0]["id"].as_i64().unwrap();
+    let task = page.page().props["tasks"][0]["id"].as_str().unwrap();
     app.patch(format!("{path}/tasks/{task}"))
         .acting_as(&user)
         .json(json!({"due_date": "2030-01-08"}))

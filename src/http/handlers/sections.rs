@@ -1,39 +1,44 @@
-use laravel::auth::Authenticated;
+use laravel::auth::Auth;
 use laravel::db;
 use laravel::http::HeaderMap;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
 
+use super::resource_trash::{self, Resource, validate_status};
 use super::workspace::{lock_workspace, return_to_workspace};
-use crate::models::{Project, Section, User};
+use crate::models::{Project, ResourceStatus, Section, User};
 
 #[laravel::input(fills = Section)]
-#[validate(authenticated)]
+#[validate(anyone)]
 pub struct SectionInput {
     #[validate(required, max_length(255))]
     name: Sometimes<String>,
     #[validate(required)]
-    project_id: Sometimes<i64>,
+    project_id: Sometimes<String>,
+    status: Sometimes<ResourceStatus>,
 }
 
 pub async fn store(
-    user: Authenticated<User>,
+    auth: Auth<User>,
     headers: HeaderMap,
-    Params(workspace_id): Params<i64>,
+    Params(workspace_id): Params<String>,
     Valid(input): Valid<SectionInput>,
 ) -> laravel::Result<Redirect> {
+    validate_status(&input.status)?;
     let Some(name) = input.name.present() else {
         invalid!(name => "Enter a name.");
     };
-    let Some(&project_id) = input.project_id.present() else {
+    let Some(project_id) = input.project_id.present() else {
         invalid!(project_id => "Select a project.");
     };
     db::transaction(async |_| {
-        lock_workspace(workspace_id, user.id).await?;
-        validate_project(workspace_id, project_id).await?;
+        lock_workspace(&workspace_id, &auth).await?;
+        validate_project(&workspace_id, project_id).await?;
         create!(Section {
-            workspace_id,
+            id: crate::models::new_id(),
+            workspace_id: &workspace_id,
+            status: input.status.present().copied().unwrap_or(ResourceStatus::Active),
             name,
             project_id
         })
@@ -41,25 +46,30 @@ pub async fn store(
         Ok(())
     })
     .await?;
-    Ok(return_to_workspace(&headers, workspace_id, None))
+    Ok(return_to_workspace(&headers, &workspace_id, None))
 }
 
 pub async fn update(
     headers: HeaderMap,
-    user: Authenticated<User>,
-    Params((workspace_id, id)): Params<(i64, i64)>,
+    auth: Auth<User>,
+    Params((workspace_id, id)): Params<(String, String)>,
     Valid(input): Valid<SectionInput>,
 ) -> laravel::Result<Redirect> {
+    validate_status(&input.status)?;
     db::transaction(async |_| {
-        lock_workspace(workspace_id, user.id).await?;
+        lock_workspace(&workspace_id, &auth).await?;
         let mut section = Section::query()
-            .filter(Section::workspace_id.eq(workspace_id) & Section::id.eq(id))
+            .filter(
+                Section::workspace_id.eq(&workspace_id)
+                    & Section::id.eq(&id)
+                    & Section::status.ne(ResourceStatus::InTrash),
+            )
             .first_or_fail()
             .await?;
-        if let Some(&project_id) = input.project_id.present()
-            && project_id != section.project_id
+        if let Some(project_id) = input.project_id.present()
+            && project_id != &section.project_id
         {
-            validate_project(workspace_id, project_id).await?;
+            validate_project(&workspace_id, project_id).await?;
             db::query!(
                 "UPDATE tasks SET project_id = {project_id} WHERE workspace_id = {workspace_id} AND section_id = {id}"
             )
@@ -70,29 +80,19 @@ pub async fn update(
         Ok(())
     })
     .await?;
-    Ok(return_to_workspace(&headers, workspace_id, None))
+    Ok(return_to_workspace(&headers, &workspace_id, None))
 }
 
 pub async fn destroy(
     headers: HeaderMap,
-    user: Authenticated<User>,
-    Params((workspace_id, id)): Params<(i64, i64)>,
+    auth: Auth<User>,
+    Params((workspace_id, id)): Params<(String, String)>,
 ) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
-        lock_workspace(workspace_id, user.id).await?;
-        Section::query()
-            .filter(Section::workspace_id.eq(workspace_id) & Section::id.eq(id))
-            .first_or_fail()
-            .await?
-            .delete()
-            .await?;
-        Ok(())
-    })
-    .await?;
-    Ok(return_to_workspace(&headers, workspace_id, None))
+    resource_trash::put(Resource::Sections, &workspace_id, &id, &auth).await?;
+    Ok(return_to_workspace(&headers, &workspace_id, None))
 }
 
-pub(super) async fn validate_project(workspace_id: i64, id: i64) -> laravel::Result<()> {
+pub(super) async fn validate_project(workspace_id: &str, id: &str) -> laravel::Result<()> {
     if Project::first_where(Project::workspace_id.eq(workspace_id) & Project::id.eq(id))
         .await?
         .is_none()

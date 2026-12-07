@@ -1,4 +1,4 @@
-use laravel::auth::Authenticated;
+use laravel::auth::Auth;
 use laravel::http::{HeaderMap, NoContent};
 use laravel::model::create;
 use laravel::prelude::*;
@@ -10,7 +10,7 @@ use super::workspace::{lock_workspace, return_to_workspace};
 use crate::models::{User, WorkspaceMember, WorkspaceRole};
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(anyone)]
 pub struct MemberInput {
     #[transform(lowercase)]
     #[validate(required, email, max_length(255))]
@@ -20,18 +20,18 @@ pub struct MemberInput {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct MemberSummary {
-    user_id: u64,
+    user_id: String,
     name: String,
     email: String,
     role: WorkspaceRole,
 }
 
-pub(super) async fn index(workspace_id: i64) -> laravel::Result<Vec<MemberSummary>> {
+pub(super) async fn index(workspace_id: &str) -> laravel::Result<Vec<MemberSummary>> {
     let memberships = WorkspaceMember::query()
         .filter(WorkspaceMember::workspace_id.eq(workspace_id))
         .get()
         .await?;
-    let ids: Vec<_> = memberships.iter().map(|member| member.user_id).collect();
+    let ids: Vec<_> = memberships.iter().map(|member| member.user_id.clone()).collect();
     let mut roles: std::collections::HashMap<_, _> = memberships
         .into_iter()
         .map(|member| (member.user_id, member.role))
@@ -45,7 +45,7 @@ pub(super) async fn index(workspace_id: i64) -> laravel::Result<Vec<MemberSummar
         .into_iter()
         .filter_map(|user| {
             Some(MemberSummary {
-                user_id: user.id,
+                user_id: user.id.clone(),
                 name: user.name,
                 email: user.email,
                 role: roles.remove(&user.id)?,
@@ -55,19 +55,20 @@ pub(super) async fn index(workspace_id: i64) -> laravel::Result<Vec<MemberSummar
 }
 
 pub async fn store(
-    user: Authenticated<User>,
+    auth: Auth<User>,
     headers: HeaderMap,
-    Params(workspace_id): Params<i64>,
+    Params(workspace_id): Params<String>,
     Valid(input): Valid<MemberInput>,
 ) -> laravel::Result<Response> {
     db::transaction(async |_| {
-        require_owner(workspace_id, user.id).await?;
+        require_owner(&workspace_id, &auth).await?;
         let Some(member) = User::first_where(User::email.eq(&input.email)).await? else {
             invalid!(email => "No account has this email address.");
         };
-        if WorkspaceMember::find_for(workspace_id, member.id).await?.is_none() {
+        if WorkspaceMember::find_for(&workspace_id, &member.id).await?.is_none() {
             create!(WorkspaceMember {
-                workspace_id,
+                id: crate::models::new_id(),
+                workspace_id: &workspace_id,
                 user_id: member.id,
                 role: WorkspaceRole::Member,
             })
@@ -76,17 +77,17 @@ pub async fn store(
         Ok(())
     })
     .await?;
-    Ok(member_response(&headers, workspace_id))
+    Ok(member_response(&headers, &workspace_id))
 }
 
 pub async fn destroy(
-    user: Authenticated<User>,
+    auth: Auth<User>,
     headers: HeaderMap,
-    Params((workspace_id, member_id)): Params<(i64, u64)>,
+    Params((workspace_id, member_id)): Params<(String, String)>,
 ) -> laravel::Result<Response> {
     db::transaction(async |_| {
-        require_owner(workspace_id, user.id).await?;
-        let Some(member) = WorkspaceMember::find_for(workspace_id, member_id).await? else {
+        require_owner(&workspace_id, &auth).await?;
+        let Some(member) = WorkspaceMember::find_for(&workspace_id, &member_id).await? else {
             return Err(abort(404));
         };
         if member.role == WorkspaceRole::Owner {
@@ -96,18 +97,17 @@ pub async fn destroy(
         Ok(())
     })
     .await?;
-    Ok(member_response(&headers, workspace_id))
+    Ok(member_response(&headers, &workspace_id))
 }
 
-async fn require_owner(workspace_id: i64, user_id: u64) -> laravel::Result<()> {
-    let membership = lock_workspace(workspace_id, user_id).await?;
-    if membership.role != WorkspaceRole::Owner {
+async fn require_owner(workspace_id: &str, auth: &Auth<User>) -> laravel::Result<()> {
+    if lock_workspace(workspace_id, auth).await? == WorkspaceRole::Member {
         return Err(abort(403));
     }
     Ok(())
 }
 
-fn member_response(headers: &HeaderMap, workspace_id: i64) -> Response {
+fn member_response(headers: &HeaderMap, workspace_id: &str) -> Response {
     if headers.contains_key("x-inertia") {
         return_to_workspace(headers, workspace_id, None).into_response()
     } else {

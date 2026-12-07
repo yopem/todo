@@ -1,5 +1,10 @@
+export type ResourceStatus = "active" | "draft" | "in_trash"
+
+export type EditableStatus = Exclude<ResourceStatus, "in_trash">
+
 export interface Project {
-  id: number
+  id: string
+  status: ResourceStatus
   name: string
   color: string
 }
@@ -7,18 +12,20 @@ export interface Project {
 export type Label = Project
 
 export interface Section {
-  id: number
-  project_id: number
+  id: string
+  status: ResourceStatus
+  project_id: string
   name: string
 }
 
 export type Recurrence = "daily" | "weekly" | "monthly"
 
 export interface Task {
-  id: number
-  project_id: number | null
-  section_id: number | null
-  parent_id: number | null
+  id: string
+  status: ResourceStatus
+  project_id: string | null
+  section_id: string | null
+  parent_id: string | null
   title: string
   description: string | null
   due_date: string | null
@@ -28,7 +35,7 @@ export interface Task {
   recurrence: Recurrence | null
   priority: number
   completed: boolean
-  labels: number[]
+  labels: string[]
 }
 
 export interface WorkspaceData {
@@ -38,17 +45,19 @@ export interface WorkspaceData {
   tasks: Task[]
 }
 
-export type TaskDraft = Omit<Task, "id">
+export type TaskDraft = Omit<Task, "id" | "status"> & { status: EditableStatus }
 
 export type View =
   | "inbox"
   | "today"
   | "upcoming"
   | "completed"
+  | "drafts"
+  | "trash"
   | "priority"
   | "undated"
-  | `project:${number}`
-  | `label:${number}`
+  | `project:${string}`
+  | `label:${string}`
   | `filter:${string}`
 
 export type Layout = "list" | "board" | "calendar"
@@ -87,7 +96,7 @@ export function formatDate(date: Date, options: Intl.DateTimeFormatOptions) {
 }
 
 export function viewId(view: View, kind: "project" | "label") {
-  return view.startsWith(`${kind}:`) ? Number(view.split(":")[1]) : null
+  return view.startsWith(`${kind}:`) ? view.slice(kind.length + 1) : null
 }
 
 export function matchesView(task: Task, view: View, today: string) {
@@ -106,6 +115,9 @@ export function matchesView(task: Task, view: View, today: string) {
       return task.priority === 1
     case "undated":
       return task.due_date === null
+    case "drafts":
+    case "trash":
+      return false
     default: {
       const project = viewId(view, "project")
       const label = viewId(view, "label")
@@ -125,6 +137,7 @@ export function makeDraft(
   const label = viewId(view, "label")
 
   return {
+    status: view === "drafts" ? "draft" : "active",
     title: "",
     description: null,
     project_id: viewId(view, "project"),

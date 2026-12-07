@@ -8,3 +8,6 @@ pub mod tasks;
 pub mod workspace;
 #[path = "workspace-members.rs"]
 pub mod workspace_members;
+
+#[path = "resource-trash.rs"]
+pub mod resource_trash;

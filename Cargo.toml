@@ -17,6 +17,10 @@ laravel-rust = { version = "0.2", features = [
 ] }
 laravel_core = { package = "laravel-rust-core", version = "0.2" }
 mimalloc = "0.1"
+openidconnect = { version = "4.0.1", features = [
+  "timing-resistant-secret-traits",
+] }
+nid = "5.0.0"
 percent-encoding = "2.3"
 reqwest = { version = "0.13", default-features = false, features = [
   "rustls-no-provider",

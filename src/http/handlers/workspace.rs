@@ -1,20 +1,25 @@
-use laravel::auth::Authenticated;
+use laravel::auth::Auth;
 use laravel::http::{HeaderMap, Next, Request, middleware};
 use laravel::inertia::{self, Page, props};
+use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
 use laravel::{Result, abort};
 use serde::Serialize;
 
-use crate::models::{Label, Project, Section, Task, User, Workspace, WorkspaceMember, WorkspaceRole};
+use crate::config::services::auth_enabled;
+use crate::models::{
+    Label, Project, ResourceStatus, Section, Task, User, Workspace, WorkspaceMember, WorkspaceRole, new_id,
+};
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(anyone)]
 pub struct NamedColor {
     #[validate(required, max_length(255))]
     pub(super) name: Sometimes<String>,
     #[validate(required, max_length(32))]
     pub(super) color: Sometimes<String>,
+    pub(super) status: Sometimes<ResourceStatus>,
 }
 
 impl NamedColor {
@@ -30,16 +35,16 @@ impl NamedColor {
 struct TaskProp {
     #[serde(flatten)]
     task: Task,
-    labels: Vec<i64>,
+    labels: Vec<String>,
 }
 
 #[derive(serde::Deserialize)]
 pub struct WorkspaceParams {
-    pub workspace_id: i64,
+    pub workspace_id: String,
 }
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(anyone)]
 pub struct WorkspaceInput {
     #[validate(required, max_length(255))]
     name: String,
@@ -47,7 +52,7 @@ pub struct WorkspaceInput {
 
 #[derive(Serialize)]
 struct WorkspaceSummary {
-    id: i64,
+    id: String,
     name: String,
     role: WorkspaceRole,
 }
@@ -56,106 +61,131 @@ pub async fn home() -> Redirect {
     Redirect::to("/workspaces")
 }
 
-pub async fn index(user: Authenticated<User>) -> Result<Page> {
-    let memberships = WorkspaceMember::query()
-        .filter(WorkspaceMember::user_id.eq(user.id))
-        .get()
-        .await?;
-    let ids: Vec<_> = memberships.iter().map(|member| member.workspace_id).collect();
-    let mut roles: std::collections::HashMap<_, _> = memberships
-        .into_iter()
-        .map(|member| (member.workspace_id, member.role))
-        .collect();
-    let workspaces: Vec<_> = Workspace::query()
-        .filter(Workspace::id.is_in(ids.as_slice()))
+pub async fn index(auth: Auth<User>) -> Result<Page> {
+    let user = current_account(&auth).await?;
+    let mut query = Workspace::query()
         .order_by(Workspace::name.asc())
-        .order_by(Workspace::id.asc())
+        .order_by(Workspace::id.asc());
+    let mut roles = std::collections::HashMap::new();
+    if let Some(user) = &user {
+        roles = WorkspaceMember::query()
+            .filter(WorkspaceMember::user_id.eq(&user.id))
+            .get()
+            .await?
+            .into_iter()
+            .map(|member| (member.workspace_id, member.role))
+            .collect();
+        let ids: Vec<_> = roles.keys().cloned().collect();
+        query = query.filter(Workspace::id.is_in(ids.as_slice()));
+    }
+    let workspaces: Vec<_> = query
         .get()
         .await?
         .into_iter()
         .filter_map(|workspace| {
+            let role = if user.is_some() {
+                roles.remove(&workspace.id)?
+            } else {
+                WorkspaceRole::Owner
+            };
             Some(WorkspaceSummary {
                 id: workspace.id,
                 name: workspace.name,
-                role: roles.remove(&workspace.id)?,
+                role,
             })
         })
         .collect();
     Ok(inertia::render(
         "workspaces",
-        props! { workspaces, "userName" => &user.name },
+        props! { workspaces, "userName" => user.map(|user| user.name) },
     ))
 }
 
-pub async fn store(user: Authenticated<User>, Valid(input): Valid<WorkspaceInput>) -> Result<Redirect> {
-    let workspace = Workspace::create_with_owner(&input.name, user.id).await?;
+pub async fn store(auth: Auth<User>, Valid(input): Valid<WorkspaceInput>) -> Result<Redirect> {
+    let workspace = if let Some(user) = current_account(&auth).await? {
+        Workspace::create_with_owner(&input.name, &user.id).await?
+    } else {
+        create!(Workspace {
+            id: new_id(),
+            name: input.name.trim()
+        })
+        .await?
+    };
     Ok(Redirect::to(format!("/workspaces/{}", workspace.id)))
 }
 
 #[middleware]
 pub async fn require_member(
-    user: Authenticated<User>,
+    auth: Auth<User>,
     Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>,
     request: Request,
     next: Next,
 ) -> Result<Response> {
-    membership(workspace_id, user.id).await?;
+    membership(&workspace_id, &auth).await?;
     Ok(next.run(request).await)
 }
 
-pub async fn show(
-    user: Authenticated<User>,
-    Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>,
-) -> Result<Page> {
-    let member = membership(workspace_id, user.id).await?;
-    let workspace = Workspace::find_or_fail(workspace_id).await?;
-    let members = if member.role == WorkspaceRole::Owner {
-        super::workspace_members::index(workspace_id).await?
+pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>) -> Result<Page> {
+    let member = membership(&workspace_id, &auth).await?;
+    let role = member.as_ref().map_or(WorkspaceRole::Owner, |member| member.role);
+    let workspace = Workspace::find_or_fail(&workspace_id).await?;
+    let members = if role == WorkspaceRole::Owner {
+        super::workspace_members::index(&workspace_id).await?
     } else {
         Vec::new()
     };
     let projects = Project::query()
-        .filter(Project::workspace_id.eq(workspace_id))
+        .filter(Project::workspace_id.eq(&workspace_id))
+        .order_by(Project::sort_created_at.asc())
         .order_by(Project::id.asc())
         .get()
         .await?;
     let sections = Section::query()
-        .filter(Section::workspace_id.eq(workspace_id))
+        .filter(Section::workspace_id.eq(&workspace_id))
+        .order_by(Section::sort_created_at.asc())
         .order_by(Section::id.asc())
         .get()
         .await?;
     let labels = Label::query()
-        .filter(Label::workspace_id.eq(workspace_id))
+        .filter(Label::workspace_id.eq(&workspace_id))
+        .order_by(Label::sort_created_at.asc())
         .order_by(Label::id.asc())
         .get()
         .await?;
     let tasks: Vec<_> = Task::query()
-        .filter(Task::workspace_id.eq(workspace_id))
+        .filter(Task::workspace_id.eq(&workspace_id))
         .with(Task::task_labels)
+        .order_by(Task::sort_created_at.asc())
         .order_by(Task::id.asc())
         .get()
         .await?
         .into_iter()
         .map(|task| {
-            let mut labels: Vec<_> = task.task_labels.iter().map(|label| label.id).collect();
+            let mut labels: Vec<_> = task.task_labels.iter().map(|label| label.id.clone()).collect();
             labels.sort_unstable();
             TaskProp { task, labels }
         })
         .collect();
 
+    let active_task_ids =
+        laravel::db::query!("SELECT id FROM active_planner_tasks WHERE workspace_id = {workspace_id}")
+            .select_as::<String>()
+            .await?;
+
     Ok(inertia::render(
         "workspace",
         props! {
             projects, sections, labels, tasks, members,
+            "activeTaskIds" => active_task_ids,
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
-            "accountId" => member.user_id,
-            "role" => member.role,
+            "accountId" => member.map(|member| member.user_id),
+            "role" => role,
         },
     ))
 }
 
-pub(super) fn return_to_workspace(headers: &HeaderMap, workspace_id: i64, removed: Option<&str>) -> Redirect {
+pub(super) fn return_to_workspace(headers: &HeaderMap, workspace_id: &str, removed: Option<&str>) -> Redirect {
     let base = format!("/workspaces/{workspace_id}");
     let root = laravel::url::to("/");
     let origin = root.trim_end_matches('/');
@@ -174,8 +204,9 @@ pub(super) fn return_to_workspace(headers: &HeaderMap, workspace_id: i64, remove
 
 fn is_workspace_view(path: &str) -> bool {
     match path.split('/').collect::<Vec<_>>().as_slice() {
-        ["", "inbox" | "today" | "upcoming" | "completed"] | ["", "filters", "priority" | "no-date"] => true,
-        ["", "projects" | "labels", id] => id.parse::<i64>().is_ok(),
+        ["", "inbox" | "today" | "upcoming" | "completed" | "drafts" | "trash"]
+        | ["", "filters", "priority" | "no-date"] => true,
+        ["", "projects" | "labels", id] => id.parse::<nid::Nanoid>().is_ok(),
         ["", "filters", "saved", id] => {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
         }
@@ -183,17 +214,30 @@ fn is_workspace_view(path: &str) -> bool {
     }
 }
 
-async fn membership(workspace_id: i64, user_id: u64) -> Result<WorkspaceMember> {
-    WorkspaceMember::find_for(workspace_id, user_id)
+async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
+    if !auth_enabled() {
+        return Ok(None);
+    }
+    auth.user().await?.map(Some).ok_or_else(|| abort(401))
+}
+
+async fn membership(workspace_id: &str, auth: &Auth<User>) -> Result<Option<WorkspaceMember>> {
+    let Some(user) = current_account(auth).await? else {
+        return Ok(None);
+    };
+    WorkspaceMember::find_for(workspace_id, &user.id)
         .await?
+        .map(Some)
         .ok_or_else(|| abort(404))
 }
 
-pub(super) async fn lock_workspace(workspace_id: i64, user_id: u64) -> Result<WorkspaceMember> {
+pub(super) async fn lock_workspace(workspace_id: &str, auth: &Auth<User>) -> Result<WorkspaceRole> {
     Workspace::query()
         .filter(Workspace::id.eq(workspace_id))
         .lock_for_update()
         .first_or_fail()
         .await?;
-    membership(workspace_id, user_id).await
+    Ok(membership(workspace_id, auth)
+        .await?
+        .map_or(WorkspaceRole::Owner, |member| member.role))
 }

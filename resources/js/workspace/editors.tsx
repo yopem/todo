@@ -27,15 +27,23 @@ import {
 import { Text } from "@/components/ui/text"
 import { Textarea } from "@/components/ui/textarea"
 
-import { colors, type Task, type TaskDraft, type WorkspaceData } from "./domain"
+import {
+  colors,
+  type Task,
+  type TaskDraft,
+  type EditableStatus,
+  type ResourceStatus,
+  type WorkspaceData,
+} from "./domain"
 import { styles } from "./editor.styles"
 
 export interface EntryEditor {
   kind: "project" | "section" | "label"
-  id?: number
-  projectId?: number
+  id?: string
+  projectId?: string
   name?: string
   color?: string
+  status?: ResourceStatus
 }
 
 export function WorkspaceDialog({
@@ -105,7 +113,7 @@ function DeleteAction({
       onClick={onDelete}
       disabled={busy}
     >
-      Confirm delete {noun}
+      Confirm move {noun} to trash
     </Button>
   ) : (
     <Button
@@ -114,8 +122,31 @@ function DeleteAction({
       onClick={() => setConfirm(true)}
       disabled={busy}
     >
-      <Trash2 size={15} /> Delete {noun}
+      <Trash2 size={15} /> Move {noun} to trash
     </Button>
+  )
+}
+
+function StatusField({
+  value,
+  onChange,
+}: {
+  value: EditableStatus
+  onChange: (status: EditableStatus) => void
+}) {
+  return (
+    <Box xstyle={styles.field}>
+      <Label htmlFor="resource-status">Status</Label>
+      <Choice
+        id="resource-status"
+        value={value}
+        onChange={(status) => onChange(status === "draft" ? "draft" : "active")}
+        options={[
+          { value: "active", label: "Active" },
+          { value: "draft", label: "Draft" },
+        ]}
+      />
+    </Box>
   )
 }
 
@@ -167,8 +198,8 @@ export function TaskLabels({
   onChange,
 }: {
   labels: WorkspaceData["labels"]
-  selected: number[]
-  onChange: (labels: number[]) => void
+  selected: string[]
+  onChange: (labels: string[]) => void
 }) {
   if (labels.length === 0) return null
 
@@ -253,27 +284,40 @@ export function TaskEditor({
 }) {
   const form = useForm<TaskDraft>(draft)
   const fields = form.data
+  const selectedLabels = new Set(fields.labels)
 
   const children = task
-    ? data.tasks.filter((child) => child.parent_id === task.id)
+    ? data.tasks.filter(
+        (child) => child.parent_id === task.id && child.status !== "in_trash",
+      )
     : []
 
   const parent = data.tasks.find(
-    (candidate) => candidate.id === fields.parent_id,
+    (candidate) =>
+      candidate.id === fields.parent_id && candidate.status !== "in_trash",
   )
 
   const projectOptions = [
     { value: "none", label: "Inbox" },
-    ...data.projects.map((project) => ({
-      value: String(project.id),
-      label: project.name,
-    })),
+    ...data.projects
+      .filter(
+        (project) =>
+          project.status !== "in_trash" || project.id === fields.project_id,
+      )
+      .map((project) => ({
+        value: String(project.id),
+        label: project.name,
+      })),
   ]
 
   const sectionOptions = [
     { value: "none", label: "No section" },
     ...data.sections
-      .filter((section) => section.project_id === fields.project_id)
+      .filter(
+        (section) =>
+          section.project_id === fields.project_id &&
+          (section.status !== "in_trash" || section.id === fields.section_id),
+      )
       .map((section) => ({ value: String(section.id), label: section.name })),
   ]
 
@@ -303,6 +347,10 @@ export function TaskEditor({
       <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
+          <StatusField
+            value={form.data.status}
+            onChange={(status) => form.setData("status", status)}
+          />
           <Box xstyle={styles.field}>
             <Label htmlFor="task-title">Task name</Label>
             <Input
@@ -335,7 +383,7 @@ export function TaskEditor({
                   onChange={(value) =>
                     form.setData({
                       ...fields,
-                      project_id: value === "none" ? null : Number(value),
+                      project_id: value === "none" ? null : value,
                       section_id: null,
                     })
                   }
@@ -348,10 +396,7 @@ export function TaskEditor({
                   id="task-section"
                   value={String(fields.section_id ?? "none")}
                   onChange={(value) =>
-                    form.setData(
-                      "section_id",
-                      value === "none" ? null : Number(value),
-                    )
+                    form.setData("section_id", value === "none" ? null : value)
                   }
                   options={sectionOptions}
                 />
@@ -470,7 +515,10 @@ export function TaskEditor({
             />
           </Box>
           <TaskLabels
-            labels={data.labels}
+            labels={data.labels.filter(
+              (label) =>
+                label.status !== "in_trash" || selectedLabels.has(label.id),
+            )}
             selected={fields.labels}
             onChange={(labels) => form.setData("labels", labels)}
           />
@@ -526,14 +574,19 @@ export function NameEditor({
 }) {
   const { kind, id, projectId } = entry
 
+  const status: EditableStatus = entry.status === "draft" ? "draft" : "active"
+
   const initial =
     kind === "section"
-      ? { name: entry.name ?? "", project_id: projectId }
-      : { name: entry.name ?? "", color: entry.color ?? colors[0][0] }
+      ? { name: entry.name ?? "", project_id: projectId, status }
+      : { name: entry.name ?? "", color: entry.color ?? colors[0][0], status }
 
-  const form = useForm<{ name: string; color?: string; project_id?: number }>(
-    initial,
-  )
+  const form = useForm<{
+    name: string
+    color?: string
+    project_id?: string
+    status: EditableStatus
+  }>(initial)
 
   const url = `${base}/${kind}s`
   const options = { preserveScroll: true, onSuccess: onClose }
@@ -551,6 +604,10 @@ export function NameEditor({
       <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
+          <StatusField
+            value={form.data.status}
+            onChange={(status) => form.setData("status", status)}
+          />
           <Box xstyle={styles.field}>
             <Label htmlFor="entry-name">Name</Label>
             <Input
@@ -574,12 +631,12 @@ export function NameEditor({
           )}
           {id && kind === "project" && (
             <Text tone="muted" size="small">
-              Deleting this project also deletes its sections and tasks.
+              Moving this project to trash also hides its sections and tasks.
             </Text>
           )}
           {id && kind === "section" && (
             <Text tone="muted" size="small">
-              Deleting this section moves its tasks to the main project list.
+              Moving this section to trash also hides its tasks.
             </Text>
           )}
         </DialogPanel>

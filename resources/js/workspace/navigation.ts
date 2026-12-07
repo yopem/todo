@@ -5,6 +5,8 @@ const paths = new Map<View, string>([
   ["today", "/today"],
   ["upcoming", "/upcoming"],
   ["completed", "/completed"],
+  ["drafts", "/drafts"],
+  ["trash", "/trash"],
   ["priority", "/filters/priority"],
   ["undated", "/filters/no-date"],
 ])
@@ -73,14 +75,14 @@ export function workspaceLocation(base: string, url: string) {
   const { pathname, searchParams } = new URL(url, "http://localhost")
   const path = pathname.slice(base.length).replace(/\/$/, "")
   const builtIn = Array.from(paths).find(([, href]) => href === path)?.[0]
-  const project = path.match(/^\/projects\/([1-9]\d*)$/)?.[1]
-  const label = path.match(/^\/labels\/([1-9]\d*)$/)?.[1]
+  const project = path.match(/^\/projects\/([\w-]{21})$/)?.[1]
+  const label = path.match(/^\/labels\/([\w-]{21})$/)?.[1]
   const filter = path.match(/^\/filters\/saved\/([\w-]+)$/)?.[1]
 
   const view: View = project
-    ? `project:${Number(project)}`
+    ? `project:${project}`
     : label
-      ? `label:${Number(label)}`
+      ? `label:${label}`
       : filter
         ? `filter:${filter}`
         : (builtIn ?? "today")

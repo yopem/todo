@@ -20,9 +20,11 @@ const styles = stylex.create({
 })
 
 export function Workspaces({
+  authEnabled,
   workspaces,
 }: {
-  workspaces: { id: number; name: string }[]
+  authEnabled: boolean
+  workspaces: { id: string; name: string }[]
 }) {
   return (
     <Box render={<main />}>
@@ -31,15 +33,19 @@ export function Workspaces({
         <HStack>
           <Heading render={<h1 />}>Workspaces</Heading>
           <ThemeSwitcher />
-          <Form method="post" action="/logout">
-            <Button variant="outline" type="submit">
-              Sign out
-            </Button>
-          </Form>
+          {authEnabled && (
+            <Form method="post" action="/auth/logout">
+              <Button variant="outline" type="submit">
+                Sign out
+              </Button>
+            </Form>
+          )}
         </HStack>
         {workspaces.length === 0 ? (
           <Text tone="muted">
-            Create a workspace or ask an owner to add you.
+            {authEnabled
+              ? "Create a workspace or ask an owner to add you."
+              : "Create a workspace to get started."}
           </Text>
         ) : (
           <Box render={<ul />} aria-label="Your workspaces">

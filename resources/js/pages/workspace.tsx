@@ -52,6 +52,7 @@ import {
   workspaceLocation,
   type CalendarPeriod,
 } from "@/workspace/navigation"
+import { ResourceLifecycle } from "@/workspace/resource-lifecycle"
 import { SavedFilterEditor } from "@/workspace/saved-filter-editor"
 import {
   readSavedFilters,
@@ -75,6 +76,8 @@ const names: Partial<Record<View, string>> = {
   inbox: "Inbox",
   upcoming: "Upcoming",
   completed: "Completed",
+  drafts: "Drafts",
+  trash: "Trash",
   priority: "Priority 1",
   undated: "No date",
 }
@@ -83,6 +86,8 @@ const subtitles: Partial<Record<View, string>> = {
   inbox: "A place to capture tasks before you organize them.",
   upcoming: "See what is scheduled and make time for what comes next.",
   completed: "Review what you finished or reopen a task.",
+  drafts: "Edit drafts and set them to Active when ready.",
+  trash: "Restore items or delete them permanently.",
   priority: "Tasks with your highest priority.",
   undated: "Tasks that do not have a date yet.",
 }
@@ -96,7 +101,7 @@ const layouts = [
 function taskGroups(
   data: WorkspaceData,
   view: View,
-  projectId: number | null,
+  projectId: string | null,
   today: string,
   filter?: SavedFilter,
 ): Group[] {
@@ -126,6 +131,7 @@ function taskGroups(
         .map((section) => ({
           id: section.id,
           name: section.name,
+          status: section.status,
           tasks: tasks.filter((task) => task.section_id === section.id),
         })),
     ]
@@ -246,8 +252,9 @@ function WeekPreview({
 }
 
 interface WorkspaceProps extends WorkspaceData {
-  accountId: number
-  workspaceId: number
+  activeTaskIds: string[]
+  accountId: string | null
+  workspaceId: string
   workspaceName: string
   role: "owner" | "member"
   members: Member[]
@@ -262,9 +269,28 @@ export function Workspace(data: WorkspaceProps) {
   )
 }
 
-function WorkspaceContent({ data }: { data: WorkspaceProps }) {
+function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
+  const projectIds = new Set(
+    all.projects
+      .filter(({ status }) => status === "active")
+      .map(({ id }) => id),
+  )
+
+  const activeTaskIds = new Set(all.activeTaskIds)
+
+  const data = {
+    ...all,
+    projects: all.projects.filter(({ id }) => projectIds.has(id)),
+    sections: all.sections.filter(
+      ({ status, project_id }) =>
+        status === "active" && projectIds.has(project_id),
+    ),
+    labels: all.labels.filter(({ status }) => status === "active"),
+    tasks: all.tasks.filter(({ id }) => activeTaskIds.has(id)),
+  }
+
   const base = `/workspaces/${data.workspaceId}`
-  const scope = `${data.accountId}:${data.workspaceId}`
+  const scope = `${data.accountId ?? "anonymous"}:${data.workspaceId}`
   const [showMembers, setShowMembers] = useState(false)
   const browserReady = useBrowserReady()
   const { url, props } = usePage<{ renderDate: string }>()
@@ -296,7 +322,8 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
   const layout = unavailable ? "list" : location.layout
   const groups = taskGroups(data, view, project?.id ?? null, today, filter)
   const done = view === "completed"
-  const showAdd = !done && !filter && !unavailable
+  const lifecycleView = view === "drafts" || view === "trash"
+  const showAdd = !done && !filter && !unavailable && view !== "trash"
   const count = groups.reduce((total, group) => total + group.tasks.length, 0)
   const empty = count === 0 && !project && view !== "upcoming"
 
@@ -373,9 +400,11 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
   }
 
   function editTask(task: Task) {
+    if (task.status === "in_trash") return
+
     setSearch(false)
-    const { id: _id, ...draft } = task
-    setEditor({ task, draft })
+    const { id: _id, status, ...draft } = task
+    setEditor({ task, draft: { ...draft, status } })
   }
 
   function updateTask(
@@ -396,8 +425,8 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
     changeView("upcoming", "calendar", key)
   }
 
-  function editSection(id: number) {
-    const section = data.sections.find((item) => item.id === id)
+  function editSection(id: string) {
+    const section = all.sections.find((item) => item.id === id)
 
     if (section)
       setEntry({
@@ -405,6 +434,7 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
         id,
         projectId: section.project_id,
         name: section.name,
+        status: section.status,
       })
   }
 
@@ -592,6 +622,7 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
             </Text>
           )}
           {browserReady &&
+            !lifecycleView &&
             !unavailable &&
             data.tasks.some(
               (task) => !task.completed && task.reminder_minutes != null,
@@ -602,7 +633,17 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
                 onEdit={editTask}
               />
             )}
-          {!unavailable && (
+          {lifecycleView && (
+            <ResourceLifecycle
+              base={base}
+              data={all}
+              view={view}
+              onEditTask={editTask}
+              onEditEntry={setEntry}
+              onEditSection={editSection}
+            />
+          )}
+          {!lifecycleView && !unavailable && (
             <Box xstyle={[styles.body, view === "today" && styles.todayBody]}>
               <Box>
                 {layout === "calendar" ? (
@@ -689,7 +730,7 @@ function WorkspaceContent({ data }: { data: WorkspaceProps }) {
           key={`${editor.task?.id ?? "new"}:${editor.draft.parent_id ?? ""}`}
           task={editor.task}
           draft={editor.draft}
-          data={data}
+          data={all}
           onClose={() => setEditor(undefined)}
           onEditTask={editTask}
           onAddChild={(parent) =>

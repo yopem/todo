@@ -7,40 +7,62 @@ use serde::{Deserialize, Serialize};
 
 #[model]
 pub struct Project {
-    pub id: i64,
+    pub id: String,
+    #[default]
+    pub status: ResourceStatus,
+    #[default]
     #[serde(skip)]
-    pub workspace_id: i64,
+    pub sort_created_at: laravel::time::Timestamp,
+    #[serde(skip)]
+    pub workspace_id: String,
     pub name: String,
     pub color: String,
 }
 
 #[model]
 pub struct Section {
-    pub id: i64,
+    pub id: String,
+    #[default]
+    pub status: ResourceStatus,
+    #[default]
     #[serde(skip)]
-    pub workspace_id: i64,
-    pub project_id: i64,
+    pub sort_created_at: laravel::time::Timestamp,
+    #[serde(skip)]
+    pub workspace_id: String,
+    pub project_id: String,
     pub name: String,
 }
 
 #[model]
 pub struct Label {
-    pub id: i64,
+    pub id: String,
+    #[default]
+    pub status: ResourceStatus,
+    #[default]
     #[serde(skip)]
-    pub workspace_id: i64,
+    pub sort_created_at: laravel::time::Timestamp,
+    #[serde(skip)]
+    pub workspace_id: String,
     pub name: String,
     pub color: String,
 }
 
 #[model]
 pub struct Task {
-    pub id: i64,
+    pub id: String,
+    #[default]
+    pub status: ResourceStatus,
+    #[default]
     #[serde(skip)]
-    pub workspace_id: i64,
-    pub project_id: Option<i64>,
-    pub section_id: Option<i64>,
-    pub parent_id: Option<i64>,
+    pub sort_created_at: laravel::time::Timestamp,
+    #[serde(skip)]
+    pub workspace_id: String,
+    pub project_id: Option<String>,
+    pub section_id: Option<String>,
+    pub parent_id: Option<String>,
     pub title: String,
+    #[serde(skip)]
+    pub legacy_calendar_uid: Option<String>,
     pub description: Option<String>,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
@@ -59,10 +81,19 @@ pub struct Task {
 }
 
 impl Task {
-    pub(crate) async fn sync_labels(&self, labels: Vec<i64>) -> laravel::Result<()> {
+    pub(crate) fn active_in_workspace(workspace_id: &str) -> db::Condition {
+        Task::workspace_id.eq(workspace_id)
+            & db::col("id").is_in(
+                db::table("active_planner_tasks")
+                    .select(["id"])
+                    .filter(db::col("workspace_id").eq(workspace_id)),
+            )
+    }
+
+    pub(crate) async fn sync_labels(&self, labels: Vec<String>) -> laravel::Result<()> {
         let links: Vec<_> = labels
             .into_iter()
-            .map(|id| (id, db::values! { workspace_id: self.workspace_id }))
+            .map(|id| (id, db::values! { workspace_id: &self.workspace_id }))
             .collect();
         self.task_labels().sync(links).await?;
         Ok(())
@@ -91,11 +122,12 @@ impl Task {
             invalid!(due_date => "The next due date is out of range.");
         };
         self.load(Task::task_labels).await?;
-        let labels: Vec<_> = self.task_labels.iter().map(|label| label.id).collect();
+        let labels: Vec<_> = self.task_labels.iter().map(|label| label.id.clone()).collect();
         let next = create!(Task {
-            workspace_id: self.workspace_id,
-            project_id: self.project_id,
-            section_id: self.section_id,
+            id: crate::models::new_id(),
+            workspace_id: &self.workspace_id,
+            project_id: &self.project_id,
+            section_id: &self.section_id,
             parent_id: None,
             title: &self.title,
             description: &self.description,
@@ -119,4 +151,12 @@ pub enum Recurrence {
     Daily,
     Weekly,
     Monthly,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceStatus {
+    Active,
+    Draft,
+    InTrash,
 }

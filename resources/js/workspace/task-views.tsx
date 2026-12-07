@@ -51,7 +51,7 @@ import {
 import { styles } from "./views.styles"
 
 export interface Group {
-  id: number | null
+  id: string | null
   name: string
   tasks: Task[]
   date?: string
@@ -188,7 +188,7 @@ export function TaskGroups({
   content: TaskContent
   board: boolean
   showAdd: boolean
-  onEditSection?: (id: number) => void
+  onEditSection?: (id: string) => void
 }) {
   return (
     <Box

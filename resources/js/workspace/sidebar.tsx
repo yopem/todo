@@ -4,6 +4,8 @@ import {
   CalendarDays,
   CalendarRange,
   CircleCheck,
+  FilePenLine,
+  Trash2,
   Flag,
   Filter,
   Hash,
@@ -33,6 +35,8 @@ const navigation = [
   { view: "today", name: "Today", icon: CalendarDays },
   { view: "upcoming", name: "Upcoming", icon: CalendarRange },
   { view: "completed", name: "Completed", icon: CircleCheck },
+  { view: "drafts", name: "Drafts", icon: FilePenLine },
+  { view: "trash", name: "Trash", icon: Trash2 },
 ] as const
 
 export function Sidebar({

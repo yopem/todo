@@ -1,11 +1,20 @@
 use laravel::prelude::*;
 use laravel::time::Dates;
 
-use crate::models::Task;
+use crate::config::services::auth_enabled;
+use crate::models::{Task, Workspace};
 
-pub async fn show(Params(workspace_id): Params<i64>) -> laravel::Result<Response> {
+pub async fn show(Params(workspace_id): Params<String>) -> laravel::Result<Response> {
+    if !auth_enabled()
+        && !Workspace::query()
+            .filter(Workspace::id.eq(&workspace_id))
+            .exists()
+            .await?
+    {
+        return Err(laravel::abort(404));
+    }
     let tasks = Task::query()
-        .filter(Task::workspace_id.eq(workspace_id) & Task::completed.eq(false) & Task::due_date.is_not_null())
+        .filter(Task::active_in_workspace(&workspace_id) & Task::completed.eq(false) & Task::due_date.is_not_null())
         .order_by(Task::due_date.asc())
         .order_by(Task::id.asc())
         .get()
@@ -18,7 +27,10 @@ pub async fn show(Params(workspace_id): Params<i64>) -> laravel::Result<Response
         let Some(date) = task.due_date else { continue };
         let date = date.replace('-', "");
         calendar.push_str("BEGIN:VEVENT\r\n");
-        line(&mut calendar, "UID", &format!("task-{}@todo.local", task.id));
+        let uid = task
+            .legacy_calendar_uid
+            .unwrap_or_else(|| format!("task-{}@todo.local", task.id));
+        line(&mut calendar, "UID", &uid);
         line(&mut calendar, "DTSTAMP", &stamp);
         if let Some(time) = task.due_time {
             line(&mut calendar, "DTSTART", &format!("{date}T{}00", time.replace(':', "")));

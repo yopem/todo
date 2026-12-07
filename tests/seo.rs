@@ -4,7 +4,7 @@ use laravel::testing::prelude::*;
 #[laravel::test]
 async fn search_metadata_lists_only_the_public_about_page(app: Application) {
     let user = User::factory().create().await.unwrap();
-    let workspace = Workspace::create_with_owner("Test workspace", user.id).await.unwrap();
+    let workspace = Workspace::create_with_owner("Test workspace", &user.id).await.unwrap();
     let path = format!("/workspaces/{}", workspace.id);
     let origin = app.config().app.url.trim_end_matches('/');
     let canonical = format!("{origin}/about");

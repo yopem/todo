@@ -1,28 +1,43 @@
-use app::models::User;
+use app::models::{User, Workspace};
 use laravel::testing::prelude::*;
 
-#[laravel::test]
-async fn account_signs_in_and_signs_out(app: Application) {
-    let user = User::factory().create().await.unwrap();
-    let login = app.get("/login").await;
-    login.assert_ok();
-    assert_eq!(login.assert_inertia().page().component, "login");
+fn enabled() -> Application {
+    app::testing::configure()
+        .with_envs([("AUTH_MODE", "true"), ("TINYAUTH_APPURL", "")])
+        .create()
+}
 
-    let session = app
-        .post("/login")
-        .with_cookies_from(&login)
-        .json(json!({"email": user.email.to_uppercase(), "password": "password"}))
-        .await;
-    session.assert_redirect_to("/");
-    app.get("/login")
-        .with_cookies_from(&session)
+fn uppercase() -> Application {
+    app::testing::configure().with_env("AUTH_MODE", "TRUE").create()
+}
+
+#[laravel::test(app = enabled)]
+async fn enabled_mode_gates_pages_and_direct_requests(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let outsider = User::factory().create().await?;
+    let workspace = Workspace::create_with_owner("Private", &owner.id).await?;
+    let path = format!("/workspaces/{}", workspace.id);
+
+    app.get(&path).await.assert_redirect_to("/auth/login");
+    app.get(format!("{path}/calendar.ics"))
+        .header("Accept", "application/json")
         .await
-        .assert_redirect_to("/");
-
-    let logout = app.post("/logout").with_cookies_from(&session).await;
-    logout.assert_redirect_to("/login");
-    app.get("/login").with_cookies_from(&logout).await.assert_ok();
-    app.get("/login").with_cookies_from(&session).await.assert_ok();
+        .assert_unauthorized();
+    app.post(format!("{path}/tasks"))
+        .json(json!({"title": "Not authorized"}))
+        .await
+        .assert_unauthorized();
+    app.get(&path).acting_as(&outsider).await.assert_not_found();
+    app.get(&path).acting_as(&owner).await.assert_ok();
+    app.post("/login")
+        .json(json!({"email":owner.email,"password":"password"}))
+        .await
+        .assert_status(405);
+    app.get("/auth/callback?code=untrusted&state=untrusted")
+        .await
+        .assert_status(400);
+    app.get("/auth/login").await.assert_status(503);
+    Ok(())
 }
 
 #[laravel::test]
@@ -36,23 +51,36 @@ async fn operator_can_create_an_account_without_passing_a_password_as_an_argumen
         .assert_output_missing("local-test-secret")
         .assert_error_output_missing("local-test-secret");
 
-    app.post("/login")
-        .json(json!({"email": "member@todo.example", "password": "local-test-secret"}))
+    let user = User::first_where(User::email.eq("member@todo.example"))
         .await
-        .assert_redirect_to("/");
+        .unwrap()
+        .unwrap();
+    assert_eq!(user.name, "Todo member");
 }
 
-#[laravel::test]
-async fn sign_in_rejects_invalid_credentials_and_limits_attempts(app: Application) {
-    let user = User::factory().create().await.unwrap();
-    for _ in 0..5 {
-        app.post("/login")
-            .json(json!({"email": user.email, "password": "incorrect"}))
-            .await
-            .assert_status(422);
-    }
-    app.post("/login")
-        .json(json!({"email": user.email, "password": "password"}))
+async fn use_workspace_anonymously(app: Application) {
+    let list = app.get("/workspaces").await;
+    list.assert_ok();
+    let created = app.post("/workspaces").form([("name", "Open workspace")]).await;
+    created.assert_redirect();
+    let location = created.headers()["location"].to_str().unwrap();
+    app.get(location).await.assert_ok();
+    app.post(format!("{location}/tasks"))
+        .form([("title", "Open task")])
         .await
-        .assert_status(429);
+        .assert_redirect_to(location);
+    app.get(format!("{location}/calendar.ics")).await.assert_ok();
+    app.get("/auth/login").await.assert_not_found();
+    app.get("/auth/callback").await.assert_not_found();
+    app.post("/auth/logout").await.assert_not_found();
+}
+
+#[laravel::test(app = uppercase)]
+async fn uppercase_true_is_anonymous(app: Application) {
+    use_workspace_anonymously(app).await;
+}
+
+#[laravel::test(app = app::testing::create)]
+async fn missing_mode_is_anonymous(app: Application) {
+    use_workspace_anonymously(app).await;
 }

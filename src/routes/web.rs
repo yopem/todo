@@ -1,24 +1,24 @@
-use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    calendar_feed, labels, projects, sections, session, sitemap, tasks, workspace, workspace_members,
+    calendar_feed, labels, projects, resource_trash, sections, session, sitemap, tasks, workspace, workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
-    route.middleware(RedirectIfAuthenticated).group(|route| {
-        route.get("/login", session::create);
-        route
-            .post("/login", session::store)
-            .middleware(Throttle::per_minute(5).bucket("login"));
-    });
-    route.post("/logout", session::destroy);
+    route.get("/login", session::signed_out);
+    route
+        .get("/auth/login", session::create)
+        .middleware(Throttle::per_minute(15).bucket("oidc-start"));
+    route
+        .get("/auth/callback", session::store)
+        .middleware(Throttle::per_minute(30).bucket("oidc-callback"));
+    route.post("/auth/logout", session::destroy);
     route.get("/about", sitemap::about);
     route.get("/sitemap.xml", sitemap::show);
     route.get("/robots.txt", sitemap::robots);
 
-    route.middleware(Authenticate).group(|route| {
+    route.middleware(session::require_account).group(|route| {
         route.get("/", workspace::home);
         route.get("/workspaces", workspace::index);
         route.post("/workspaces", workspace::store);
@@ -53,6 +53,8 @@ pub fn routes(route: &mut Router) {
                 route.post("/labels", labels::store);
                 route.patch("/labels/{id}", labels::update);
                 route.delete("/labels/{id}", labels::destroy);
+                route.delete("/{resource}/{id}/trash", resource_trash::destroy);
+                route.delete("/{resource}/{id}/permanent", resource_trash::purge);
             });
     });
 
@@ -61,11 +63,13 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<PreventRequestForgery>();
 }
 
-const VIEWS: [&str; 9] = [
+const VIEWS: [&str; 11] = [
     "/inbox",
     "/today",
     "/upcoming",
     "/completed",
+    "/drafts",
+    "/trash",
     "/projects/{id}",
     "/labels/{id}",
     "/filters/priority",

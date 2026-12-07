@@ -35,6 +35,7 @@ async fn create_user(console: &mut Console) -> laravel::Result<()> {
         .await?;
 
     create!(User {
+        id: crate::models::new_id(),
         name: &account.name,
         email: &account.email,
         password: &password,

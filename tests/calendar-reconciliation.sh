@@ -51,20 +51,20 @@ done
 sql() { psql "$DATABASE_URL" -XAtq -v ON_ERROR_STOP=1 "$@"; }
 assert_sql() { local value; value=$(sql -c "$1"); if [[ "$value" != "$2" ]]; then printf 'Unexpected SQL result: %s != %s\n' "$value" "$2" >&2; exit 1; fi; }
 sql <<'SQL'
-INSERT INTO workspaces (id, name, created_at, updated_at) VALUES (10,'Local',now(),now()), (20,'Other',now(),now());
-INSERT INTO projects (id,workspace_id,name,color) VALUES (101,10,'Project','blue');
-INSERT INTO sections (id,workspace_id,project_id,name) VALUES (102,10,101,'Section');
-INSERT INTO labels (id,workspace_id,name,color) VALUES (103,10,'Label','red');
+INSERT INTO workspaces (id, name, created_at, updated_at) VALUES ('fixture-workspace-one','Local',now(),now()), ('fixture-workspace-two','Other',now(),now());
+INSERT INTO projects (id,workspace_id,name,color) VALUES ('fixture-project-prima','fixture-workspace-one','Project','blue');
+INSERT INTO sections (id,workspace_id,project_id,name) VALUES ('fixture-section-prima','fixture-workspace-one','fixture-project-prima','Section');
+INSERT INTO labels (id,workspace_id,name,color) VALUES ('fixture-label-primary','fixture-workspace-one','Label','red');
 INSERT INTO tasks (id,workspace_id,title,priority,completed,project_id,section_id,parent_id,due_date,due_time,reminder_minutes,recurrence)
-VALUES (201,10,'Parent',4,false,101,102,NULL,NULL,NULL,NULL,NULL),
-       (202,10,'Local title',2,true,101,102,201,'2030-01-01','09:00',30,NULL),
-       (203,10,'Recurring',4,false,NULL,NULL,NULL,'2030-01-01',NULL,NULL,'daily'),
-       (204,20,'Private',4,false,NULL,NULL,NULL,'2030-01-01',NULL,NULL,NULL);
-INSERT INTO label_task (workspace_id,label_id,task_id) VALUES (10,103,202);
+VALUES ('fixture-task-parent--','fixture-workspace-one','Parent',4,false,'fixture-project-prima','fixture-section-prima',NULL,NULL,NULL,NULL,NULL),
+       ('fixture-task-mapped--','fixture-workspace-one','Local title',2,true,'fixture-project-prima','fixture-section-prima','fixture-task-parent--','2030-01-01','09:00',30,NULL),
+       ('fixture-task-recurrin','fixture-workspace-one','Recurring',4,false,NULL,NULL,NULL,'2030-01-01',NULL,NULL,'daily'),
+       ('fixture-task-private-','fixture-workspace-two','Private',4,false,NULL,NULL,NULL,'2030-01-01',NULL,NULL,NULL);
+INSERT INTO label_task (workspace_id,label_id,task_id) VALUES ('fixture-workspace-one','fixture-label-primary','fixture-task-mapped--');
 SQL
 sync() {
     local expected=$1 code=0
-    "$binary" calendar:sync "${2:-10}" "$calendar" owner > command.log 2>&1 || code=$?
+    "$binary" calendar:sync "${2:-fixture-workspace-one}" "$calendar" owner > command.log 2>&1 || code=$?
     if [[ $code != "$expected" ]]; then printf 'Unexpected sync exit: %s != %s\n' "$code" "$expected" >&2; head -20 command.log >&2; exit 1; fi
     if grep -Fq -- "$TODO_CALDAV_PASSWORD" command.log; then printf 'Calendar password appeared in command output\n' >&2; exit 1; fi
 }
@@ -74,62 +74,69 @@ put() {
         "$uid" "$start" "$summary" "$extra" | dav -o /dev/null -w '%{http_code}' -X PUT -H 'Content-Type: text/calendar' --data-binary @- "$calendar$member")
     [[ $code == 201 || $code == 204 ]]
 }
-body() { dav -f "$calendar$1" | tr -d '\r'; }
+body() {
+    dav -f "$calendar$1" | python3 -c 'import re, sys; sys.stdout.buffer.write(re.sub(rb"\r\n[ \t]", b"", sys.stdin.buffer.read()).replace(b"\r", b""))'
+}
 put imported.ics remote-id 'Remote new'
 put recurring.ics unsupported-id 'Unsupported' $'RRULE:FREQ=DAILY\r\n'
 unsupported=$(body recurring.ics)
 sync 0
-href=$(sql -c 'SELECT href FROM calendar_sync_events WHERE workspace_id=10 AND task_id=202')
+href=$(sql -c "SELECT href FROM calendar_sync_events WHERE workspace_id='fixture-workspace-one' AND task_id='fixture-task-mapped--'")
 member=${href##*/}
-uid=$(sql -c 'SELECT uid FROM calendar_sync_events WHERE workspace_id=10 AND task_id=202')
+uid=$(sql -c "SELECT uid FROM calendar_sync_events WHERE workspace_id='fixture-workspace-one' AND task_id='fixture-task-mapped--'")
 [[ -n $member && -n $uid ]]
 [[ $(body "$member") == *'SUMMARY:Local title'* ]]
 [[ $(body recurring.ics) == "$unsupported" ]]
 assert_sql 'SELECT count(*) FROM calendar_sync_events' 2
-assert_sql "SELECT count(*) FROM tasks WHERE workspace_id=10 AND title='Remote new'" 1
+assert_sql "SELECT count(*) FROM tasks WHERE workspace_id='fixture-workspace-one' AND title='Remote new'" 1
 sync 0
-assert_sql "SELECT count(*) FROM tasks WHERE workspace_id=10 AND title='Remote new'" 1
-sync 1 20
+assert_sql "SELECT count(*) FROM tasks WHERE workspace_id='fixture-workspace-one' AND title='Remote new'" 1
+sync 1 fixture-workspace-two
 assert_sql 'SELECT count(*) FROM calendar_sync_connections' 1
 printf '%s\n' 'PASS: first run, idempotence, unsupported events, workspace isolation'
 
+sql -c "UPDATE tasks SET status='draft' WHERE id='fixture-task-parent--'"
 put "$member" "$uid" 'Remote edit'
+sync 2
+assert_sql "SELECT title FROM tasks WHERE id='fixture-task-mapped--'" 'Local title'
+[[ $(body "$member") == *'SUMMARY:Remote edit'* ]]
+sql -c "UPDATE tasks SET status='active' WHERE id='fixture-task-parent--'"
 sync 0
-assert_sql "SELECT concat_ws(',',title,completed,priority,project_id,section_id,parent_id,reminder_minutes) FROM tasks WHERE id=202" 'Remote edit,t,2,101,102,201,30'
-assert_sql 'SELECT label_id FROM label_task WHERE workspace_id=10 AND task_id=202' 103
+assert_sql "SELECT concat_ws(',',title,completed,priority,project_id,section_id,parent_id,reminder_minutes) FROM tasks WHERE id='fixture-task-mapped--'" 'Remote edit,t,2,fixture-project-prima,fixture-section-prima,fixture-task-parent--,30'
+assert_sql "SELECT label_id FROM label_task WHERE workspace_id='fixture-workspace-one' AND task_id='fixture-task-mapped--'" 'fixture-label-primary'
 put "$member" "$uid" 'All day' '' 'DTSTART;VALUE=DATE:20300101'
 sync 2
 grep -Fq 'requires a timed event' command.log
-assert_sql "SELECT concat_ws(',',due_time,reminder_minutes) FROM tasks WHERE id=202" '09:00,30'
+assert_sql "SELECT concat_ws(',',due_time,reminder_minutes) FROM tasks WHERE id='fixture-task-mapped--'" '09:00,30'
 put "$member" "$uid" 'Remote edit'
-sql -c "UPDATE tasks SET title='Local edit' WHERE id=202"
+sql -c "UPDATE tasks SET title='Local edit' WHERE id='fixture-task-mapped--'"
 sync 0
 [[ $(body "$member") == *'SUMMARY:Local edit'* ]]
 [[ $(body "$member") == *"UID:$uid"* ]]
-sql -c "UPDATE tasks SET title='Same edit' WHERE id=202"
+sql -c "UPDATE tasks SET title='Same edit' WHERE id='fixture-task-mapped--'"
 put "$member" "$uid" 'Same edit'
 sync 0
-sql -c "UPDATE tasks SET title='Local divergence' WHERE id=202"
+sql -c "UPDATE tasks SET title='Local divergence' WHERE id='fixture-task-mapped--'"
 put "$member" "$uid" 'Remote divergence'
 sync 2
-assert_sql 'SELECT title FROM tasks WHERE id=202' 'Local divergence'
+assert_sql "SELECT title FROM tasks WHERE id='fixture-task-mapped--'" 'Local divergence'
 [[ $(body "$member") == *'SUMMARY:Remote divergence'* ]]
 printf '%s\n' 'PASS: pulls retain Todo metadata, pushes retain identity, divergent edits retain both versions'
 
 # Reproduce the durable state left by a create whose response did not arrive.
-sql -c 'UPDATE calendar_sync_events SET pending=accepted, accepted=NULL WHERE task_id=202'
+sql -c "UPDATE calendar_sync_events SET pending=accepted, accepted=NULL WHERE task_id='fixture-task-mapped--'"
 sync 2
 grep -Fq 'pending write not confirmed' command.log
-assert_sql 'SELECT count(*) FROM calendar_sync_events WHERE task_id=202 AND accepted IS NULL AND pending IS NOT NULL' 1
-sql -c "UPDATE tasks SET title='Same edit' WHERE id=202"
+assert_sql "SELECT count(*) FROM calendar_sync_events WHERE task_id='fixture-task-mapped--' AND accepted IS NULL AND pending IS NOT NULL" 1
+sql -c "UPDATE tasks SET title='Same edit' WHERE id='fixture-task-mapped--'"
 put "$member" "$uid" 'Same edit'
 sync 0
-assert_sql 'SELECT count(*) FROM calendar_sync_events WHERE task_id=202 AND accepted IS NOT NULL AND pending IS NULL' 1
-sql -c 'UPDATE calendar_sync_events SET pending=accepted, accepted=NULL WHERE task_id=202'
+assert_sql "SELECT count(*) FROM calendar_sync_events WHERE task_id='fixture-task-mapped--' AND accepted IS NOT NULL AND pending IS NULL" 1
+sql -c "UPDATE calendar_sync_events SET pending=accepted, accepted=NULL WHERE task_id='fixture-task-mapped--'"
 [[ $(dav -o /dev/null -w '%{http_code}' -X DELETE "$calendar$member") == 200 || $(dav -o /dev/null -w '%{http_code}' "$calendar$member") == 404 ]]
 sync 2
 [[ $(dav -o /dev/null -w '%{http_code}' "$calendar$member") == 404 ]]
-assert_sql 'SELECT count(*) FROM tasks WHERE id=202' 1
+assert_sql "SELECT count(*) FROM tasks WHERE id='fixture-task-mapped--'" 1
 put moved.ics "$uid" 'Moved'
 sync 2
 assert_sql "SELECT count(*) FROM tasks WHERE title='Moved'" 0
@@ -139,15 +146,15 @@ sync 2
 printf '%s\n' 'PASS: uncertain create, missing and moved resources, both deletion directions'
 
 kill -STOP "$pid"
-"$binary" calendar:sync 10 "$calendar" owner > first-sync.log 2>&1 &
+"$binary" calendar:sync fixture-workspace-one "$calendar" owner > first-sync.log 2>&1 &
 first_sync=$!
 for _ in {1..50}; do
     kill -0 "$first_sync"
-    if [[ $(sql -c 'SELECT running FROM calendar_sync_connections WHERE workspace_id=10') == t ]]; then break; fi
+    if [[ $(sql -c "SELECT running FROM calendar_sync_connections WHERE workspace_id='fixture-workspace-one'") == t ]]; then break; fi
     sleep 0.1
 done
-assert_sql 'SELECT running FROM calendar_sync_connections WHERE workspace_id=10' t
-sql -c "SET lock_timeout='1s'; UPDATE tasks SET title=title WHERE id=202"
+assert_sql "SELECT running FROM calendar_sync_connections WHERE workspace_id='fixture-workspace-one'" t
+sql -c "SET lock_timeout='1s'; UPDATE tasks SET title=title WHERE id='fixture-task-mapped--'"
 sync 1
 grep -Fq 'already running' command.log
 kill -CONT "$pid"
@@ -155,7 +162,7 @@ code=0
 wait "$first_sync" || code=$?
 first_sync=
 [[ $code == 2 ]]
-assert_sql 'SELECT running FROM calendar_sync_connections WHERE workspace_id=10' f
+assert_sql "SELECT running FROM calendar_sync_connections WHERE workspace_id='fixture-workspace-one'" f
 printf '%s\n' 'PASS: concurrent sync refused; HTTP does not hold a task lock'
 
 [[ $(dav -o /dev/null -w '%{http_code}' -X MKCALENDAR "$base/owner/lost-response/") == 201 ]]
@@ -194,19 +201,22 @@ print(server.server_port, flush=True)
 server.serve_forever()
 PY
 proxy_pid=$!
-for _ in {1..50}; do
-    kill -0 "$proxy_pid"
-    if [[ -s proxy.port ]]; then break; fi
+for _ in {1..200}; do
+    if [[ -s proxy.port ]] || ! kill -0 "$proxy_pid" 2>/dev/null; then break; fi
     sleep 0.1
 done
-read -r proxy_port < proxy.port
+if ! read -r proxy_port < proxy.port; then
+    printf 'The CalDAV test proxy did not start.\n' >&2
+    tail -10 proxy.log >&2
+    exit 1
+fi
 calendar="http://127.0.0.1:$proxy_port/owner/lost-response/"
-sync 1 20
-assert_sql 'SELECT count(*) FROM calendar_sync_events WHERE task_id=204 AND accepted IS NULL AND pending IS NOT NULL' 1
-lost_href=$(sql -c 'SELECT href FROM calendar_sync_events WHERE task_id=204')
+sync 1 fixture-workspace-two
+assert_sql "SELECT count(*) FROM calendar_sync_events WHERE task_id='fixture-task-private-' AND accepted IS NULL AND pending IS NOT NULL" 1
+lost_href=$(sql -c "SELECT href FROM calendar_sync_events WHERE task_id='fixture-task-private-'")
 [[ $(body "${lost_href##*/}") == *'SUMMARY:Private'* ]]
-sync 0 20
-assert_sql 'SELECT count(*) FROM calendar_sync_events WHERE workspace_id=20 AND accepted IS NOT NULL AND pending IS NULL' 1
-assert_sql 'SELECT count(*) FROM tasks WHERE workspace_id=20' 1
+sync 0 fixture-workspace-two
+assert_sql "SELECT count(*) FROM calendar_sync_events WHERE workspace_id='fixture-workspace-two' AND accepted IS NOT NULL AND pending IS NULL" 1
+assert_sql "SELECT count(*) FROM tasks WHERE workspace_id='fixture-workspace-two'" 1
 [[ $(grep -c 'forwarding PUT' proxy.log) == 1 ]]
 printf '%s\n' 'PASS: lost HTTP response recovered from actual remote content without a second PUT'

@@ -1,18 +1,18 @@
 use app::models::{User, Workspace};
 use laravel::testing::prelude::*;
 
-#[laravel::test]
+#[laravel::test(app = app::testing::authenticated)]
 async fn task_data_is_private_to_workspace_members(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
     let member = User::factory().create().await?;
     let outsider = User::factory().create().await?;
-    let workspace = Workspace::create_with_owner("Private planning", owner.id).await?;
-    let other = Workspace::create_with_owner("Other planning", outsider.id).await?;
+    let workspace = Workspace::create_with_owner("Private planning", &owner.id).await?;
+    let other = Workspace::create_with_owner("Other planning", &outsider.id).await?;
     let path = format!("/workspaces/{}", workspace.id);
     let other_path = format!("/workspaces/{}", other.id);
     let tasks = format!("{path}/tasks");
 
-    app.get(&path).await.assert_redirect_to("/login");
+    app.get(&path).await.assert_redirect_to("/auth/login");
     app.get(&path).acting_as(&outsider).await.assert_not_found();
     app.get(format!("{path}/calendar.ics"))
         .acting_as(&outsider)
@@ -31,7 +31,7 @@ async fn task_data_is_private_to_workspace_members(app: Application) -> laravel:
 
     let response = app.get(&path).acting_as(&owner).await;
     let inertia = response.assert_inertia();
-    let id = inertia.page().props["tasks"][0]["id"].as_i64().unwrap();
+    let id = inertia.page().props["tasks"][0]["id"].as_str().unwrap();
     let targeted = format!("{tasks}/{id}");
     assert_eq!(inertia.page().props["tasks"][0]["title"], "Private appointment");
     app.patch(format!("{other_path}/tasks/{id}"))
@@ -70,7 +70,7 @@ async fn task_data_is_private_to_workspace_members(app: Application) -> laravel:
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = app::testing::authenticated)]
 async fn workspace_creation_and_legacy_routes_do_not_expose_data(app: Application) -> laravel::Result<()> {
     let account = User::factory().create().await?;
     let outsider = User::factory().create().await?;
@@ -88,7 +88,7 @@ async fn workspace_creation_and_legacy_routes_do_not_expose_data(app: Applicatio
     assert_eq!(workspaces.len(), 1);
     assert_eq!(workspaces[0]["name"], "New workspace");
     assert_eq!(workspaces[0]["role"], "owner");
-    let id = workspaces[0]["id"].as_i64().unwrap();
+    let id = workspaces[0]["id"].as_str().unwrap();
     let path = format!("/workspaces/{id}");
     response.assert_redirect_to(&path);
     let show = app.get(&path).acting_as(&account).await;
@@ -110,11 +110,11 @@ async fn workspace_creation_and_legacy_routes_do_not_expose_data(app: Applicatio
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = app::testing::authenticated)]
 async fn resources_and_relationships_cannot_cross_workspace_boundaries(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
-    let first = Workspace::create_with_owner("First", owner.id).await?;
-    let second = Workspace::create_with_owner("Second", owner.id).await?;
+    let first = Workspace::create_with_owner("First", &owner.id).await?;
+    let second = Workspace::create_with_owner("Second", &owner.id).await?;
     let first = format!("/workspaces/{}", first.id);
     let second = format!("/workspaces/{}", second.id);
     for resource in ["projects", "labels"] {
@@ -126,17 +126,16 @@ async fn resources_and_relationships_cannot_cross_workspace_boundaries(app: Appl
     }
     let result = app.get(&first).acting_as(&owner).await;
     let page = result.assert_inertia();
-    let project = page.page().props["projects"][0]["id"].as_i64().unwrap();
-    let label = page.page().props["labels"][0]["id"].as_i64().unwrap();
+    let project = page.page().props["projects"][0]["id"].as_str().unwrap();
+    let label = page.page().props["labels"][0]["id"].as_str().unwrap();
     app.post(format!("{first}/sections"))
         .acting_as(&owner)
         .json(json!({"name": "Scoped", "project_id": project}))
         .await
         .assert_redirect_to(&first);
     let result = app.get(&first).acting_as(&owner).await;
-    let section = result.assert_inertia().page().props["sections"][0]["id"]
-        .as_i64()
-        .unwrap();
+    let page = result.assert_inertia();
+    let section = page.page().props["sections"][0]["id"].as_str().unwrap();
     for (resource, id) in [("projects", project), ("labels", label), ("sections", section)] {
         app.patch(format!("{second}/{resource}/{id}"))
             .acting_as(&owner)

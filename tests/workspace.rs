@@ -1,10 +1,10 @@
-use app::models::{User, Workspace};
+use app::models::{User, Workspace, new_id};
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
 async fn setup() -> (User, String) {
     let user = User::factory().create().await.unwrap();
-    let workspace = Workspace::create_with_owner("Test workspace", user.id).await.unwrap();
+    let workspace = Workspace::create_with_owner("Test workspace", &user.id).await.unwrap();
     (user, format!("/workspaces/{}", workspace.id))
 }
 
@@ -16,8 +16,8 @@ async fn workspace(app: &Application, user: &User, path: &str) -> Value {
     Value::Object(page.page().props.clone())
 }
 
-fn id(props: &Value, list: &str, index: usize) -> i64 {
-    props[list][index]["id"].as_i64().expect("numeric ID")
+fn id(props: &Value, list: &str, index: usize) -> String {
+    props[list][index]["id"].as_str().expect("text ID").to_owned()
 }
 
 #[laravel::test]
@@ -82,20 +82,20 @@ async fn workspace_persists_task_details_and_partial_updates(app: Application) {
     let props = workspace(&app, &user, &path).await;
     assert_eq!(
         props["projects"],
-        json!([{"id": project, "name": "Household", "color": "#aa0000"}])
+        json!([{"id": project, "name": "Household", "color": "#aa0000", "status": "active"}])
     );
     assert_eq!(
         props["labels"],
-        json!([{"id": label, "name": "Errands", "color": "#0000aa"}])
+        json!([{"id": label, "name": "Errands", "color": "#0000aa", "status": "active"}])
     );
     assert_eq!(
         props["sections"],
-        json!([{"id": section, "project_id": project, "name": "Shopping"}])
+        json!([{"id": section, "project_id": project, "name": "Shopping", "status": "active"}])
     );
     assert_eq!(
         props["tasks"],
         json!([{
-            "id": task, "title": "Buy milk", "project_id": project, "section_id": section,
+            "id": task, "status": "active", "title": "Buy milk", "project_id": project, "section_id": section,
             "parent_id": null, "description": null, "due_date": "2028-02-29", "due_time": "09:05",
             "priority": 1, "completed": true, "labels": [label], "recurrence": null,
             "duration_minutes": null, "reminder_minutes": null
@@ -386,16 +386,17 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
         .assert_redirect();
     let child = id(&workspace(&app, &user, &path).await, "tasks", 1);
 
-    for parent in [task, child] {
+    for parent in [&task, &child] {
         app.patch(format!("{path}/tasks/{task}"))
             .acting_as(&user)
             .json(json!({"parent_id": parent}))
             .await
             .assert_invalid(&["parent_id"]);
     }
+    let missing = new_id();
     app.patch(format!("{path}/tasks/{task}"))
         .acting_as(&user)
-        .json(json!({"title": "Not saved", "labels": [0]}))
+        .json(json!({"title": "Not saved", "labels": [missing]}))
         .await
         .assert_invalid(&["labels"]);
     app.patch(format!("{path}/tasks/{task}"))
@@ -403,11 +404,11 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
         .json(json!({"completed": null}))
         .await
         .assert_invalid(&["completed"]);
-    app.delete(format!("{path}/tasks/0"))
+    app.delete(format!("{path}/tasks/{missing}"))
         .acting_as(&user)
         .await
         .assert_not_found();
-    app.patch(format!("{path}/projects/0"))
+    app.patch(format!("{path}/projects/{missing}"))
         .acting_as(&user)
         .json(json!({"name": "Unknown"}))
         .await
@@ -419,7 +420,7 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
     assert_eq!(
         props["tasks"][0],
         json!({
-            "id": task, "title": "Root", "project_id": null, "section_id": null,
+            "id": task, "status": "active", "title": "Root", "project_id": null, "section_id": null,
             "parent_id": null, "description": null, "due_date": null, "due_time": null,
             "priority": 4, "completed": false, "labels": [], "recurrence": null,
             "duration_minutes": null, "reminder_minutes": null
@@ -489,7 +490,15 @@ async fn moves_and_deletions_preserve_workspace_relationships(app: Application) 
         .acting_as(&user)
         .await
         .assert_redirect_to(&path);
+    app.delete(format!("{path}/labels/{label}/permanent"))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(&path);
     app.delete(format!("{path}/sections/{section}"))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(&path);
+    app.delete(format!("{path}/sections/{section}/permanent"))
         .acting_as(&user)
         .await
         .assert_redirect_to(&path);
@@ -514,10 +523,18 @@ async fn moves_and_deletions_preserve_workspace_relationships(app: Application) 
         .acting_as(&user)
         .await
         .assert_redirect_to(&path);
+    app.delete(format!("{path}/tasks/{child}/permanent"))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(&path);
     let props = workspace(&app, &user, &path).await;
     assert_eq!(props["tasks"].as_array().unwrap().len(), 2);
     assert_eq!(props["tasks"][0]["id"], parent);
     app.delete(format!("{path}/projects/{first}"))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(&path);
+    app.delete(format!("{path}/projects/{first}/permanent"))
         .acting_as(&user)
         .await
         .assert_redirect_to(&path);
@@ -590,7 +607,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
     assert_eq!(props["tasks"][1]["completed"], false);
     assert_eq!(
         props["tasks"][2],
-        json!({"id": next, "title": "Water ferns", "project_id": project,
+        json!({"id": next, "status": "active", "title": "Water ferns", "project_id": project,
         "section_id": section, "parent_id": null, "due_date": "2028-02-29", "due_time": "09:05",
         "priority": 2, "description": "Use rainwater", "completed": false, "labels": [label],
         "recurrence": "monthly", "duration_minutes": 45, "reminder_minutes": 0})
@@ -609,6 +626,10 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
     assert_eq!(props["tasks"][3]["completed"], false);
 
     app.delete(format!("{path}/tasks/{next}"))
+        .acting_as(&user)
+        .await
+        .assert_redirect_to(&path);
+    app.delete(format!("{path}/tasks/{next}/permanent"))
         .acting_as(&user)
         .await
         .assert_redirect_to(&path);
