@@ -761,3 +761,139 @@ async fn recurrence_uses_the_saved_date_and_rejects_overflow(app: Application) {
     assert_eq!(props["tasks"][5]["title"], "Last date");
     assert_eq!(props["tasks"][5]["completed"], false);
 }
+
+#[laravel::test]
+async fn recurrence_advances_by_custom_intervals(app: Application) {
+    let (user, path) = setup().await;
+    let pattern = json!({"interval": 2});
+    for (index, recurrence, due, expected) in [
+        (0, "daily", "2000-02-28", "2000-03-01"),
+        (2, "weekly", "2000-12-27", "2001-01-10"),
+        (4, "monthly", "2001-07-31", "2001-09-30"),
+    ] {
+        app.post(format!("{path}/tasks"))
+            .acting_as(&user)
+            .json(
+                json!({"title": recurrence, "due_date": due, "recurrence": recurrence, "recurrence_pattern": pattern}),
+            )
+            .await
+            .assert_redirect_to(&path);
+        let props = workspace(&app, &user, &path).await;
+        assert_eq!(props["tasks"][index]["recurrence_pattern"], pattern);
+        let task = id(&props, "tasks", index);
+        app.patch(format!("{path}/tasks/{task}"))
+            .acting_as(&user)
+            .json(json!({"completed": true}))
+            .await
+            .assert_redirect_to(&path);
+        let props = workspace(&app, &user, &path).await;
+        assert_eq!(props["tasks"].as_array().unwrap().len(), index + 2);
+        let next = &props["tasks"][index + 1];
+        assert_eq!(next["due_date"], expected);
+        assert_eq!(next["recurrence"], recurrence);
+        assert_eq!(next["recurrence_pattern"], pattern);
+        assert_eq!(next["completed"], false);
+    }
+}
+
+#[laravel::test]
+async fn recurrence_uses_selected_weekdays_in_eligible_weeks(app: Application) {
+    let (user, path) = setup().await;
+    let pattern = json!({"interval": 2, "weekdays": [5, 1]});
+    app.post(format!("{path}/tasks"))
+        .acting_as(&user)
+        .json(
+            json!({"title": "Repeat", "due_date": "2020-12-29", "recurrence": "weekly", "recurrence_pattern": pattern}),
+        )
+        .await
+        .assert_redirect_to(&path);
+    for (index, due) in [(0, "2021-01-01"), (1, "2021-01-11"), (2, "2021-01-15")] {
+        let task = id(&workspace(&app, &user, &path).await, "tasks", index);
+        app.patch(format!("{path}/tasks/{task}"))
+            .acting_as(&user)
+            .json(json!({"completed": true, "title": "Updated"}))
+            .await
+            .assert_redirect_to(&path);
+        let props = workspace(&app, &user, &path).await;
+        assert_eq!(props["tasks"].as_array().unwrap().len(), index + 2);
+        assert_eq!(props["tasks"][index + 1]["due_date"], due);
+        assert_eq!(props["tasks"][index + 1]["recurrence_pattern"], pattern);
+    }
+}
+
+#[laravel::test]
+async fn recurrence_validates_custom_patterns_and_accepts_legacy_updates(app: Application) {
+    let (user, path) = setup().await;
+    let tasks_url = format!("{path}/tasks");
+    for (cadence, pattern) in [
+        (Some("daily"), json!({"interval": 0})),
+        (Some("daily"), json!({"interval": 1000})),
+        (Some("weekly"), json!({"interval": 1, "weekdays": []})),
+        (Some("weekly"), json!({"interval": 1, "weekdays": [0, 8]})),
+        (Some("weekly"), json!({"interval": 1, "weekdays": [2, 2]})),
+        (Some("monthly"), json!({"interval": 1, "weekdays": [2]})),
+        (None, json!({"interval": 2})),
+    ] {
+        app.post(&tasks_url)
+            .acting_as(&user)
+            .json(json!({"title": "Invalid", "due_date": "2021-01-01", "recurrence": cadence, "recurrence_pattern": pattern}))
+            .await
+            .assert_invalid(&["recurrence_pattern"]);
+    }
+    let pattern = json!({"interval": 1, "weekdays": [5]});
+    app.post(&tasks_url)
+        .acting_as(&user)
+        .json(json!({"title": "No date", "recurrence": "weekly", "recurrence_pattern": pattern}))
+        .await
+        .assert_invalid(&["due_date"]);
+    app.post(&tasks_url)
+        .acting_as(&user)
+        .json(json!({"title": "Parent"}))
+        .await
+        .assert_redirect_to(&path);
+    let parent = id(&workspace(&app, &user, &path).await, "tasks", 0);
+    app.post(&tasks_url)
+        .acting_as(&user)
+        .json(json!({"title": "Child", "due_date": "2021-01-01", "parent_id": parent, "recurrence": "weekly", "recurrence_pattern": pattern}))
+        .await
+        .assert_invalid(&["recurrence"]);
+    app.post(&tasks_url)
+        .acting_as(&user)
+        .json(json!({"title": "Repeat", "due_date": "2021-01-01", "recurrence": "weekly"}))
+        .await
+        .assert_redirect_to(&path);
+    let task = id(&workspace(&app, &user, &path).await, "tasks", 1);
+    let url = format!("{tasks_url}/{task}");
+    app.patch(&url)
+        .acting_as(&user)
+        .json(json!({"recurrence_pattern": pattern}))
+        .await
+        .assert_redirect_to(&path);
+    assert_eq!(
+        workspace(&app, &user, &path).await["tasks"][1]["recurrence_pattern"],
+        pattern
+    );
+    app.patch(&url)
+        .acting_as(&user)
+        .json(json!({"recurrence": "daily"}))
+        .await
+        .assert_redirect_to(&path);
+    let props = workspace(&app, &user, &path).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 2);
+    assert_eq!(props["tasks"][1]["recurrence"], "daily");
+    assert!(props["tasks"][1].get("recurrence_pattern").is_none());
+    app.patch(&url)
+        .acting_as(&user)
+        .json(json!({"recurrence": "weekly", "recurrence_pattern": pattern}))
+        .await
+        .assert_redirect_to(&path);
+    app.patch(&url)
+        .acting_as(&user)
+        .json(json!({"recurrence": null, "due_date": null, "completed": true}))
+        .await
+        .assert_redirect_to(&path);
+    let props = workspace(&app, &user, &path).await;
+    assert_eq!(props["tasks"].as_array().unwrap().len(), 2);
+    assert_eq!(props["tasks"][1]["recurrence"], Value::Null);
+    assert!(props["tasks"][1].get("recurrence_pattern").is_none());
+}
