@@ -68,7 +68,7 @@ export function Sidebar({
   onAdd: () => void
   onEntry: (entry: EntryEditor) => void
   onHide: () => void
-  filters: SavedFilter[]
+  filters: (SavedFilter & { browserOnly?: boolean })[]
   onAddFilter: () => void
 }) {
   const browserReady = useBrowserReady()
@@ -302,6 +302,11 @@ export function Sidebar({
                     <Box render={<span />} xstyle={styles.itemName}>
                       {filter.name}
                     </Box>
+                    {filter.browserOnly && (
+                      <small {...stylex.props(styles.count)}>
+                        This browser
+                      </small>
+                    )}
                   </Button>
                 ))}
               </Box>

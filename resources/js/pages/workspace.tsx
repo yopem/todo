@@ -277,6 +277,7 @@ interface WorkspaceProps extends WorkspaceData {
   workspaceName: string
   role: "owner" | "member"
   members: Member[]
+  savedFilters: SavedFilter[]
 }
 
 export function Workspace(data: WorkspaceProps) {
@@ -314,11 +315,27 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const browserReady = useBrowserReady()
   const { url, props } = usePage<{ authEnabled: boolean; renderDate: string }>()
   const today = browserReady ? dateKey(new Date()) : props.renderDate
-  const [savedFilters, setFilters] = useState<SavedFilter[]>()
-  const filters = savedFilters ?? (browserReady ? readSavedFilters(scope) : [])
+  const [localFilters, setLocalFilters] = useState<SavedFilter[]>()
+
+  const browserFilters =
+    localFilters ?? (browserReady ? readSavedFilters(scope) : [])
+
+  const filters = [
+    ...data.savedFilters,
+    ...browserFilters.map((filter) => ({
+      ...filter,
+      browserOnly: data.accountId !== null,
+    })),
+  ]
+
   const location = workspaceLocation(base, url)
   const { view, date, period } = location
-  const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
+
+  const [filterEditor, setFilterEditor] = useState<{
+    filter?: SavedFilter
+    browserOnly?: boolean
+  }>()
+
   const [navigationOpen, setMobileOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
@@ -372,7 +389,9 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
 
   const description = unavailable
     ? view.startsWith("filter:")
-      ? "This saved filter is not available in this browser."
+      ? data.accountId === null
+        ? "This saved filter is not available in this browser."
+        : "This saved filter is not available."
       : "This project or label does not exist."
     : subtitle
 
@@ -399,12 +418,14 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   }
 
   function saveFilter(next: SavedFilter) {
-    const updated = filters.some((item) => item.id === next.id)
-      ? filters.map((item) => (item.id === next.id ? next : item))
-      : [...filters, next]
+    const stored = readSavedFilters(scope)
+
+    const updated = stored.some((item) => item.id === next.id)
+      ? stored.map((item) => (item.id === next.id ? next : item))
+      : [...stored, next]
 
     if (!storeSavedFilters(scope, updated)) return false
-    setFilters(updated)
+    setLocalFilters(updated)
     setFilterEditor(undefined)
     changeView(next.id)
 
@@ -412,10 +433,12 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   }
 
   function deleteFilter(removed: SavedFilter) {
-    const remaining = filters.filter((item) => item.id !== removed.id)
+    const remaining = readSavedFilters(scope).filter(
+      (item) => item.id !== removed.id,
+    )
 
     if (!storeSavedFilters(scope, remaining)) return false
-    setFilters(remaining)
+    setLocalFilters(remaining)
     setFilterEditor(undefined)
     changeView("today")
 
@@ -618,7 +641,14 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
               {filter && (
                 <Button
                   variant="outline"
-                  onClick={() => setFilterEditor({ filter })}
+                  onClick={() =>
+                    setFilterEditor({
+                      filter,
+                      browserOnly: browserFilters.some(
+                        ({ id }) => id === filter.id,
+                      ),
+                    })
+                  }
                 >
                   <Pencil size={16} /> Edit filter
                 </Button>
@@ -751,6 +781,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
       {filterEditor && (
         <SavedFilterEditor
           filter={filterEditor.filter}
+          syncBase={
+            data.accountId !== null && !filterEditor.browserOnly
+              ? `${base}/saved-filters`
+              : undefined
+          }
           onSave={saveFilter}
           onDelete={deleteFilter}
           onClose={() => setFilterEditor(undefined)}

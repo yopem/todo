@@ -2,7 +2,8 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    calendar_feed, labels, projects, resource_trash, robots, sections, session, tasks, workspace, workspace_members,
+    calendar_feed, labels, projects, resource_trash, robots, saved_filters, sections, session, tasks, workspace,
+    workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
@@ -29,6 +30,9 @@ pub fn routes(route: &mut Router) {
                     route.get(path, workspace::show);
                 }
                 route.get("/calendar.ics", calendar_feed::show);
+                route.post("/saved-filters", saved_filters::store);
+                route.patch("/saved-filters/{id}", saved_filters::update);
+                route.delete("/saved-filters/{id}", saved_filters::destroy);
                 route.post("/members", workspace_members::store);
                 route.delete("/members/{user_id}", workspace_members::destroy);
 
