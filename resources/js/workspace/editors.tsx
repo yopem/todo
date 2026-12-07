@@ -289,6 +289,44 @@ export function Subtasks({
   )
 }
 
+function RepeatFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
+  const fields = form.data
+
+  return (
+    <Box xstyle={styles.field}>
+      <Label htmlFor="task-recurrence">Repeat</Label>
+      <Choice
+        id="task-recurrence"
+        value={fields.recurrence ?? "none"}
+        onChange={(value) => {
+          const option = recurrenceOptions.find((item) => item.value === value)
+
+          if (!option) return
+
+          form.setData({
+            ...fields,
+            recurrence: option.value === "none" ? null : option.value,
+            repeat_from_completion:
+              option.value !== "none" && fields.repeat_from_completion,
+          })
+        }}
+        options={recurrenceOptions}
+      />
+      {fields.recurrence !== null && (
+        <Label>
+          <Checkbox
+            checked={fields.repeat_from_completion}
+            onCheckedChange={(checked) =>
+              form.setData("repeat_from_completion", checked === true)
+            }
+          />
+          Count from completion date
+        </Label>
+      )}
+    </Box>
+  )
+}
+
 function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
   const fields = form.data
 
@@ -323,6 +361,8 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
                 duration_minutes: date ? fields.duration_minutes : null,
                 reminder_minutes: date ? fields.reminder_minutes : null,
                 recurrence: date ? fields.recurrence : null,
+                repeat_from_completion:
+                  Boolean(date) && fields.repeat_from_completion,
               })
             }}
           />
@@ -389,25 +429,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
         </Box>
       )}
       {fields.due_date && fields.parent_id === null && (
-        <Box xstyle={styles.field}>
-          <Label htmlFor="task-recurrence">Repeat</Label>
-          <Choice
-            id="task-recurrence"
-            value={fields.recurrence ?? "none"}
-            onChange={(value) => {
-              const option = recurrenceOptions.find(
-                (item) => item.value === value,
-              )
-
-              if (option)
-                form.setData(
-                  "recurrence",
-                  option.value === "none" ? null : option.value,
-                )
-            }}
-            options={recurrenceOptions}
-          />
-        </Box>
+        <RepeatFields form={form} />
       )}
     </Box>
   )
@@ -483,8 +505,15 @@ export function TaskEditor({
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (task) form.patch(`${base}/tasks/${task.id}`, options)
-    else form.post(`${base}/tasks`, options)
+    if (task) {
+      form.transform((data) => ({
+        ...data,
+        completion_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }))
+      form.patch(`${base}/tasks/${task.id}`, options)
+    } else {
+      form.post(`${base}/tasks`, options)
+    }
   }
 
   return (

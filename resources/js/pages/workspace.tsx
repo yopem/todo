@@ -439,7 +439,9 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
 
   function updateTask(
     task: Task,
-    changes: Partial<Pick<TaskDraft, "completed" | "due_date">>,
+    changes: Partial<Pick<TaskDraft, "completed" | "due_date">> & {
+      completion_time_zone?: string
+    },
   ) {
     if (busy) return
     setMutationError(false)
@@ -473,7 +475,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     projects: data.projects,
     labels: data.labels,
     today,
-    onToggle: (task) => updateTask(task, { completed: !task.completed }),
+    onToggle: (task) =>
+      updateTask(task, {
+        completed: !task.completed,
+        completion_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
     onEdit: editTask,
     onAdd: addTask,
     busy,

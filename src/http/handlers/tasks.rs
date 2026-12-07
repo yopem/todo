@@ -35,6 +35,11 @@ pub struct TaskInput {
     #[validate(required)]
     completed: Sometimes<bool>,
     recurrence: Sometimes<Option<Recurrence>>,
+    #[validate(required)]
+    repeat_from_completion: Sometimes<bool>,
+    #[fill(skip)]
+    #[validate(max_length(100))]
+    completion_time_zone: Option<String>,
     status: Sometimes<ResourceStatus>,
     #[fill(skip)]
     labels: Sometimes<Vec<String>>,
@@ -55,6 +60,7 @@ pub async fn store(
         let placement = input.placement(None);
         placement.validate(&workspace_id, None).await?;
         input.validate_schedule_options(None)?;
+        input.validate_repeat_anchor(None)?;
         validate_labels(&workspace_id, &mut input.labels).await?;
         let task = create!(Task {
             id: crate::models::new_id(),
@@ -72,6 +78,7 @@ pub async fn store(
             priority: input.priority.present().copied().unwrap_or(4),
             completed: input.completed.present().copied().unwrap_or(false),
             recurrence: input.recurrence.present().copied().flatten(),
+            repeat_from_completion: input.repeat_from_completion.present().copied().unwrap_or(false),
         })
         .await?;
         task.recurrence_schedule()?;
@@ -100,6 +107,7 @@ pub async fn update(
         let placement = input.placement(Some(&task));
         placement.validate(&workspace_id, Some(&id)).await?;
         input.validate_schedule_options(Some(&task))?;
+        input.validate_repeat_anchor(Some(&task))?;
         validate_labels(&workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
@@ -116,7 +124,16 @@ pub async fn update(
             && !task.recurrence_advanced
             && let Some((recurrence, date)) = recurrence
         {
-            task.create_next_occurrence(recurrence, date).await?;
+            let anchor = if task.repeat_from_completion {
+                let zone = input.completion_time_zone.as_deref().unwrap_or("UTC");
+                let Ok(completion) = laravel::now().in_tz(zone) else {
+                    invalid!(completion_time_zone => "Select a valid time zone.");
+                };
+                completion.date()
+            } else {
+                date
+            };
+            task.create_next_occurrence(recurrence, anchor).await?;
             update!(task {
                 recurrence_advanced: true
             })
@@ -162,6 +179,23 @@ impl TaskInput {
             }
             if task.reminder_minutes.is_some() {
                 self.reminder_minutes = Sometimes::Present(None);
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_repeat_anchor(&mut self, task: Option<&Task>) -> laravel::Result<()> {
+        let recurrence = self
+            .recurrence
+            .present()
+            .copied()
+            .unwrap_or_else(|| task.and_then(|task| task.recurrence));
+        if recurrence.is_none() {
+            if self.repeat_from_completion.present() == Some(&true) {
+                invalid!(repeat_from_completion => "Set a repeat before you use the completion date.");
+            }
+            if task.is_some_and(|task| task.repeat_from_completion) {
+                self.repeat_from_completion = Sometimes::Present(false);
             }
         }
         Ok(())

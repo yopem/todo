@@ -33,6 +33,7 @@ export interface Task {
   duration_minutes: number | null
   reminder_minutes: number | null
   recurrence: Recurrence | null
+  repeat_from_completion: boolean
   priority: number
   completed: boolean
   labels: string[]
@@ -148,6 +149,7 @@ export function makeDraft(
     duration_minutes: null,
     reminder_minutes: null,
     recurrence: null,
+    repeat_from_completion: false,
     priority: view === "priority" ? 1 : 4,
     completed: false,
     labels: label === null ? [] : [label],

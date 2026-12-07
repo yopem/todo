@@ -70,6 +70,8 @@ pub struct Task {
     pub completed: bool,
     pub recurrence: Option<Recurrence>,
     #[default]
+    pub repeat_from_completion: bool,
+    #[default]
     #[serde(skip)]
     pub(crate) recurrence_advanced: bool,
 
@@ -136,6 +138,7 @@ impl Task {
             priority: self.priority,
             completed: false,
             recurrence: Some(recurrence),
+            repeat_from_completion: self.repeat_from_completion,
         })
         .await?;
         next.sync_labels(labels).await?;
