@@ -20,12 +20,18 @@ export interface Section {
 
 export type Recurrence = "daily" | "weekly" | "monthly"
 
+export interface Assignee {
+  userId: string
+  name: string
+}
+
 export interface Task {
   id: string
   status: ResourceStatus
   project_id: string | null
   section_id: string | null
   parent_id: string | null
+  assignee_id: string | null
   title: string
   description: string | null
   due_date: string | null
@@ -42,6 +48,7 @@ export interface WorkspaceData {
   projects: Project[]
   sections: Section[]
   labels: Label[]
+  assignees: Assignee[]
   tasks: Task[]
 }
 
@@ -143,6 +150,7 @@ export function makeDraft(
     project_id: viewId(view, "project"),
     section_id: null,
     parent_id: null,
+    assignee_id: null,
     due_date: view === "today" || view === "upcoming" ? today : null,
     due_time: null,
     duration_minutes: null,

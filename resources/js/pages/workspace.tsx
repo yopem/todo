@@ -472,6 +472,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     tasks: data.tasks,
     projects: data.projects,
     labels: data.labels,
+    assignees: data.assignees,
     today,
     onToggle: (task) => updateTask(task, { completed: !task.completed }),
     onEdit: editTask,
