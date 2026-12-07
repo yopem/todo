@@ -1,0 +1,15 @@
+*
+!Cargo.toml
+!Cargo.lock
+!build.rs
+!src/
+!database/
+!package.json
+!package-lock.json
+!vite.config.ts
+!tsconfig.json
+!resources/
+!public/
+!docker-entrypoint.sh
+public/build/
+public/hot
