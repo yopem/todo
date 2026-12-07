@@ -32,6 +32,7 @@ import { useBrowserReady } from "@/hooks/use-browser-ready"
 
 import type { CalendarSchedulePatch } from "./calendar-timeline"
 import type { CalendarPeriod } from "./navigation"
+import type { Group } from "./task-display"
 
 import {
   CalendarTimeline,
@@ -50,13 +51,6 @@ import {
   type TaskDraft,
 } from "./domain"
 import { styles } from "./views.styles"
-
-export interface Group {
-  id: string | null
-  name: string
-  tasks: Task[]
-  date?: string
-}
 
 export interface TaskActions {
   onEdit: (task: Task) => void
@@ -210,7 +204,7 @@ export function TaskGroups({
           <Box
             render={<section />}
             xstyle={[styles.group, board && styles.boardGroup]}
-            key={group.date ?? group.id ?? "main"}
+            key={group.key ?? group.date ?? group.id ?? "main"}
           >
             {group.name && (
               <Box xstyle={styles.groupHeader}>

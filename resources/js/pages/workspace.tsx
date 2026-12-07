@@ -59,14 +59,21 @@ import {
   storeSavedFilters,
   type SavedFilter,
 } from "@/workspace/saved-filter-store"
-import { compileSavedFilter } from "@/workspace/saved-filters"
 import { Sidebar } from "@/workspace/sidebar"
+import {
+  defaultTaskDisplay,
+  readTaskDisplay,
+  rememberTaskDisplay,
+  taskDisplayKey,
+  taskGroups,
+  type TaskDisplay,
+} from "@/workspace/task-display"
+import { TaskDisplayMenu } from "@/workspace/task-display-menu"
 import { TaskReminders } from "@/workspace/task-reminders"
 import {
   EmptyTasks,
   CalendarView,
   TaskGroups,
-  type Group,
   type TaskContent,
 } from "@/workspace/task-views"
 import { UserMenu } from "@/workspace/user-menu"
@@ -115,83 +122,6 @@ const layouts = [
   { value: "board", name: "Board", icon: Columns3 },
   { value: "calendar", name: "Calendar", icon: CalendarDays },
 ] as const
-
-function taskGroups(
-  data: WorkspaceData,
-  view: View,
-  projectId: string | null,
-  today: string,
-  filter?: SavedFilter,
-): Group[] {
-  const query = filter && compileSavedFilter(filter.query)
-
-  const visible = data.tasks.filter((task) =>
-    query
-      ? query.ok && query.matches(task, today)
-      : matchesView(task, view, today),
-  )
-
-  const tasks = visible.filter(
-    (task) =>
-      task.parent_id === null ||
-      !visible.some((parent) => parent.id === task.parent_id),
-  )
-
-  if (projectId !== null) {
-    return [
-      {
-        id: null,
-        name: "No section",
-        tasks: tasks.filter((task) => task.section_id === null),
-      },
-      ...data.sections
-        .filter((section) => section.project_id === projectId)
-        .map((section) => ({
-          id: section.id,
-          name: section.name,
-          status: section.status,
-          tasks: tasks.filter((task) => task.section_id === section.id),
-        })),
-    ]
-  }
-
-  if (view === "upcoming") {
-    const dates = [
-      ...new Set([
-        today,
-        ...tasks.flatMap((task) => (task.due_date ? [task.due_date] : [])),
-      ]),
-    ].sort()
-
-    return dates.map((date) => ({
-      id: null,
-      date,
-      name: dateLabel(date, today),
-      tasks: tasks.filter((task) => task.due_date === date),
-    }))
-  }
-
-  if (
-    view === "today" &&
-    tasks.some((task) => task.due_date && task.due_date < today)
-  ) {
-    return [
-      {
-        id: null,
-        name: "Overdue",
-        tasks: tasks.filter((task) => task.due_date !== today),
-      },
-      {
-        id: null,
-        date: today,
-        name: "Due today",
-        tasks: tasks.filter((task) => task.due_date === today),
-      },
-    ]
-  }
-
-  return [{ id: null, name: "", tasks }]
-}
 
 function WeekPreview({
   today,
@@ -350,12 +280,39 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const title = name ?? "View unavailable"
 
   const layout = unavailable ? "list" : location.layout
-  const groups = taskGroups(data, view, project?.id ?? null, today, filter)
   const done = view === "completed"
   const lifecycleView = view === "drafts" || view === "trash"
+
+  const supportsDisplay =
+    !lifecycleView && !unavailable && layout !== "calendar"
+
+  const displayKey = taskDisplayKey(scope, view)
+
+  const [displaySelections, setDisplaySelections] = useState<
+    Record<string, TaskDisplay>
+  >({})
+
+  const display =
+    supportsDisplay && browserReady
+      ? (displaySelections[displayKey] ?? readTaskDisplay(displayKey, view))
+      : defaultTaskDisplay
+
+  const customGrouping = display.group !== "default"
+
+  const groups = taskGroups(
+    data,
+    view,
+    project?.id ?? null,
+    today,
+    filter,
+    display,
+  )
+
   const showAdd = !done && !filter && !unavailable && view !== "trash"
   const count = groups.reduce((total, group) => total + group.tasks.length, 0)
-  const empty = count === 0 && !project && view !== "upcoming"
+
+  const empty =
+    count === 0 && (customGrouping || (!project && view !== "upcoming"))
 
   const subtitle =
     view === "today"
@@ -605,6 +562,20 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
               </Text>
             </Box>
             <Box xstyle={styles.actions}>
+              {supportsDisplay && (
+                <TaskDisplayMenu
+                  key={displayKey}
+                  view={view}
+                  display={display}
+                  onChange={(next) => {
+                    setDisplaySelections((selections) => ({
+                      ...selections,
+                      [displayKey]: next,
+                    }))
+                    rememberTaskDisplay(displayKey, next)
+                  }}
+                />
+              )}
               {project && (
                 <Button
                   variant="outline"
@@ -719,8 +690,10 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
                         groups={groups}
                         content={content}
                         board={layout === "board"}
-                        showAdd={showAdd}
-                        onEditSection={project ? editSection : undefined}
+                        showAdd={showAdd && !customGrouping}
+                        onEditSection={
+                          project && !customGrouping ? editSection : undefined
+                        }
                       />
                     )}
                   </>
