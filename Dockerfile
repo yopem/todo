@@ -25,6 +25,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     cargo build --locked --release --bin todo && install -D target/release/todo /out/todo
 
 FROM docker.io/library/node:24-bookworm-slim AS runtime
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=frontend /app/package.json ./
 COPY --from=frontend /app/node_modules ./node_modules
