@@ -2,6 +2,8 @@ pub mod calendar_feed;
 pub mod labels;
 pub mod projects;
 pub mod robots;
+#[path = "saved-filters.rs"]
+pub mod saved_filters;
 pub mod sections;
 pub mod session;
 pub mod tasks;

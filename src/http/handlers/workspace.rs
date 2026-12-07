@@ -134,6 +134,10 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
     } else {
         None
     };
+    let saved_filters = match &member {
+        Some(member) => super::saved_filters::index(member).await?,
+        None => Vec::new(),
+    };
     let role = member.as_ref().map_or(WorkspaceRole::Owner, |member| member.role);
     let workspace = Workspace::find_or_fail(&workspace_id).await?;
     let members = if role == WorkspaceRole::Owner {
@@ -184,6 +188,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
         props! {
             projects, sections, labels, tasks, members,
             "activeTaskIds" => active_task_ids,
+            "savedFilters" => saved_filters,
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
             "accountId" => member.map(|member| member.user_id),
@@ -245,12 +250,19 @@ async fn membership(workspace_id: &str, auth: &Auth<User>) -> Result<Option<Work
 }
 
 pub(super) async fn lock_workspace(workspace_id: &str, auth: &Auth<User>) -> Result<WorkspaceRole> {
+    Ok(lock_workspace_membership(workspace_id, auth)
+        .await?
+        .map_or(WorkspaceRole::Owner, |member| member.role))
+}
+
+pub(super) async fn lock_workspace_membership(
+    workspace_id: &str,
+    auth: &Auth<User>,
+) -> Result<Option<WorkspaceMember>> {
     Workspace::query()
         .filter(Workspace::id.eq(workspace_id))
         .lock_for_update()
         .first_or_fail()
         .await?;
-    Ok(membership(workspace_id, auth)
-        .await?
-        .map_or(WorkspaceRole::Owner, |member| member.role))
+    membership(workspace_id, auth).await
 }
