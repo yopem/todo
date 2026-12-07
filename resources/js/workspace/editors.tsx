@@ -43,6 +43,7 @@ import {
   type WorkspaceData,
 } from "./domain"
 import { styles } from "./editor.styles"
+import { TaskNameField } from "./task-name-field"
 
 export interface EntryEditor {
   kind: "project" | "section" | "label"
@@ -497,18 +498,12 @@ export function TaskEditor({
       <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           <FieldErrors errors={form.errors} />
-          <Box xstyle={styles.field}>
-            <Label htmlFor="task-title">Task name</Label>
-            <Input
-              id="task-title"
-              ref={titleInput}
-              value={fields.title}
-              required
-              maxLength={255}
-              placeholder="What needs to get done?"
-              onChange={(event) => form.setData("title", event.target.value)}
-            />
-          </Box>
+          <TaskNameField
+            data={data}
+            editing={task !== undefined}
+            form={form}
+            inputRef={titleInput}
+          />
           <Box xstyle={styles.field}>
             <Label htmlFor="task-description">Description</Label>
             <Textarea
