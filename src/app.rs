@@ -9,9 +9,7 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_config(|config, env| {
-            config.inertia.ssr = env.get::<String>("AUTH_MODE").as_deref() != Some("true");
-        })
+        .with_config(|config, _| config.inertia.ssr = true)
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {

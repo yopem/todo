@@ -1,6 +1,6 @@
 use laravel::auth::Auth;
 use laravel::http::{HeaderMap, Next, Request, middleware};
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, Page, Props, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
@@ -95,7 +95,7 @@ pub async fn index(auth: Auth<User>) -> Result<Page> {
             })
         })
         .collect();
-    Ok(inertia::render(
+    Ok(workspace_page(
         "workspaces",
         props! { workspaces, "userName" => user.map(|user| user.name) },
     ))
@@ -172,7 +172,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
             .select_as::<String>()
             .await?;
 
-    Ok(inertia::render(
+    Ok(workspace_page(
         "workspace",
         props! {
             projects, sections, labels, tasks, members,
@@ -183,6 +183,11 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
             "role" => role,
         },
     ))
+}
+
+fn workspace_page(component: &str, props: Props) -> Page {
+    let page = inertia::render(component, props);
+    if auth_enabled() { page.without_ssr() } else { page }
 }
 
 pub(super) fn return_to_workspace(headers: &HeaderMap, workspace_id: &str, removed: Option<&str>) -> Redirect {

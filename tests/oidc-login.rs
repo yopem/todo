@@ -86,7 +86,7 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .with_cookies_from(&start)
         .await
         .assert_redirect_to("/auth/login");
-    assert!(!app.config().inertia.ssr);
+    assert!(app.config().inertia.ssr);
     let workspace = app.get("/workspaces").with_cookies_from(&signed_in).await;
     workspace.assert_ok();
     assert!(!workspace.text().contains(">Workspaces</h1>"));
