@@ -31,6 +31,10 @@ export const styles = stylex.create({
     minInlineSize: 0,
     gap: tokens["--spacing"],
   },
+  captureText: {
+    maxBlockSize: `calc(${tokens["--spacing"]} * 48)`,
+    overflowY: "auto",
+  },
   pair: {
     display: "grid",
     gridTemplateColumns: {
