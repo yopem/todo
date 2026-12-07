@@ -97,7 +97,7 @@ export function UserMenu({
           <>
             <MenuSeparator />
             <MenuItem onClick={() => router.post("/auth/logout")}>
-              <LogOut className={iconClassName} aria-hidden="true" /> Sign out
+              <LogOut className={iconClassName} aria-hidden="true" /> Log out
             </MenuItem>
           </>
         )}

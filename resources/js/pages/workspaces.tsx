@@ -102,7 +102,7 @@ export function Workspaces({
           {authEnabled && (
             <Form method="post" action="/auth/logout">
               <Button variant="outline" type="submit">
-                Sign out
+                Log out
               </Button>
             </Form>
           )}
