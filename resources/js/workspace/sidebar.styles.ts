@@ -10,10 +10,7 @@ export const styles = stylex.create({
       "@media (max-width: 720px)": "fixed",
     },
     top: 0,
-    maxHeight: "100dvh",
-    minHeight: "100dvh",
-    overflowY: "auto",
-    padding: `calc(${tokens["--spacing"]} * 4)`,
+    blockSize: "100dvh",
     background: tokens["--sidebar"],
     borderRight: `1px solid ${tokens["--sidebar-border"]}`,
     display: {
@@ -33,6 +30,9 @@ export const styles = stylex.create({
       default: null,
       "@media (max-width: 720px)": 8,
     },
+  },
+  content: {
+    padding: `calc(${tokens["--spacing"]} * 4)`,
   },
   brand: {
     display: "flex",
