@@ -6,14 +6,9 @@ import type { Task } from "@/workspace/domain"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { HStack } from "@/components/ui/hstack"
-import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
 
-const styles = stylex.create({
-  banner: {
-    marginBottom: "16px",
-  },
-})
+import { styles } from "./views.styles"
 
 const storageKey = "todo-dismissed-reminders"
 
@@ -93,12 +88,24 @@ export function TaskReminders({
   }
 
   return (
-    <Box render={<section />} aria-label="Task reminder" xstyle={styles.banner}>
-      <Stack>
-        <Text role="status" size="small">
-          Reminder: <strong>{current.task.title}</strong>
+    <Box
+      render={<section />}
+      aria-label="Task reminder"
+      xstyle={styles.reminder}
+    >
+      <HStack xstyle={styles.utilityRow}>
+        <Text
+          role="status"
+          tone="muted"
+          size="small"
+          xstyle={styles.utilityCopy}
+        >
+          Reminder:{" "}
+          <strong {...stylex.props(styles.utilityTitle, styles.reminderTitle)}>
+            {current.task.title}
+          </strong>
         </Text>
-        <HStack>
+        <HStack xstyle={styles.utilityActions}>
           <Button
             variant="outline"
             size="sm"
@@ -114,7 +121,7 @@ export function TaskReminders({
             Dismiss reminder
           </Button>
         </HStack>
-      </Stack>
+      </HStack>
     </Box>
   )
 }

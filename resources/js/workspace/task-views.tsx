@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
   ListTodo,
   Plus,
   Tag,
@@ -84,7 +85,6 @@ function priorityStyle(priority: number) {
 export function TaskRow({
   task,
   childrenCount,
-  board,
   today,
   projects,
   labels,
@@ -94,12 +94,11 @@ export function TaskRow({
 }: Omit<TaskContent, "tasks" | "onAdd"> & {
   task: Task
   childrenCount: number
-  board: boolean
 }) {
   const project = projects.find((candidate) => candidate.id === task.project_id)
 
   return (
-    <Box xstyle={[styles.row, board && styles.boardRow]}>
+    <Box xstyle={styles.row}>
       <Button
         variant="outline"
         size="icon-xs"
@@ -143,7 +142,12 @@ export function TaskRow({
                 !task.completed && task.due_date < today && styles.overdue,
               ]}
             >
-              <CalendarDays size={13} /> {dateLabel(task.due_date, today)}
+              <CalendarDays
+                size={13}
+                aria-hidden
+                {...stylex.props(styles.metaIcon)}
+              />{" "}
+              {dateLabel(task.due_date, today)}
               {task.due_time && `, ${task.due_time.slice(0, 5)}`}
             </Box>
           )}
@@ -151,7 +155,11 @@ export function TaskRow({
             .filter((label) => task.labels.includes(label.id))
             .map((label) => (
               <Box render={<span />} key={label.id} xstyle={styles.metaItem}>
-                <Tag size={12} {...stylex.props(styles.accent(label.color))} />{" "}
+                <Tag
+                  size={12}
+                  aria-hidden
+                  {...stylex.props(styles.metaIcon, styles.accent(label.color))}
+                />{" "}
                 {label.name}
               </Box>
             ))}
@@ -206,7 +214,7 @@ export function TaskGroups({
           >
             {group.name && (
               <Box xstyle={styles.groupHeader}>
-                <Heading>
+                <Heading xstyle={styles.groupTitle}>
                   {group.name}{" "}
                   <Box render={<span />} xstyle={styles.groupCount}>
                     {group.tasks.length}
@@ -216,11 +224,11 @@ export function TaskGroups({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     aria-label={`Edit ${group.name} section`}
                     onClick={() => onEditSection(sectionId)}
                   >
-                    ···
+                    <Ellipsis size={16} aria-hidden />
                   </Button>
                 )}
               </Box>
@@ -230,7 +238,6 @@ export function TaskGroups({
                 key={task.id}
                 {...content}
                 task={task}
-                board={board}
                 childrenCount={
                   content.tasks.filter((child) => child.parent_id === task.id)
                     .length
@@ -285,12 +292,12 @@ export function EmptyTasks({
   const [title, description] = words[kind]
 
   return (
-    <Empty>
+    <Empty xstyle={styles.empty}>
       <EmptyHeader>
-        <EmptyMedia variant="icon" aria-hidden>
+        <EmptyMedia variant="icon" xstyle={styles.emptyMedia} aria-hidden>
           <ListTodo size={18} />
         </EmptyMedia>
-        <Heading>{title}</Heading>
+        <Heading xstyle={styles.viewTitle}>{title}</Heading>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       {onAdd && (
@@ -306,10 +313,19 @@ export function EmptyTasks({
 
 export function CalendarTaskText({ task }: { task: Task }) {
   return (
-    <Box render={<span />} xstyle={styles.calendarText}>
-      {task.due_time && `${task.due_time.slice(0, 5)} `}
-      {task.duration_minutes ? `· ${task.duration_minutes} min ` : ""}
-      {task.title}
+    <Box render={<span />} xstyle={[styles.calendarText, styles.calendarLabel]}>
+      {Boolean(task.due_time ?? task.duration_minutes) && (
+        <Box
+          render={<span />}
+          xstyle={[styles.calendarTime, styles.calendarLabelTime]}
+        >
+          {task.due_time && `${task.due_time.slice(0, 5)} `}
+          {task.duration_minutes ? `· ${task.duration_minutes} min ` : ""}
+        </Box>
+      )}
+      <Box render={<span />} xstyle={styles.calendarLabelTitle}>
+        {task.title}
+      </Box>
     </Box>
   )
 }
@@ -390,10 +406,13 @@ export function CalendarView({
   return (
     <Box
       render={<section />}
+      xstyle={styles.calendarFrame}
       aria-label={calendarPeriods.find(({ key }) => key === period)?.region}
     >
       <Box xstyle={styles.calendarBar}>
-        <Heading aria-live="polite">{title}</Heading>
+        <Heading aria-live="polite" xstyle={styles.viewTitle}>
+          {title}
+        </Heading>
         <Box xstyle={styles.calendarNav}>
           <Box
             xstyle={styles.periodSwitch}
@@ -403,7 +422,7 @@ export function CalendarView({
             {calendarPeriods.map(({ key, label }) => (
               <Button
                 key={key}
-                variant={key === period ? "default" : "ghost"}
+                variant={key === period ? "outline" : "ghost"}
                 size="sm"
                 aria-pressed={key === period}
                 onClick={() => onNavigate(date, key)}
@@ -415,7 +434,7 @@ export function CalendarView({
           <Box xstyle={styles.calendarNav}>
             <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
               <PopoverTrigger
-                render={<Button variant="ghost" size="icon" />}
+                render={<Button variant="ghost" size="icon-sm" />}
                 aria-label="Jump to date"
               >
                 <CalendarDays size={17} />
@@ -444,7 +463,7 @@ export function CalendarView({
             </Button>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label={`Previous ${period}`}
               onClick={() => step(-1)}
             >
@@ -452,7 +471,7 @@ export function CalendarView({
             </Button>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label={`Next ${period}`}
               onClick={() => step(1)}
             >
@@ -586,10 +605,7 @@ export function CalendarGrid({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    xstyle={[
-                      styles.dayAdd,
-                      threeDays && styles.calendarTouchAdd,
-                    ]}
+                    xstyle={styles.dayAdd}
                     aria-label={`Add task on ${key}`}
                     onClick={() => onAdd({ due_date: key })}
                   >

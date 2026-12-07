@@ -1,15 +1,16 @@
 import { useForm } from "@inertiajs/react"
 import { useState } from "react"
 
+import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { HStack } from "@/components/ui/hstack"
-import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
 
 import type { Task, WorkspaceData } from "./domain"
 
 import { type EntryEditor, WorkspaceDialog } from "./editors"
+import { styles } from "./views.styles"
 
 interface LifecycleItem {
   id: string
@@ -87,18 +88,26 @@ export function ResourceLifecycle({
   }
 
   return (
-    <Stack>
+    <>
       {items.length === 0 && (
-        <Text tone="muted">
+        <Text tone="muted" size="small">
           {view === "trash" ? "Trash is empty." : "No drafts yet."}
         </Text>
       )}
       {items.map((item) => (
-        <Stack key={`${item.kind}:${item.id}`}>
-          <Text>
-            {item.title} ({item.kind})
-          </Text>
-          <HStack>
+        <HStack
+          key={`${item.kind}:${item.id}`}
+          xstyle={[styles.utilityRow, styles.lifecycleRow]}
+        >
+          <Box xstyle={styles.utilityCopy}>
+            <Text size="small" xstyle={styles.utilityTitle}>
+              {item.title}
+            </Text>
+            <Text size="small" tone="muted" xstyle={styles.resourceKind}>
+              {item.kind}
+            </Text>
+          </Box>
+          <HStack xstyle={styles.utilityActions}>
             {view === "drafts" ? (
               <Button
                 variant="outline"
@@ -131,7 +140,7 @@ export function ResourceLifecycle({
               </>
             )}
           </HStack>
-        </Stack>
+        </HStack>
       ))}
       {selected && (
         <WorkspaceDialog
@@ -153,6 +162,6 @@ export function ResourceLifecycle({
           </DialogFooter>
         </WorkspaceDialog>
       )}
-    </Stack>
+    </>
   )
 }

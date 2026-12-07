@@ -325,8 +325,10 @@ export function CalendarTimeline({
             aria-hidden="true"
           >
             <Box render={<span />} xstyle={styles.calendarText}>
-              {clock(preview.start)}
-              {preview.duration !== null && ` · ${preview.duration} min`}{" "}
+              <Box render={<span />} xstyle={styles.calendarTime}>
+                {clock(preview.start)}
+                {preview.duration !== null && ` · ${preview.duration} min`}{" "}
+              </Box>
               {preview.task.title}
             </Box>
           </Box>
