@@ -20,8 +20,8 @@ pub struct MemberInput {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct MemberSummary {
-    user_id: String,
-    name: String,
+    pub(super) user_id: String,
+    pub(super) name: String,
     email: String,
     role: WorkspaceRole,
 }

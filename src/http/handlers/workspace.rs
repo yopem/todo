@@ -38,6 +38,13 @@ struct TaskProp {
     labels: Vec<String>,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AssigneeSummary<'a> {
+    user_id: &'a str,
+    name: &'a str,
+}
+
 #[derive(serde::Deserialize)]
 pub struct WorkspaceParams {
     pub workspace_id: String,
@@ -136,10 +143,22 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
     };
     let role = member.as_ref().map_or(WorkspaceRole::Owner, |member| member.role);
     let workspace = Workspace::find_or_fail(&workspace_id).await?;
-    let members = if role == WorkspaceRole::Owner {
+    let roster = if member.is_some() {
         super::workspace_members::index(&workspace_id).await?
     } else {
         Vec::new()
+    };
+    let assignees: Vec<_> = roster
+        .iter()
+        .map(|member| AssigneeSummary {
+            user_id: &member.user_id,
+            name: &member.name,
+        })
+        .collect();
+    let members = if role == WorkspaceRole::Owner {
+        roster.as_slice()
+    } else {
+        &[]
     };
     let projects = Project::query()
         .filter(Project::workspace_id.eq(&workspace_id))
@@ -167,7 +186,10 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
         .get()
         .await?
         .into_iter()
-        .map(|task| {
+        .map(|mut task| {
+            if member.is_none() {
+                task.assignee_id = None;
+            }
             let mut labels: Vec<_> = task.task_labels.iter().map(|label| label.id.clone()).collect();
             labels.sort_unstable();
             TaskProp { task, labels }
@@ -182,7 +204,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
     Ok(workspace_page(
         "workspace",
         props! {
-            projects, sections, labels, tasks, members,
+            projects, sections, labels, tasks, members, assignees,
             "activeTaskIds" => active_task_ids,
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,

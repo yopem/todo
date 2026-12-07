@@ -60,6 +60,8 @@ pub struct Task {
     pub project_id: Option<String>,
     pub section_id: Option<String>,
     pub parent_id: Option<String>,
+    #[default]
+    pub assignee_id: Option<String>,
     pub title: String,
     pub description: Option<String>,
     pub due_date: Option<String>,
@@ -127,6 +129,7 @@ impl Task {
             project_id: &self.project_id,
             section_id: &self.section_id,
             parent_id: None,
+            assignee_id: &self.assignee_id,
             title: &self.title,
             description: &self.description,
             due_date: Some(next_date.to_string()),

@@ -10,7 +10,8 @@ use super::{
     sections::validate_project,
     workspace::{lock_workspace, return_to_workspace},
 };
-use crate::models::{Label, Recurrence, ResourceStatus, Section, Task, User};
+use crate::config::services::auth_enabled;
+use crate::models::{Label, Recurrence, ResourceStatus, Section, Task, User, WorkspaceMember};
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]
@@ -22,6 +23,7 @@ pub struct TaskInput {
     project_id: Sometimes<Option<String>>,
     section_id: Sometimes<Option<String>>,
     parent_id: Sometimes<Option<String>>,
+    assignee_id: Sometimes<Option<String>>,
     #[validate(date)]
     due_date: Sometimes<Option<String>>,
     #[validate(date_format("%H:%M"))]
@@ -55,6 +57,7 @@ pub async fn store(
         let placement = input.placement(None);
         placement.validate(&workspace_id, None).await?;
         input.validate_schedule_options(None)?;
+        validate_assignee(&workspace_id, &mut input.assignee_id).await?;
         validate_labels(&workspace_id, &mut input.labels).await?;
         let task = create!(Task {
             id: crate::models::new_id(),
@@ -65,6 +68,7 @@ pub async fn store(
             project_id: placement.project_id,
             section_id: placement.section_id,
             parent_id: placement.parent_id,
+            assignee_id: input.assignee_id.present().cloned().flatten(),
             due_date: input.due_date.present().cloned().flatten(),
             due_time: input.due_time.present().cloned().flatten(),
             duration_minutes: input.duration_minutes.present().copied().flatten(),
@@ -100,6 +104,7 @@ pub async fn update(
         let placement = input.placement(Some(&task));
         placement.validate(&workspace_id, Some(&id)).await?;
         input.validate_schedule_options(Some(&task))?;
+        validate_assignee(&workspace_id, &mut input.assignee_id).await?;
         validate_labels(&workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
@@ -126,6 +131,18 @@ pub async fn update(
     })
     .await?;
     Ok(return_to_workspace(&headers, &workspace_id, None))
+}
+
+async fn validate_assignee(workspace_id: &str, assignee_id: &mut Sometimes<Option<String>>) -> laravel::Result<()> {
+    if let Some(Some(user_id)) = assignee_id.present()
+        && (!auth_enabled() || WorkspaceMember::find_for(workspace_id, user_id).await?.is_none())
+    {
+        invalid!(assignee_id => "Select a member of this workspace.");
+    }
+    if !auth_enabled() {
+        *assignee_id = Sometimes::Missing;
+    }
+    Ok(())
 }
 
 pub async fn destroy(

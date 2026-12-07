@@ -44,6 +44,7 @@ import {
   dateLabel,
   formatDate,
   fromDateKey,
+  type Assignee,
   type Label,
   type Project,
   type Task,
@@ -69,6 +70,7 @@ export type TaskContent = TaskActions & {
   today: string
   projects: Project[]
   labels: Label[]
+  assignees: Assignee[]
   busy: boolean
 }
 
@@ -88,6 +90,7 @@ export function TaskRow({
   today,
   projects,
   labels,
+  assignees,
   busy,
   onToggle,
   onEdit,
@@ -96,6 +99,7 @@ export function TaskRow({
   childrenCount: number
 }) {
   const project = projects.find((candidate) => candidate.id === task.project_id)
+  const assignee = assignees.find(({ userId }) => userId === task.assignee_id)
 
   return (
     <Box xstyle={styles.row}>
@@ -134,6 +138,11 @@ export function TaskRow({
           </Box>
         )}
         <Box render={<span />} xstyle={styles.meta}>
+          {assignee && (
+            <Box render={<span />} xstyle={styles.metaItem}>
+              Assigned to {assignee.name}
+            </Box>
+          )}
           {task.due_date && (
             <Box
               render={<span />}

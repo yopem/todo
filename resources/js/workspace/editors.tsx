@@ -199,6 +199,36 @@ function Choice({
   )
 }
 
+function TaskAssigneeField({
+  form,
+  assignees,
+}: {
+  form: InertiaFormProps<TaskDraft>
+  assignees: WorkspaceData["assignees"]
+}) {
+  if (assignees.length === 0) return null
+
+  return (
+    <Box xstyle={styles.field}>
+      <Label htmlFor="task-assignee">Assignee</Label>
+      <Choice
+        id="task-assignee"
+        value={form.data.assignee_id ?? "none"}
+        onChange={(value) =>
+          form.setData("assignee_id", value === "none" ? null : value)
+        }
+        options={[
+          { value: "none", label: "Unassigned" },
+          ...assignees.map(({ userId, name }) => ({
+            value: userId,
+            label: name,
+          })),
+        ]}
+      />
+    </Box>
+  )
+}
+
 export function TaskLabels({
   labels,
   selected,
@@ -534,6 +564,7 @@ export function TaskEditor({
             >
               Organization
             </Text>
+            <TaskAssigneeField assignees={data.assignees} form={form} />
             {!parent && (
               <Box xstyle={styles.pair}>
                 <Box xstyle={styles.field}>
