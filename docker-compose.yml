@@ -50,5 +50,25 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
 
+  backup:
+    image: docker.io/library/postgres:17
+    profiles: [backups]
+    entrypoint: ["/usr/local/bin/todo-postgres-backup", "schedule"]
+    environment:
+      PGHOST: db
+      PGUSER: todo
+      PGDATABASE: todo
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGCONNECT_TIMEOUT: "10"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./docker-postgres-backup.sh:/usr/local/bin/todo-postgres-backup:ro
+      - postgres-backups:/var/lib/postgresql/data
+    init: true
+    restart: unless-stopped
+
 volumes:
   postgres-data:
+  postgres-backups:

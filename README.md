@@ -78,6 +78,50 @@ Compose runs migrations before the app starts. Only the HTTP port is available o
 
 For development, run `docker compose up --watch` instead of detached mode to rebuild when source files change. This rebuilds the app; it does not use Vite hot reload. For a production update, back up PostgreSQL, then run `docker compose up -d --build --wait`. `docker compose down` stops the deployment but keeps the database. Do not use `down -v` unless you want to delete its data.
 
+### Back up PostgreSQL
+
+Add `COMPOSE_PROFILES=backups` to the deployment `.env`, then run `docker compose up -d --wait`. The backup service runs when it starts and waits 24 hours after each attempt. Check the first run and monitor later runs with `docker compose logs backup`. `--wait` does not verify that a backup succeeded.
+
+Before an update, make a backup and check for `PostgreSQL backup saved.`:
+
+```sh
+docker compose exec --user postgres backup /usr/local/bin/todo-postgres-backup once
+```
+
+If a backup is running, wait for it to finish. A failed dump does not replace an archive or remove an older one. The `postgres-backups` volume is separate from the database and is not mounted in the app. The backup directory and files use modes `0700` and `0600`. After a successful dump, the service keeps the seven newest archives by UTC file name. It does not limit their total size. Monitor free space and keep the volume when you remove or update containers. `docker compose down -v` deletes both volumes.
+
+Backups contain private data and are not encrypted by the service. Restrict host and Docker access. These backups do not protect against loss of the host or volume. Each archive contains one database, not PostgreSQL roles or cluster settings. Keep `.env` and `APP_KEY` separately. The backup service receives the database password through its container environment. Do not share container inspection or expanded Compose output.
+
+### Check a restore in isolation
+
+List archives and select a `todo-YYYYMMDDTHHMMSSZ.dump` file:
+
+```sh
+docker compose exec --user postgres backup ls /var/lib/postgresql/data/backups
+```
+
+Run this Bash block with the selected name. It restores into a new PostgreSQL container with no network access or deployment volumes. It removes the test container and its volume on exit. Do not point `pg_restore` at the deployment database.
+
+```bash
+(
+  set -euo pipefail
+  archive=todo-YYYYMMDDTHHMMSSZ.dump
+  target=$(docker run -d --network none -e POSTGRES_HOST_AUTH_METHOD=trust docker.io/library/postgres:17)
+  trap 'docker rm -fv "$target" >/dev/null' EXIT
+  for ((i = 0; i < 60; i++)); do
+    if docker exec "$target" pg_isready -h 127.0.0.1 -U postgres -q; then break; fi
+    sleep 1
+  done
+  docker exec "$target" createdb -U postgres todo_restore
+  docker compose exec -T --user postgres backup cat "/var/lib/postgresql/data/backups/$archive" |
+    docker exec -i "$target" pg_restore --no-password --single-transaction --no-owner --no-acl -U postgres -d todo_restore
+  docker exec "$target" psql -X -v ON_ERROR_STOP=1 -U postgres -d todo_restore \
+    -c 'SELECT count(*) FROM workspaces;'
+)
+```
+
+Compare the restored count with the expected count for that snapshot.
+
 ## Use the workspace
 
 - Capture unassigned tasks in **Inbox**. Use **Today** for due and overdue tasks and **Upcoming** for planning ahead.
