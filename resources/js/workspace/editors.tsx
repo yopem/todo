@@ -1,4 +1,4 @@
-import { useForm } from "@inertiajs/react"
+import { useForm, type InertiaFormProps } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import { Plus, Trash2 } from "lucide-react"
 import {
@@ -289,6 +289,130 @@ export function Subtasks({
   )
 }
 
+function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
+  const fields = form.data
+
+  return (
+    <Box
+      render={<section />}
+      aria-labelledby="task-schedule"
+      xstyle={styles.section}
+    >
+      <Text
+        id="task-schedule"
+        role="heading"
+        aria-level={3}
+        size="small"
+        variant="label"
+      >
+        Schedule
+      </Text>
+      <Box xstyle={styles.pair}>
+        <Box xstyle={styles.field}>
+          <Label htmlFor="task-date">Date</Label>
+          <Input
+            id="task-date"
+            type="date"
+            value={fields.due_date ?? ""}
+            onChange={(event) => {
+              const date = event.target.value || null
+              form.setData({
+                ...fields,
+                due_date: date,
+                due_time: date ? fields.due_time : null,
+                duration_minutes: date ? fields.duration_minutes : null,
+                reminder_minutes: date ? fields.reminder_minutes : null,
+                recurrence: date ? fields.recurrence : null,
+              })
+            }}
+          />
+        </Box>
+        <Box xstyle={styles.field}>
+          <Label htmlFor="task-time">Time</Label>
+          <Input
+            id="task-time"
+            type="time"
+            disabled={!fields.due_date}
+            value={fields.due_time?.slice(0, 5) ?? ""}
+            onChange={(event) => {
+              const time = event.target.value || null
+
+              form.setData({
+                ...fields,
+                due_time: time,
+                duration_minutes: time ? fields.duration_minutes : null,
+                reminder_minutes: time ? fields.reminder_minutes : null,
+              })
+            }}
+          />
+        </Box>
+      </Box>
+      {fields.due_date && fields.due_time && (
+        <Box xstyle={styles.pair}>
+          <Box xstyle={styles.field}>
+            <Label htmlFor="task-duration">Duration (minutes)</Label>
+            <Input
+              id="task-duration"
+              type="number"
+              min={1}
+              max={1440}
+              step={1}
+              value={fields.duration_minutes ?? ""}
+              onChange={(event) =>
+                form.setData(
+                  "duration_minutes",
+                  event.target.value ? event.target.valueAsNumber : null,
+                )
+              }
+            />
+          </Box>
+          <Box xstyle={styles.field}>
+            <Label htmlFor="task-reminder">
+              Reminder (minutes before start)
+            </Label>
+            <Input
+              id="task-reminder"
+              type="number"
+              min={0}
+              max={10080}
+              step={1}
+              value={fields.reminder_minutes ?? ""}
+              placeholder="No reminder"
+              onChange={(event) =>
+                form.setData(
+                  "reminder_minutes",
+                  event.target.value ? event.target.valueAsNumber : null,
+                )
+              }
+            />
+          </Box>
+        </Box>
+      )}
+      {fields.due_date && fields.parent_id === null && (
+        <Box xstyle={styles.field}>
+          <Label htmlFor="task-recurrence">Repeat</Label>
+          <Choice
+            id="task-recurrence"
+            value={fields.recurrence ?? "none"}
+            onChange={(value) => {
+              const option = recurrenceOptions.find(
+                (item) => item.value === value,
+              )
+
+              if (option)
+                form.setData(
+                  "recurrence",
+                  option.value === "none" ? null : option.value,
+                )
+            }}
+            options={recurrenceOptions}
+          />
+        </Box>
+      )}
+    </Box>
+  )
+}
+
 export function TaskEditor({
   base,
   task,
@@ -478,123 +602,7 @@ export function TaskEditor({
               </Label>
             )}
           </Box>
-          <Box
-            render={<section />}
-            aria-labelledby="task-schedule"
-            xstyle={styles.section}
-          >
-            <Text
-              id="task-schedule"
-              role="heading"
-              aria-level={3}
-              size="small"
-              variant="label"
-            >
-              Schedule
-            </Text>
-            <Box xstyle={styles.pair}>
-              <Box xstyle={styles.field}>
-                <Label htmlFor="task-date">Date</Label>
-                <Input
-                  id="task-date"
-                  type="date"
-                  value={fields.due_date ?? ""}
-                  onChange={(event) => {
-                    const date = event.target.value || null
-                    form.setData({
-                      ...fields,
-                      due_date: date,
-                      due_time: date ? fields.due_time : null,
-                      duration_minutes: date ? fields.duration_minutes : null,
-                      reminder_minutes: date ? fields.reminder_minutes : null,
-                      recurrence: date ? fields.recurrence : null,
-                    })
-                  }}
-                />
-              </Box>
-              <Box xstyle={styles.field}>
-                <Label htmlFor="task-time">Time</Label>
-                <Input
-                  id="task-time"
-                  type="time"
-                  disabled={!fields.due_date}
-                  value={fields.due_time?.slice(0, 5) ?? ""}
-                  onChange={(event) => {
-                    const time = event.target.value || null
-
-                    form.setData({
-                      ...fields,
-                      due_time: time,
-                      duration_minutes: time ? fields.duration_minutes : null,
-                      reminder_minutes: time ? fields.reminder_minutes : null,
-                    })
-                  }}
-                />
-              </Box>
-            </Box>
-            {fields.due_date && fields.due_time && (
-              <Box xstyle={styles.pair}>
-                <Box xstyle={styles.field}>
-                  <Label htmlFor="task-duration">Duration (minutes)</Label>
-                  <Input
-                    id="task-duration"
-                    type="number"
-                    min={1}
-                    max={1440}
-                    step={1}
-                    value={fields.duration_minutes ?? ""}
-                    onChange={(event) =>
-                      form.setData(
-                        "duration_minutes",
-                        event.target.value ? event.target.valueAsNumber : null,
-                      )
-                    }
-                  />
-                </Box>
-                <Box xstyle={styles.field}>
-                  <Label htmlFor="task-reminder">
-                    Reminder (minutes before start)
-                  </Label>
-                  <Input
-                    id="task-reminder"
-                    type="number"
-                    min={0}
-                    max={10080}
-                    step={1}
-                    value={fields.reminder_minutes ?? ""}
-                    placeholder="No reminder"
-                    onChange={(event) =>
-                      form.setData(
-                        "reminder_minutes",
-                        event.target.value ? event.target.valueAsNumber : null,
-                      )
-                    }
-                  />
-                </Box>
-              </Box>
-            )}
-            {fields.due_date && fields.parent_id === null && (
-              <Box xstyle={styles.field}>
-                <Label htmlFor="task-recurrence">Repeat</Label>
-                <Choice
-                  id="task-recurrence"
-                  value={fields.recurrence ?? "none"}
-                  onChange={(value) => {
-                    const option = recurrenceOptions.find(
-                      (item) => item.value === value,
-                    )
-
-                    if (option)
-                      form.setData(
-                        "recurrence",
-                        option.value === "none" ? null : option.value,
-                      )
-                  }}
-                  options={recurrenceOptions}
-                />
-              </Box>
-            )}
-          </Box>
+          <TaskScheduleFields form={form} />
           {task && !parent && (
             <Subtasks
               tasks={children}
@@ -623,6 +631,20 @@ export function TaskEditor({
   )
 }
 
+function entryFormDefaults(entry: EntryEditor) {
+  const status: EditableStatus = entry.status === "draft" ? "draft" : "active"
+  const name = entry.name ?? ""
+
+  return entry.kind === "section"
+    ? { name, status, project_id: entry.projectId }
+    : { name, status, color: entry.color ?? colors[0][0] }
+}
+
+const entryTrashNotes: Partial<Record<EntryEditor["kind"], string>> = {
+  project: "Moving this project to trash also hides its sections and tasks.",
+  section: "Moving this section to trash also hides its tasks.",
+}
+
 export function NameEditor({
   base,
   entry,
@@ -633,21 +655,16 @@ export function NameEditor({
   onClose: () => void
 }) {
   const nameInput = useRef<HTMLInputElement>(null)
-  const { kind, id, projectId } = entry
-
-  const status: EditableStatus = entry.status === "draft" ? "draft" : "active"
-
-  const initial =
-    kind === "section"
-      ? { name: entry.name ?? "", project_id: projectId, status }
-      : { name: entry.name ?? "", color: entry.color ?? colors[0][0], status }
+  const { kind, id } = entry
+  const hasColor = kind !== "section"
+  const trashNote = entryTrashNotes[kind]
 
   const form = useForm<{
     name: string
     color?: string
     project_id?: string
     status: EditableStatus
-  }>(initial)
+  }>(entryFormDefaults(entry))
 
   const url = `${base}/${kind}s`
   const options = { preserveScroll: true, onSuccess: onClose }
@@ -676,8 +693,8 @@ export function NameEditor({
               onChange={(event) => form.setData("name", event.target.value)}
             />
           </Box>
-          <Box xstyle={kind === "section" ? styles.field : styles.pair}>
-            {kind !== "section" && (
+          <Box xstyle={hasColor ? styles.pair : styles.field}>
+            {hasColor && (
               <Box xstyle={styles.field}>
                 <Label htmlFor="entry-color">Color</Label>
                 <Choice
@@ -693,14 +710,9 @@ export function NameEditor({
               onChange={(status) => form.setData("status", status)}
             />
           </Box>
-          {id && kind === "project" && (
+          {id && trashNote && (
             <Text tone="muted" size="small">
-              Moving this project to trash also hides its sections and tasks.
-            </Text>
-          )}
-          {id && kind === "section" && (
-            <Text tone="muted" size="small">
-              Moving this section to trash also hides its tasks.
+              {trashNote}
             </Text>
           )}
         </DialogPanel>
