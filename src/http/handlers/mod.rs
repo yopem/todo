@@ -1,5 +1,7 @@
 pub mod calendar_feed;
 pub mod labels;
+#[path = "project-access.rs"]
+pub mod project_access;
 pub mod projects;
 pub mod robots;
 pub mod sections;

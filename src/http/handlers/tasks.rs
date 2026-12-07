@@ -10,7 +10,7 @@ use super::{
     sections::validate_project,
     workspace::{lock_workspace, return_to_workspace},
 };
-use crate::models::{Label, Recurrence, ResourceStatus, Section, Task, User};
+use crate::models::{Label, Project, Recurrence, ResourceStatus, Section, Task, User, WorkspaceMember};
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]
@@ -51,9 +51,9 @@ pub async fn store(
         invalid!(title => "Enter a title.");
     };
     db::transaction(async |_| {
-        lock_workspace(&workspace_id, &auth).await?;
+        let member = lock_workspace(&workspace_id, &auth).await?;
         let placement = input.placement(None);
-        placement.validate(&workspace_id, None).await?;
+        placement.validate(&workspace_id, None, member.as_ref()).await?;
         input.validate_schedule_options(None)?;
         validate_labels(&workspace_id, &mut input.labels).await?;
         let task = create!(Task {
@@ -92,13 +92,14 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     validate_status(&input.status)?;
     db::transaction(async |_| {
-        lock_workspace(&workspace_id, &auth).await?;
+        let member = lock_workspace(&workspace_id, &auth).await?;
         let mut task = Task::query()
             .filter(Task::workspace_id.eq(&workspace_id) & Task::id.eq(&id) & Task::status.ne(ResourceStatus::InTrash))
+            .filter(Project::visible_by("project_id", member.as_ref()))
             .first_or_fail()
             .await?;
         let placement = input.placement(Some(&task));
-        placement.validate(&workspace_id, Some(&id)).await?;
+        placement.validate(&workspace_id, Some(&id), member.as_ref()).await?;
         input.validate_schedule_options(Some(&task))?;
         validate_labels(&workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
@@ -195,12 +196,20 @@ struct Placement {
 }
 
 impl Placement {
-    async fn validate(&self, workspace_id: &str, task_id: Option<&str>) -> laravel::Result<()> {
+    async fn validate(
+        &self,
+        workspace_id: &str,
+        task_id: Option<&str>,
+        member: Option<&WorkspaceMember>,
+    ) -> laravel::Result<()> {
         if let Some(project_id) = self.project_id.as_deref() {
-            validate_project(workspace_id, project_id).await?;
+            validate_project(workspace_id, project_id, member).await?;
         }
         if let Some(section_id) = self.section_id.as_deref()
-            && !Section::first_where(Section::workspace_id.eq(workspace_id) & Section::id.eq(section_id))
+            && !Section::query()
+                .filter(Section::workspace_id.eq(workspace_id) & Section::id.eq(section_id))
+                .filter(Project::visible_by("project_id", member))
+                .first()
                 .await?
                 .is_some_and(|section| Some(section.project_id.as_str()) == self.project_id.as_deref())
         {
@@ -211,7 +220,11 @@ impl Placement {
             if Some(id.as_str()) == task_id {
                 invalid!(parent_id => "A task cannot be its own ancestor.");
             }
-            let Some(ancestor) = Task::first_where(Task::workspace_id.eq(workspace_id) & Task::id.eq(&id)).await?
+            let Some(ancestor) = Task::query()
+                .filter(Task::workspace_id.eq(workspace_id) & Task::id.eq(&id))
+                .filter(Project::visible_by("project_id", member))
+                .first()
+                .await?
             else {
                 invalid!(parent_id => "Select an existing parent task.");
             };
