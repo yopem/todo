@@ -183,7 +183,7 @@ pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> Result<Response> {
     enabled()?;
     auth.logout().await?;
     inertia.clear_history();
-    Ok(private(inertia.location("/about").into_response()))
+    Ok(private(inertia.location("/signed-out").into_response()))
 }
 
 async fn exchange(

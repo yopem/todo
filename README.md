@@ -43,7 +43,7 @@ For sign-in, use an existing Todo registration or register a confidential client
 - `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID` and `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
 - `TINYAUTH_OIDC_REDIRECTURI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
 
-Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. Todo sends signed-out users directly to Yopem Accounts. Users can reuse their Yopem Accounts session. Yopem Accounts can still ask for consent. **Sign out** ends only the Todo session and opens the public About page.
+Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. When signed-out users open Todo, it sends them to Yopem Accounts. Users can reuse their Yopem Accounts session. Yopem Accounts can still ask for consent. **Sign out** ends only the Todo session and opens a confirmation page. Select **Open Todo** to start sign-in again.
 
 At first sign-in, Todo creates a **Personal** workspace and opens **Today**. Use **Workspaces** to switch workspaces or create another one. A workspace owner can add a user in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
 
@@ -127,9 +127,7 @@ npm run build:ssr
 
 ## Search and sharing
 
-`/about` is the public product page. `/sitemap.xml` lists only that page, and `/robots.txt` links to the sitemap. Set `APP_URL` to the canonical origin to generate absolute sitemap and social image URLs.
-
-The workspace and calendar subscription use `noindex`. This does not control access. Keep the Todo server on loopback or behind access controls.
+`/robots.txt` asks crawlers not to crawl `/api/`. The workspace, calendar subscription, and sign-out confirmation use `noindex`. These rules do not control access. Keep the Todo server on loopback or behind access controls.
 
 ## License
 

@@ -103,7 +103,7 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
     let workspace = app.get("/workspaces").with_cookies_from(&signed_in).await;
     workspace.assert_ok();
     assert!(!workspace.text().contains(">Workspaces</h1>"));
-    app.get("/about").await.assert_ok().assert_see("<h1>Todo</h1>");
+    app.get("/signed-out").await.assert_ok().assert_see("Signed out");
 
     app.post("/auth/logout")
         .with_cookies_from(&signed_in)
@@ -111,7 +111,7 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .await
         .assert_status(419);
     let logout = app.post("/auth/logout").with_cookies_from(&signed_in).await;
-    logout.assert_redirect_to("/about");
+    logout.assert_redirect_to("/signed-out");
     app.get("/workspaces")
         .with_cookies_from(&signed_in)
         .await
@@ -164,7 +164,7 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .header("X-Inertia", "true")
         .await;
     logout.assert_status(409);
-    assert_eq!(logout.headers()["x-inertia-location"], "/about");
+    assert_eq!(logout.headers()["x-inertia-location"], "/signed-out");
     assert_eq!(
         WorkspaceMember::query()
             .filter(WorkspaceMember::user_id.eq(&user.id))

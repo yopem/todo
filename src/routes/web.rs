@@ -2,7 +2,7 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    calendar_feed, labels, projects, resource_trash, sections, session, sitemap, tasks, workspace, workspace_members,
+    calendar_feed, labels, projects, resource_trash, robots, sections, session, tasks, workspace, workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
@@ -13,9 +13,8 @@ pub fn routes(route: &mut Router) {
         .get("/auth/callback", session::store)
         .middleware(Throttle::per_minute(30).bucket("oidc-callback"));
     route.post("/auth/logout", session::destroy);
-    route.get("/about", sitemap::about);
-    route.get("/sitemap.xml", sitemap::show);
-    route.get("/robots.txt", sitemap::robots);
+    route.view("/signed-out", "signed-out");
+    route.get("/robots.txt", robots::show);
 
     route.middleware(session::require_account).group(|route| {
         route.get("/", workspace::home);
