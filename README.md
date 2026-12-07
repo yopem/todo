@@ -88,6 +88,16 @@ For development, run `docker compose up --watch` instead of detached mode to reb
 - Set a task, project, section, or label to **Draft** to keep it out of the planner. Open **Drafts** to edit it. Set it to **Active** to show it in the planner.
 - To remove an item, select **Move to trash**. Open **Trash** to restore it or delete it permanently. Read the deletion notice before you confirm.
 
+### Private project templates
+
+In an active project, select **Save as template**. Todo saves a snapshot with the current project name. Open **Project templates** in the workspace navigation to create a project with a name of your choice or delete a template. Changes to the source or copies do not change the template. Deleting a template does not delete any projects.
+
+Todo copies the project color, active sections (including empty sections), and open active tasks in their original order. It copies task titles, descriptions, priorities, section placement, and subtask links. It skips completed, draft, and trashed items and their descendants. It does not copy labels, due dates or times, durations, repeats, reminders, or assignees.
+
+Only the account that saved the template can list it, use it, or delete it, and only while it has access to that workspace. New projects follow normal workspace access. Templates are not available in anonymous mode because there is no private owner.
+
+### Calendar feed, filters, and reminders
+
 Open `/workspaces/<id>/calendar.ics` to download open dated tasks. The feed is read-only. When sign-in is on, the feed requires a workspace member's session and calendar clients without a Todo session cannot subscribe. Times use the calendar client's local time zone.
 
 Select **Add filter** to save a query in this browser. A saved filter URL works only in the browser that stores the filter. Separate terms with spaces to require every term. For example, `"release plan" priority:p1 due:overdue` finds open overdue priority-one tasks with that phrase. Queries also support `due:today|upcoming|none`, `project:inbox` or `project:<id>`, `label:<id>`, and `is:open|completed`.

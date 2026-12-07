@@ -5,6 +5,7 @@ import {
   CalendarRange,
   CircleCheck,
   FilePenLine,
+  Files,
   Trash2,
   Flag,
   Filter,
@@ -54,6 +55,7 @@ export function Sidebar({
   onEntry,
   onHide,
   filters,
+  onTemplates,
   onAddFilter,
 }: {
   data: WorkspaceData
@@ -69,6 +71,7 @@ export function Sidebar({
   onEntry: (entry: EntryEditor) => void
   onHide: () => void
   filters: SavedFilter[]
+  onTemplates: () => void
   onAddFilter: () => void
 }) {
   const browserReady = useBrowserReady()
@@ -244,6 +247,16 @@ export function Sidebar({
                     </Box>
                   </Button>
                 )}
+                <Button
+                  variant="ghost"
+                  xstyle={styles.item}
+                  onClick={onTemplates}
+                >
+                  <Files size={16} {...stylex.props(styles.itemIcon)} />
+                  <Box render={<span />} xstyle={styles.itemName}>
+                    Project templates
+                  </Box>
+                </Button>
               </Box>
               <Box xstyle={[styles.items, styles.section]}>
                 <Box xstyle={styles.sectionHeader}>

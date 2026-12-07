@@ -1,5 +1,9 @@
 pub mod calendar_feed;
 pub mod labels;
+#[path = "project-template-projects.rs"]
+pub mod project_template_projects;
+#[path = "project-templates.rs"]
+pub mod project_templates;
 pub mod projects;
 pub mod robots;
 pub mod sections;
