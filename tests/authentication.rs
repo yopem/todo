@@ -32,7 +32,7 @@ async fn enabled_mode_gates_pages_and_direct_requests(app: Application) -> larav
     app.post("/login")
         .json(json!({"email":owner.email,"password":"password"}))
         .await
-        .assert_status(405);
+        .assert_not_found();
     app.get("/auth/callback?code=untrusted&state=untrusted")
         .await
         .assert_status(400);

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use laravel::auth::Auth;
 use laravel::config::Section;
 use laravel::http::{Method, Next, middleware};
-use laravel::inertia::{self, Inertia, props};
+use laravel::inertia::Inertia;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::{Result, abort, cache, db};
@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
 use crate::config::services::{YopemAccounts, auth_enabled};
-use crate::models::{User, new_id};
+use crate::models::{User, Workspace, new_id};
 
 const INTENDED: &str = "oidc_intended";
 const PENDING: &str = "oidc_pending";
@@ -74,14 +74,6 @@ pub async fn require_account(request: Request, next: Next) -> Result<Response> {
         request.session()?.put(INTENDED, path);
     }
     Ok(private(Redirect::to("/auth/login").into_response()))
-}
-
-pub async fn signed_out(auth: Auth<User>) -> Result<Response> {
-    enabled()?;
-    if auth.check().await? {
-        return Ok(Redirect::to(DESTINATION).into_response());
-    }
-    Ok(inertia::render("login", props! {}).into_response())
 }
 
 pub async fn create(
@@ -172,27 +164,33 @@ pub async fn store(
         return Ok(failure(503));
     };
     let destination = attempt.destination.clone();
-    let user = match exchange(settings, attempt, code).await {
-        Ok(Some(user)) => user,
+    let (user, personal) = match exchange(settings, attempt, code).await {
+        Ok(Some(account)) => account,
         Ok(None) => return Ok(failure(400)),
         Err(_) => return Ok(failure(503)),
     };
     if auth.login(&user).await.is_err() {
         return Ok(failure(503));
     }
-    Ok(private(
-        Redirect::to(local_path(&destination).unwrap_or(DESTINATION)).into_response(),
-    ))
+    let destination = match personal {
+        Some(workspace) => format!("/workspaces/{}/today", workspace.id),
+        None => local_path(&destination).unwrap_or(DESTINATION).to_owned(),
+    };
+    Ok(private(Redirect::to(destination).into_response()))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> Result<Response> {
     enabled()?;
     auth.logout().await?;
     inertia.clear_history();
-    Ok(private(Redirect::to("/login").into_response()))
+    Ok(private(inertia.location("/about").into_response()))
 }
 
-async fn exchange(settings: ClientSettings, attempt: Attempt, code: String) -> Result<Option<User>> {
+async fn exchange(
+    settings: ClientSettings,
+    attempt: Attempt,
+    code: String,
+) -> Result<Option<(User, Option<Workspace>)>> {
     let Some(http) = http(&settings.issuer) else {
         return Ok(None);
     };
@@ -235,7 +233,7 @@ async fn exchange(settings: ClientSettings, attempt: Attempt, code: String) -> R
         return Ok(None);
     }
     if let Some(user) = account(&settings.issuer, subject).await? {
-        return Ok(Some(user));
+        return Ok(Some((user, None)));
     }
     let (email, name) = if claims.email_verified() == Some(true)
         && let Some(email) = claims.email()
@@ -287,14 +285,14 @@ async fn account(issuer: &str, subject: &str) -> Result<Option<User>> {
     }
 }
 
-async fn enroll(issuer: &str, subject: &str, email: &str, name: &str) -> Result<Option<User>> {
+async fn enroll(issuer: &str, subject: &str, email: &str, name: &str) -> Result<Option<(User, Option<Workspace>)>> {
     db::transaction(async |tx| {
         tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
             .bind(format!("oidc:{issuer}:{subject}"))
             .statement()
             .await?;
         if let Some(user) = account(issuer, subject).await? {
-            return Ok(Some(user));
+            return Ok(Some((user, None)));
         }
         if User::first_where(User::email.eq(email)).await?.is_some() {
             return Ok(None);
@@ -314,7 +312,8 @@ async fn enroll(issuer: &str, subject: &str, email: &str, name: &str) -> Result<
                 user_id: &user.id,
             })
             .await?;
-        Ok(Some(user))
+        let workspace = Workspace::create_with_owner("Personal", &user.id).await?;
+        Ok(Some((user, Some(workspace))))
     })
     .await
 }

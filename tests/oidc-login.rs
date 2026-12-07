@@ -4,7 +4,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime};
 
-use app::models::User;
+use app::models::{User, Workspace, WorkspaceMember, WorkspaceRole};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use openidconnect::core::{CoreIdToken, CoreIdTokenClaims, CoreJwsSigningAlgorithm, CoreRsaPrivateSigningKey};
@@ -59,7 +59,21 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .await
         .assert_status(400);
     let signed_in = app.get(&callback).with_cookies_from(&start).await;
-    signed_in.assert_redirect_to(intended);
+    let user = User::first_where(User::email.eq(EMAIL)).await.unwrap().unwrap();
+    let memberships = WorkspaceMember::query()
+        .filter(WorkspaceMember::user_id.eq(&user.id))
+        .get()
+        .await
+        .unwrap();
+    let [membership] = memberships.as_slice() else {
+        panic!("Expected one personal workspace membership");
+    };
+    assert_eq!(membership.role, WorkspaceRole::Owner);
+    let personal = Workspace::find(&membership.workspace_id).await.unwrap().unwrap();
+    assert_eq!(personal.name, "Personal");
+    let today = format!("/workspaces/{}/today", personal.id);
+    signed_in.assert_redirect_to(&today);
+    app.get(&today).with_cookies_from(&signed_in).await.assert_ok();
     let cookie = signed_in
         .headers()
         .get_all("set-cookie")
@@ -80,7 +94,6 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
             .find(|item| item.starts_with("__Host-"))
             .and_then(|item| item.split(';').next())
     );
-    assert!(User::first_where(User::email.eq(EMAIL)).await.unwrap().is_some());
     app.get(&callback).with_cookies_from(&start).await.assert_status(400);
     app.get("/workspaces")
         .with_cookies_from(&start)
@@ -98,12 +111,12 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .await
         .assert_status(419);
     let logout = app.post("/auth/logout").with_cookies_from(&signed_in).await;
-    logout.assert_redirect_to("/login");
+    logout.assert_redirect_to("/about");
     app.get("/workspaces")
         .with_cookies_from(&signed_in)
         .await
         .assert_redirect_to("/auth/login");
-    app.get("/login").with_cookies_from(&logout).await.assert_ok();
+    app.get("/login").with_cookies_from(&logout).await.assert_not_found();
 
     for code in ["bad-nonce", "bad-signature", "collision"] {
         let start = app.get("/auth/login?return_to=//outside.example").await;
@@ -131,6 +144,30 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .await
         .assert_redirect_to("/workspaces");
     assert_eq!(User::query().filter(User::email.eq(EMAIL)).count().await.unwrap(), 1);
+    let guest = app.get(&today).await;
+    guest.assert_redirect_to("/auth/login");
+    let start = app.get("/auth/login").with_cookies_from(&guest).await;
+    let state = authorization(&start);
+    let signed_in = app
+        .get(format!("/auth/callback?state={state}&code=valid"))
+        .with_cookies_from(&start)
+        .await;
+    signed_in.assert_redirect_to(&today);
+    let logout = app
+        .post("/auth/logout")
+        .with_cookies_from(&signed_in)
+        .header("X-Inertia", "true")
+        .await;
+    logout.assert_status(409);
+    assert_eq!(logout.headers()["x-inertia-location"], "/about");
+    assert_eq!(
+        WorkspaceMember::query()
+            .filter(WorkspaceMember::user_id.eq(&user.id))
+            .count()
+            .await
+            .unwrap(),
+        1
+    );
 }
 
 fn authorization(response: &TestResponse) -> String {
