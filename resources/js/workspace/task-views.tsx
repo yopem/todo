@@ -403,9 +403,8 @@ export function CalendarView({
             {calendarPeriods.map(({ key, label }) => (
               <Button
                 key={key}
-                variant={key === period ? "outline" : "ghost"}
+                variant={key === period ? "default" : "ghost"}
                 size="sm"
-                xstyle={styles.periodButton}
                 aria-pressed={key === period}
                 onClick={() => onNavigate(date, key)}
               >
