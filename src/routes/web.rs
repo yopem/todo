@@ -2,7 +2,8 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    calendar_feed, labels, projects, resource_trash, robots, sections, session, tasks, workspace, workspace_members,
+    calendar_feed, labels, project_template_projects, project_templates, projects, resource_trash, robots, sections,
+    session, tasks, workspace, workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
@@ -35,6 +36,9 @@ pub fn routes(route: &mut Router) {
                 route.post("/projects", projects::store);
                 route.patch("/projects/{id}", projects::update);
                 route.delete("/projects/{id}", projects::destroy);
+                route.post("/projects/{id}/template", project_templates::store);
+                route.post("/project-templates/{id}/projects", project_template_projects::store);
+                route.delete("/project-templates/{id}", project_templates::destroy);
 
                 route.post("/sections", sections::store);
                 route.patch("/sections/{id}", sections::update);

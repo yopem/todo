@@ -174,6 +174,11 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
         })
         .collect();
 
+    let project_templates = if let Some(member) = &member {
+        super::project_templates::index(&workspace_id, &member.user_id).await?
+    } else {
+        Vec::new()
+    };
     let active_task_ids =
         laravel::db::query!("SELECT id FROM active_planner_tasks WHERE workspace_id = {workspace_id}")
             .select_as::<String>()
@@ -184,6 +189,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
         props! {
             projects, sections, labels, tasks, members,
             "activeTaskIds" => active_task_ids,
+            "projectTemplates" => project_templates,
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
             "accountId" => member.map(|member| member.user_id),
@@ -227,7 +233,7 @@ fn is_workspace_view(path: &str) -> bool {
     }
 }
 
-async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
+pub(super) async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
     if !auth_enabled() {
         return Ok(None);
     }

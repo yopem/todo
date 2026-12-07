@@ -52,6 +52,10 @@ import {
   workspaceLocation,
   type CalendarPeriod,
 } from "@/workspace/navigation"
+import {
+  ProjectTemplates,
+  type ProjectTemplate,
+} from "@/workspace/project-templates"
 import { ResourceLifecycle } from "@/workspace/resource-lifecycle"
 import { SavedFilterEditor } from "@/workspace/saved-filter-editor"
 import {
@@ -277,6 +281,7 @@ interface WorkspaceProps extends WorkspaceData {
   workspaceName: string
   role: "owner" | "member"
   members: Member[]
+  projectTemplates: ProjectTemplate[]
 }
 
 export function Workspace(data: WorkspaceProps) {
@@ -311,6 +316,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const base = `/workspaces/${data.workspaceId}`
   const scope = `${data.accountId ?? "anonymous"}:${data.workspaceId}`
   const [showMembers, setShowMembers] = useState(false)
+
+  const [templatePicker, setTemplatePicker] = useState<{
+    source?: ProjectTemplate
+  }>()
+
   const browserReady = useBrowserReady()
   const { url, props } = usePage<{ authEnabled: boolean; renderDate: string }>()
   const today = browserReady ? dateKey(new Date()) : props.renderDate
@@ -511,6 +521,10 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         }}
         onAdd={addTask}
         filters={filters}
+        onTemplates={() => {
+          closeNavigation()
+          setTemplatePicker({})
+        }}
         onAddFilter={() => {
           setMobileOpen(false)
           setFilterEditor({})
@@ -605,6 +619,14 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
               </Text>
             </Box>
             <Box xstyle={styles.actions}>
+              {project && data.accountId && (
+                <Button
+                  variant="outline"
+                  onClick={() => setTemplatePicker({ source: project })}
+                >
+                  Save as template
+                </Button>
+              )}
               {project && (
                 <Button
                   variant="outline"
@@ -733,6 +755,15 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           )}
         </Container>
       </Box>
+      {templatePicker && (
+        <ProjectTemplates
+          base={base}
+          templates={data.projectTemplates}
+          source={templatePicker.source}
+          hasAccount={data.accountId !== null}
+          onClose={() => setTemplatePicker(undefined)}
+        />
+      )}
       {showMembers && (
         <WorkspaceMembers
           base={base}
