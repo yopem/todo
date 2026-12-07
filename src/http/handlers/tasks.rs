@@ -10,7 +10,7 @@ use super::{
     sections::validate_project,
     workspace::{lock_workspace, return_to_workspace},
 };
-use crate::models::{Label, Recurrence, ResourceStatus, Section, Task, User};
+use crate::models::{Label, Recurrence, RecurrencePattern, ResourceStatus, Section, Task, User};
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]
@@ -35,6 +35,7 @@ pub struct TaskInput {
     #[validate(required)]
     completed: Sometimes<bool>,
     recurrence: Sometimes<Option<Recurrence>>,
+    recurrence_pattern: Sometimes<Option<RecurrencePattern>>,
     status: Sometimes<ResourceStatus>,
     #[fill(skip)]
     labels: Sometimes<Vec<String>>,
@@ -72,6 +73,7 @@ pub async fn store(
             priority: input.priority.present().copied().unwrap_or(4),
             completed: input.completed.present().copied().unwrap_or(false),
             recurrence: input.recurrence.present().copied().flatten(),
+            recurrence_pattern: input.recurrence_pattern.present().cloned().flatten(),
         })
         .await?;
         task.recurrence_schedule()?;
@@ -103,6 +105,14 @@ pub async fn update(
         validate_labels(&workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
+        if input
+            .recurrence
+            .present()
+            .is_some_and(|cadence| *cadence != task.recurrence)
+            && input.recurrence_pattern.present().is_none()
+        {
+            input.recurrence_pattern = Sometimes::Present(None);
+        }
         update!(task { ..&input }).await?;
         let recurrence = task.recurrence_schedule()?;
         if moved {

@@ -289,6 +289,112 @@ export function Subtasks({
   )
 }
 
+const weekdays = [
+  { day: 1, name: "Mon" },
+  { day: 2, name: "Tue" },
+  { day: 3, name: "Wed" },
+  { day: 4, name: "Thu" },
+  { day: 5, name: "Fri" },
+  { day: 6, name: "Sat" },
+  { day: 7, name: "Sun" },
+]
+
+export function TaskRepeatFields({
+  form,
+}: {
+  form: InertiaFormProps<TaskDraft>
+}) {
+  const { recurrence, recurrence_pattern: pattern } = form.data
+  const interval = pattern?.interval ?? 1
+  const days = pattern?.weekdays ?? []
+
+  function setPattern(nextInterval: number, nextDays: number[]) {
+    form.setData(
+      "recurrence_pattern",
+      nextDays.length > 0
+        ? { interval: nextInterval, weekdays: nextDays }
+        : nextInterval === 1
+          ? null
+          : { interval: nextInterval },
+    )
+  }
+
+  return (
+    <>
+      <Box xstyle={styles.pair}>
+        <Box xstyle={styles.field}>
+          <Label htmlFor="task-recurrence">Repeat</Label>
+          <Choice
+            id="task-recurrence"
+            value={recurrence ?? "none"}
+            onChange={(value) => {
+              const option = recurrenceOptions.find(
+                (item) => item.value === value,
+              )
+
+              if (option && option.value !== recurrence)
+                form.setData({
+                  ...form.data,
+                  recurrence: option.value === "none" ? null : option.value,
+                  recurrence_pattern: null,
+                })
+            }}
+            options={recurrenceOptions}
+          />
+        </Box>
+        {recurrence && (
+          <Box xstyle={styles.field}>
+            <Label htmlFor="task-repeat-interval">
+              Repeat interval (
+              {recurrence === "daily"
+                ? "days"
+                : recurrence === "weekly"
+                  ? "weeks"
+                  : "months"}
+              )
+            </Label>
+            <Input
+              id="task-repeat-interval"
+              type="number"
+              min={1}
+              max={999}
+              step={1}
+              required
+              value={interval || ""}
+              onChange={(event) =>
+                setPattern(event.target.valueAsNumber || 0, days)
+              }
+            />
+          </Box>
+        )}
+      </Box>
+      {recurrence === "weekly" && (
+        <fieldset {...stylex.props(styles.labels)}>
+          <legend>Repeat on (optional)</legend>
+          <Box xstyle={styles.checks}>
+            {weekdays.map(({ day, name }) => (
+              <Label key={day}>
+                <Checkbox
+                  checked={days.includes(day)}
+                  onCheckedChange={(checked) =>
+                    setPattern(
+                      interval,
+                      checked
+                        ? [...days, day]
+                        : days.filter((selected) => selected !== day),
+                    )
+                  }
+                />
+                {name}
+              </Label>
+            ))}
+          </Box>
+        </fieldset>
+      )}
+    </>
+  )
+}
+
 function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
   const fields = form.data
 
@@ -323,6 +429,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
                 duration_minutes: date ? fields.duration_minutes : null,
                 reminder_minutes: date ? fields.reminder_minutes : null,
                 recurrence: date ? fields.recurrence : null,
+                recurrence_pattern: date ? fields.recurrence_pattern : null,
               })
             }}
           />
@@ -389,25 +496,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
         </Box>
       )}
       {fields.due_date && fields.parent_id === null && (
-        <Box xstyle={styles.field}>
-          <Label htmlFor="task-recurrence">Repeat</Label>
-          <Choice
-            id="task-recurrence"
-            value={fields.recurrence ?? "none"}
-            onChange={(value) => {
-              const option = recurrenceOptions.find(
-                (item) => item.value === value,
-              )
-
-              if (option)
-                form.setData(
-                  "recurrence",
-                  option.value === "none" ? null : option.value,
-                )
-            }}
-            options={recurrenceOptions}
-          />
-        </Box>
+        <TaskRepeatFields form={form} />
       )}
     </Box>
   )

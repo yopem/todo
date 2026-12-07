@@ -33,6 +33,7 @@ export interface Task {
   duration_minutes: number | null
   reminder_minutes: number | null
   recurrence: Recurrence | null
+  recurrence_pattern?: { interval: number; weekdays?: number[] } | null
   priority: number
   completed: boolean
   labels: string[]

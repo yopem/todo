@@ -70,6 +70,9 @@ pub struct Task {
     pub completed: bool,
     pub recurrence: Option<Recurrence>,
     #[default]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recurrence_pattern: Option<RecurrencePattern>,
+    #[default]
     #[serde(skip)]
     pub(crate) recurrence_advanced: bool,
 
@@ -98,6 +101,9 @@ impl Task {
     }
 
     pub(crate) fn recurrence_schedule(&self) -> laravel::Result<Option<(Recurrence, Date)>> {
+        if let Some(pattern) = &self.recurrence_pattern {
+            pattern.validate(self.recurrence)?;
+        }
         let Some(recurrence) = self.recurrence else {
             return Ok(None);
         };
@@ -111,12 +117,27 @@ impl Task {
     }
 
     pub(crate) async fn create_next_occurrence(&mut self, recurrence: Recurrence, date: Date) -> laravel::Result<()> {
-        let interval = match recurrence {
-            Recurrence::Daily => 1.day(),
-            Recurrence::Weekly => 1.week(),
-            Recurrence::Monthly => 1.month(),
+        let pattern = self.recurrence_pattern.as_ref();
+        let interval = pattern.map_or(1, |pattern| pattern.interval);
+        let weekdays = pattern.and_then(|pattern| pattern.weekdays.as_deref());
+        let span = match recurrence {
+            Recurrence::Daily => interval.days(),
+            Recurrence::Monthly => interval.months(),
+            Recurrence::Weekly => {
+                let weekday = i32::from(date.weekday().to_monday_one_offset());
+                let days = weekdays
+                    .into_iter()
+                    .flatten()
+                    .map(|day| {
+                        let offset = day - weekday;
+                        if offset > 0 { offset } else { interval * 7 + offset }
+                    })
+                    .min()
+                    .unwrap_or(interval * 7);
+                days.days()
+            }
         };
-        let Ok(next_date) = date.checked_add(interval) else {
+        let Ok(next_date) = date.checked_add(span) else {
             invalid!(due_date => "The next due date is out of range.");
         };
         self.load(Task::task_labels).await?;
@@ -136,6 +157,7 @@ impl Task {
             priority: self.priority,
             completed: false,
             recurrence: Some(recurrence),
+            recurrence_pattern: &self.recurrence_pattern,
         })
         .await?;
         next.sync_labels(labels).await?;
@@ -149,6 +171,40 @@ pub enum Recurrence {
     Daily,
     Weekly,
     Monthly,
+}
+
+#[laravel::input]
+#[derive(Clone, Debug, Serialize, db::Json)]
+#[serde(deny_unknown_fields)]
+pub struct RecurrencePattern {
+    interval: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    weekdays: Option<Vec<i32>>,
+}
+
+impl RecurrencePattern {
+    fn validate(&self, recurrence: Option<Recurrence>) -> laravel::Result<()> {
+        if recurrence.is_none() {
+            invalid!(recurrence_pattern => "Select a repeat frequency first.");
+        }
+        if !(1..=999).contains(&self.interval) {
+            invalid!(recurrence_pattern => "Enter a repeat interval from 1 to 999.");
+        }
+        if let Some(days) = &self.weekdays {
+            if recurrence != Some(Recurrence::Weekly) {
+                invalid!(recurrence_pattern => "Select weekdays only for a weekly repeat.");
+            }
+            if !(1..=7).contains(&days.len())
+                || days
+                    .iter()
+                    .enumerate()
+                    .any(|(index, day)| !(1..=7).contains(day) || days[..index].contains(day))
+            {
+                invalid!(recurrence_pattern => "Select one or more distinct weekdays, from 1 (Monday) to 7 (Sunday).");
+            }
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
