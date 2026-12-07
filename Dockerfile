@@ -15,10 +15,14 @@ COPY src ./src
 COPY database ./database
 
 FROM rust-build AS rust-local
-RUN cargo build --locked --bin todo
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/app/target,sharing=locked \
+    cargo build --locked --bin todo && install -D target/debug/todo /out/todo
 
 FROM rust-build AS rust-production
-RUN cargo build --locked --release --bin todo
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/app/target,sharing=locked \
+    cargo build --locked --release --bin todo && install -D target/release/todo /out/todo
 
 FROM docker.io/library/node:24-bookworm-slim AS runtime
 WORKDIR /app
@@ -37,7 +41,7 @@ ENTRYPOINT ["todo-entrypoint"]
 CMD ["serve", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM runtime AS local
-COPY --from=rust-local /app/target/debug/todo /usr/local/bin/todo
+COPY --from=rust-local /out/todo /usr/local/bin/todo
 
 FROM runtime AS production
-COPY --from=rust-production /app/target/release/todo /usr/local/bin/todo
+COPY --from=rust-production /out/todo /usr/local/bin/todo
