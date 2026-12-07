@@ -97,7 +97,7 @@ async fn workspace_persists_task_details_and_partial_updates(app: Application) {
         json!([{
             "id": task, "status": "active", "title": "Buy milk", "project_id": project, "section_id": section,
             "parent_id": null, "description": null, "due_date": "2028-02-29", "due_time": "09:05",
-            "priority": 1, "completed": true, "labels": [label], "recurrence": null,
+            "priority": 1, "completed": true, "labels": [label], "recurrence": null, "repeat_from_completion": false,
             "duration_minutes": null, "reminder_minutes": null
         }])
     );
@@ -422,7 +422,7 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
         json!({
             "id": task, "status": "active", "title": "Root", "project_id": null, "section_id": null,
             "parent_id": null, "description": null, "due_date": null, "due_time": null,
-            "priority": 4, "completed": false, "labels": [], "recurrence": null,
+            "priority": 4, "completed": false, "labels": [], "recurrence": null, "repeat_from_completion": false,
             "duration_minutes": null, "reminder_minutes": null
         })
     );
@@ -610,7 +610,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
         json!({"id": next, "status": "active", "title": "Water ferns", "project_id": project,
         "section_id": section, "parent_id": null, "due_date": "2028-02-29", "due_time": "09:05",
         "priority": 2, "description": "Use rainwater", "completed": false, "labels": [label],
-        "recurrence": "monthly", "duration_minutes": 45, "reminder_minutes": 0})
+        "recurrence": "monthly", "repeat_from_completion": false, "duration_minutes": 45, "reminder_minutes": 0})
     );
 
     app.patch(format!("{path}/tasks/{next}"))
