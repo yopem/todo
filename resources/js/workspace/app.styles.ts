@@ -47,12 +47,19 @@ export const styles = stylex.create({
   },
   bar: {
     display: "flex",
+    flexDirection: {
+      default: "row",
+      "@media (max-width: 720px)": "column",
+    },
     justifyContent: "space-between",
     gap: "12px",
-    alignItems: "center",
+    alignItems: {
+      default: "center",
+      "@media (max-width: 720px)": "stretch",
+    },
     padding: {
       default: "0 27px",
-      "@media (max-width: 720px)": "0 12px",
+      "@media (max-width: 720px)": "8px 12px",
     },
     borderBottom: `1px solid ${tokens["--sidebar-border"]}`,
     minHeight: {
@@ -73,6 +80,10 @@ export const styles = stylex.create({
   },
   tools: {
     display: "flex",
+    flexWrap: {
+      default: "nowrap",
+      "@media (max-width: 720px)": "wrap",
+    },
     alignItems: "center",
     gap: "9px",
     minWidth: 0,
