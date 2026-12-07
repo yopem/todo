@@ -166,11 +166,13 @@ const recurrenceOptions = [
 
 function Choice({
   id,
+  label,
   value,
   onChange,
   options,
 }: {
-  id: string
+  id?: string
+  label?: string
   value: string
   onChange: (value: string) => void
   options: readonly { value: string; label: string }[]
@@ -185,7 +187,7 @@ function Choice({
         if (selected) onChange(selected.value)
       }}
     >
-      <SelectTrigger id={id}>
+      <SelectTrigger id={id} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectPopup>
@@ -196,6 +198,33 @@ function Choice({
         ))}
       </SelectPopup>
     </Select>
+  )
+}
+
+const priorities = [1, 2, 3, 4].map((priority) => ({
+  value: String(priority),
+  label: priority === 4 ? "P4 · Normal" : `P${priority}`,
+}))
+
+export function TaskPriority({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id?: string
+  label?: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <Choice
+      id={id}
+      label={label}
+      value={String(value)}
+      onChange={(next) => onChange(Number(next))}
+      options={priorities}
+    />
   )
 }
 
@@ -470,11 +499,6 @@ export function TaskEditor({
       .map((section) => ({ value: String(section.id), label: section.name })),
   ]
 
-  const priorities = [1, 2, 3, 4].map((priority) => ({
-    value: String(priority),
-    label: priority === 4 ? "P4 · Normal" : `P${priority}`,
-  }))
-
   const options = {
     preserveScroll: true,
     onSuccess: () => (parent ? onEditTask(parent) : onClose()),
@@ -574,11 +598,10 @@ export function TaskEditor({
               />
               <Box xstyle={styles.field}>
                 <Label htmlFor="task-priority">Priority</Label>
-                <Choice
+                <TaskPriority
                   id="task-priority"
-                  value={String(fields.priority)}
-                  onChange={(value) => form.setData("priority", Number(value))}
-                  options={priorities}
+                  value={fields.priority}
+                  onChange={(value) => form.setData("priority", value)}
                 />
               </Box>
             </Box>
