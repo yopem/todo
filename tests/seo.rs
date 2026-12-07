@@ -59,3 +59,18 @@ async fn search_metadata_lists_only_the_public_about_page(app: Application) {
         .assert_header("x-robots-tag", "noindex");
     app.get("/feed.xml").await.assert_status(404);
 }
+
+#[laravel::test]
+async fn missing_pages_keep_the_http_status_and_response_format(app: Application) {
+    let response = app.get("/not-a-page").await;
+    response.assert_not_found();
+    let page = response.assert_inertia();
+    assert_eq!(page.page().component, "error");
+    assert_eq!(page.page().props["error"]["status"], 404);
+
+    app.get("/not-a-page")
+        .header("Accept", "application/json")
+        .await
+        .assert_not_found()
+        .assert_header("content-type", "application/json");
+}
