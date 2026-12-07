@@ -23,7 +23,7 @@ import { Text } from "@/components/ui/text"
 import { useTheme } from "@/themes/theme-provider"
 
 const styles = stylex.create({
-  panel: { inlineSize: "min(14rem, calc(100vw - 2rem))" },
+  panel: { inlineSize: "min(13rem, calc(100vw - 2rem))" },
 })
 
 export function UserMenu({
@@ -44,11 +44,11 @@ export function UserMenu({
     <Menu>
       <MenuTrigger
         aria-label="User menu"
-        render={<Button size="icon" variant="outline" />}
+        render={<Button size="icon" variant="ghost" />}
       >
-        <UserRound size={18} aria-hidden="true" />
+        <UserRound size={16} aria-hidden="true" />
       </MenuTrigger>
-      <MenuPopup align="end" sideOffset={8} xstyle={styles.panel}>
+      <MenuPopup align="end" sideOffset={4} xstyle={styles.panel}>
         <MenuGroup>
           <MenuGroupLabel>
             <Text variant="label" size="small">

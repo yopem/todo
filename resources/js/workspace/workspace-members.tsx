@@ -1,12 +1,14 @@
 import { Form } from "@inertiajs/react"
 
+import { Badge } from "@/components/ui/badge"
+import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { DialogFooter, DialogPanel } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
 
+import { styles } from "./editor.styles"
 import { WorkspaceDialog } from "./editors"
 
 export interface Member {
@@ -27,17 +29,29 @@ export function WorkspaceMembers({
 }) {
   return (
     <WorkspaceDialog title="Members" onClose={onClose}>
-      <DialogPanel>
-        <Stack>
+      <DialogPanel xstyle={styles.fields}>
+        <Box
+          render={<ul />}
+          aria-label="Workspace members"
+          xstyle={styles.memberList}
+        >
           {members.map((member) => (
-            <Stack key={member.userId}>
-              <Stack>
-                <Text>
-                  {member.name}
-                  {member.role === "owner" ? " (Owner)" : ""}
+            <Box render={<li />} key={member.userId} xstyle={styles.memberRow}>
+              <Box>
+                <Box xstyle={styles.memberName}>
+                  <Text variant="label" xstyle={styles.wrap}>
+                    {member.name}
+                  </Text>
+                  {member.role === "owner" && (
+                    <Badge variant="secondary" size="sm">
+                      Owner
+                    </Badge>
+                  )}
+                </Box>
+                <Text tone="muted" size="small" xstyle={styles.wrap}>
+                  {member.email}
                 </Text>
-                <Text tone="muted">{member.email}</Text>
-              </Stack>
+              </Box>
               {member.role !== "owner" && (
                 <Form
                   action={`${base}/members/${member.userId}`}
@@ -47,7 +61,8 @@ export function WorkspaceMembers({
                   {({ processing }) => (
                     <Button
                       type="submit"
-                      variant="outline"
+                      size="sm"
+                      variant="destructive-outline"
                       disabled={processing}
                       aria-label={`Remove ${member.email}`}
                     >
@@ -56,8 +71,23 @@ export function WorkspaceMembers({
                   )}
                 </Form>
               )}
-            </Stack>
+            </Box>
           ))}
+        </Box>
+        <Box
+          render={<section />}
+          aria-labelledby="add-member-heading"
+          xstyle={styles.section}
+        >
+          <Text
+            id="add-member-heading"
+            role="heading"
+            aria-level={3}
+            size="small"
+            variant="label"
+          >
+            Add a member
+          </Text>
           <Form
             action={`${base}/members`}
             method="post"
@@ -65,25 +95,43 @@ export function WorkspaceMembers({
             resetOnSuccess
           >
             {({ errors, processing }) => (
-              <Stack>
-                <Label htmlFor="member-email">Member email</Label>
-                <Input
-                  id="member-email"
-                  name="email"
-                  type="email"
-                  required
-                  maxLength={255}
-                />
-                {errors.email && <Text role="alert">{errors.email}</Text>}
-                <Button type="submit" disabled={processing}>
-                  Add member
-                </Button>
-              </Stack>
+              <Box xstyle={styles.field}>
+                <Box xstyle={styles.memberForm}>
+                  <Box xstyle={styles.field}>
+                    <Label htmlFor="member-email">Member email</Label>
+                    <Input
+                      id="member-email"
+                      name="email"
+                      type="email"
+                      aria-invalid={errors.email ? true : undefined}
+                      aria-describedby={
+                        errors.email ? "member-email-error" : undefined
+                      }
+                      required
+                      maxLength={255}
+                    />
+                  </Box>
+                  <Button type="submit" disabled={processing}>
+                    Add member
+                  </Button>
+                </Box>
+                {errors.email && (
+                  <Text
+                    id="member-email-error"
+                    role="alert"
+                    tone="destructive"
+                    size="small"
+                    xstyle={styles.wrap}
+                  >
+                    {errors.email}
+                  </Text>
+                )}
+              </Box>
             )}
           </Form>
-        </Stack>
+        </Box>
       </DialogPanel>
-      <DialogFooter>
+      <DialogFooter xstyle={styles.footer}>
         <Button type="button" variant="outline" onClick={onClose}>
           Done
         </Button>
