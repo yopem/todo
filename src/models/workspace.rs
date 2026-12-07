@@ -64,6 +64,8 @@ pub struct Task {
     pub description: Option<String>,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
+    #[default]
+    pub deadline: Option<String>,
     pub duration_minutes: Option<i32>,
     pub reminder_minutes: Option<i32>,
     pub priority: i16,
@@ -131,6 +133,7 @@ impl Task {
             description: &self.description,
             due_date: Some(next_date.to_string()),
             due_time: &self.due_time,
+            deadline: None,
             duration_minutes: self.duration_minutes,
             reminder_minutes: self.reminder_minutes,
             priority: self.priority,

@@ -25,7 +25,10 @@ async fn planner_resources_can_draft_publish_trash_restore_and_purge(app: Applic
         ("projects", json!({"name": "Project", "status": "draft"})),
         ("sections", json!({"name": "Section", "status": "draft"})),
         ("labels", json!({"name": "Label", "status": "draft"})),
-        ("tasks", json!({"title": "Task", "status": "draft"})),
+        (
+            "tasks",
+            json!({"title": "Task", "status": "draft", "deadline": "2030-01-02"}),
+        ),
     ] {
         if kind == "sections" {
             input["project_id"] = json!(project_id);
@@ -40,18 +43,30 @@ async fn planner_resources_can_draft_publish_trash_restore_and_purge(app: Applic
         let endpoint = format!("{path}/{kind}/{id}");
         let trash = format!("{endpoint}/trash");
         let purge = format!("{endpoint}/permanent");
+        let deadline = if kind == "tasks" {
+            json!("2030-01-02")
+        } else {
+            Value::Null
+        };
         assert_eq!(props[kind][0]["status"], "draft");
+        assert_eq!(props[kind][0]["deadline"], deadline);
         app.delete(&purge).acting_as(&user).await.assert_not_found();
         app.delete(&endpoint).acting_as(&user).await.assert_redirect_to(&path);
-        assert_eq!(planner(&app, &user, &path).await[kind][0]["status"], "in_trash");
+        let trashed = planner(&app, &user, &path).await;
+        assert_eq!(trashed[kind][0]["status"], "in_trash");
+        assert_eq!(trashed[kind][0]["deadline"], deadline);
         app.delete(&trash).acting_as(&user).await.assert_redirect_to(&path);
-        assert_eq!(planner(&app, &user, &path).await[kind][0]["status"], "draft");
+        let restored = planner(&app, &user, &path).await;
+        assert_eq!(restored[kind][0]["status"], "draft");
+        assert_eq!(restored[kind][0]["deadline"], deadline);
         app.patch(&endpoint)
             .acting_as(&user)
             .json(json!({"status": "active"}))
             .await
             .assert_redirect_to(&path);
-        assert_eq!(planner(&app, &user, &path).await[kind][0]["status"], "active");
+        let published = planner(&app, &user, &path).await;
+        assert_eq!(published[kind][0]["status"], "active");
+        assert_eq!(published[kind][0]["deadline"], deadline);
         if kind == "projects" {
             project_id = id;
             continue;

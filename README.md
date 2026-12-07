@@ -2,6 +2,13 @@
 
 Todo is a local task planner. It uses Laravel for Rust, React with Inertia, PostgreSQL, and the [Yopem UI design system](https://ui.yopem.com/llms.txt). The app's styles use StyleX; Yopem supplies the base stylesheet for its reset and StyleX output.
 
+## Task deadlines
+
+Set or clear the optional Deadline field in the task editor. It does not change
+the scheduled date. The calendar uses the scheduled date, not the deadline.
+When you complete a repeating task, the completed task keeps its deadline.
+The next occurrence has no deadline unless you set one.
+
 ## Run locally
 
 Install Rust, Node.js, npm, and Podman. Create the database container once:

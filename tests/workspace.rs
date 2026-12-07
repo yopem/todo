@@ -21,6 +21,105 @@ fn id(props: &Value, list: &str, index: usize) -> String {
 }
 
 #[laravel::test]
+async fn task_deadlines_are_optional_and_independent_of_schedule(app: Application) {
+    let (user, path) = setup().await;
+    let tasks = format!("{path}/tasks");
+    let feed = format!("{path}/calendar.ics");
+    app.post(&tasks)
+        .acting_as(&user)
+        .json(json!({"title": "Deadline only", "deadline": "2028-02-29"}))
+        .await
+        .assert_redirect_to(&path);
+    let props = workspace(&app, &user, &path).await;
+    let task = format!("{tasks}/{}", id(&props, "tasks", 0));
+    assert_eq!(props["tasks"][0]["deadline"], "2028-02-29");
+    assert_eq!(props["tasks"][0]["due_date"], Value::Null);
+    app.get(&feed)
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_dont_see("Deadline only");
+
+    for deadline in ["2027-02-29", "02/29/2028", "2028-02-29T09:00:00Z"] {
+        app.post(&tasks)
+            .acting_as(&user)
+            .json(json!({"title": "Invalid deadline", "deadline": deadline}))
+            .await
+            .assert_invalid(&["deadline"]);
+        app.patch(&task)
+            .acting_as(&user)
+            .json(json!({"deadline": deadline}))
+            .await
+            .assert_invalid(&["deadline"]);
+    }
+
+    for (changes, deadline, date, time, duration, reminder) in [
+        (
+            json!({"due_date": "2028-03-05", "due_time": "09:05", "duration_minutes": 25, "reminder_minutes": 10}),
+            json!("2028-02-29"),
+            json!("2028-03-05"),
+            json!("09:05"),
+            json!(25),
+            json!(10),
+        ),
+        (
+            json!({"deadline": "2028-03-10"}),
+            json!("2028-03-10"),
+            json!("2028-03-05"),
+            json!("09:05"),
+            json!(25),
+            json!(10),
+        ),
+        (
+            json!({"deadline": null}),
+            Value::Null,
+            json!("2028-03-05"),
+            json!("09:05"),
+            json!(25),
+            json!(10),
+        ),
+        (
+            json!({"deadline": "2028-03-10"}),
+            json!("2028-03-10"),
+            json!("2028-03-05"),
+            json!("09:05"),
+            json!(25),
+            json!(10),
+        ),
+        (
+            json!({"due_date": null, "due_time": null}),
+            json!("2028-03-10"),
+            Value::Null,
+            Value::Null,
+            Value::Null,
+            Value::Null,
+        ),
+    ] {
+        app.patch(&task)
+            .acting_as(&user)
+            .json(changes)
+            .await
+            .assert_redirect_to(&path);
+        let props = workspace(&app, &user, &path).await;
+        let saved = &props["tasks"][0];
+        assert_eq!(saved["deadline"], deadline);
+        assert_eq!(saved["due_date"], date);
+        assert_eq!(saved["due_time"], time);
+        assert_eq!(saved["duration_minutes"], duration);
+        assert_eq!(saved["reminder_minutes"], reminder);
+        if date.is_null() {
+            app.get(&feed).acting_as(&user).await.assert_dont_see("Deadline only");
+        } else {
+            app.get(&feed)
+                .acting_as(&user)
+                .await
+                .assert_see("DTSTART:20280305T090500")
+                .assert_dont_see("20280310");
+        }
+    }
+}
+
+#[laravel::test]
 async fn workspace_persists_task_details_and_partial_updates(app: Application) {
     let (user, path) = setup().await;
     let props = workspace(&app, &user, &path).await;
@@ -96,7 +195,7 @@ async fn workspace_persists_task_details_and_partial_updates(app: Application) {
         props["tasks"],
         json!([{
             "id": task, "status": "active", "title": "Buy milk", "project_id": project, "section_id": section,
-            "parent_id": null, "description": null, "due_date": "2028-02-29", "due_time": "09:05",
+            "parent_id": null, "description": null, "due_date": "2028-02-29", "due_time": "09:05", "deadline": null,
             "priority": 1, "completed": true, "labels": [label], "recurrence": null,
             "duration_minutes": null, "reminder_minutes": null
         }])
@@ -421,7 +520,7 @@ async fn invalid_mutations_do_not_change_workspace(app: Application) {
         props["tasks"][0],
         json!({
             "id": task, "status": "active", "title": "Root", "project_id": null, "section_id": null,
-            "parent_id": null, "description": null, "due_date": null, "due_time": null,
+            "parent_id": null, "description": null, "due_date": null, "due_time": null, "deadline": null,
             "priority": 4, "completed": false, "labels": [], "recurrence": null,
             "duration_minutes": null, "reminder_minutes": null
         })
@@ -571,7 +670,7 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
         .acting_as(&user)
         .json(
             json!({"title": "Water plants", "project_id": project, "section_id": section,
-            "due_date": "2028-01-31", "due_time": "09:05", "description": "Use rainwater",
+            "due_date": "2028-01-31", "due_time": "09:05", "deadline": "2028-02-03", "description": "Use rainwater",
             "priority": 2, "recurrence": "monthly", "duration_minutes": 60, "reminder_minutes": 15}),
         )
         .await
@@ -603,12 +702,13 @@ async fn recurrence_advances_once_and_preserves_task_details(app: Application) {
     let next = id(&props, "tasks", 2);
     assert_eq!(props["tasks"][0]["completed"], true);
     assert_eq!(props["tasks"][0]["due_date"], "2028-01-31");
+    assert_eq!(props["tasks"][0]["deadline"], "2028-02-03");
     assert_eq!(props["tasks"][1]["parent_id"], original);
     assert_eq!(props["tasks"][1]["completed"], false);
     assert_eq!(
         props["tasks"][2],
         json!({"id": next, "status": "active", "title": "Water ferns", "project_id": project,
-        "section_id": section, "parent_id": null, "due_date": "2028-02-29", "due_time": "09:05",
+        "section_id": section, "parent_id": null, "due_date": "2028-02-29", "due_time": "09:05", "deadline": null,
         "priority": 2, "description": "Use rainwater", "completed": false, "labels": [label],
         "recurrence": "monthly", "duration_minutes": 45, "reminder_minutes": 0})
     );
