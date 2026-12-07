@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page, Props, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
-use laravel::{Result, abort};
+use laravel::{Result, abort, db};
 use serde::Serialize;
 
 use crate::config::services::auth_enabled;
@@ -36,6 +36,12 @@ struct TaskProp {
     #[serde(flatten)]
     task: Task,
     labels: Vec<String>,
+}
+
+#[derive(db::FromRow)]
+struct EmailReminderPreference {
+    task_id: String,
+    timezone: String,
 }
 
 #[derive(serde::Deserialize)]
@@ -129,11 +135,23 @@ pub async fn require_member(
 
 pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>) -> Result<Page> {
     let member = membership(&workspace_id, &auth).await?;
-    let account_name = if member.is_some() {
-        current_account(&auth).await?.map(|user| user.name)
-    } else {
-        None
-    };
+    let account = current_account(&auth).await?;
+    let can_email_reminders = crate::task_email_reminders::available()
+        && account.as_ref().is_some_and(|user| user.email_verified_at.is_some());
+    let mut email_reminder_timezones = std::collections::HashMap::new();
+    if let Some(user) = &account {
+        let user_id = &user.id;
+        email_reminder_timezones.extend(
+            db::query!(
+                "SELECT task_id, timezone FROM task_email_subscriptions
+             WHERE workspace_id = {workspace_id} AND user_id = {user_id}"
+            )
+            .select_as::<EmailReminderPreference>()
+            .await?
+            .into_iter()
+            .map(|preference| (preference.task_id, preference.timezone)),
+        );
+    }
     let role = member.as_ref().map_or(WorkspaceRole::Owner, |member| member.role);
     let workspace = Workspace::find_or_fail(&workspace_id).await?;
     let members = if role == WorkspaceRole::Owner {
@@ -187,7 +205,9 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
             "accountId" => member.map(|member| member.user_id),
-            "accountName" => account_name,
+            "accountName" => account.map(|user| user.name),
+            "canEmailReminders" => can_email_reminders,
+            "emailReminderTimezones" => email_reminder_timezones,
             "role" => role,
         },
     ))
@@ -227,7 +247,7 @@ fn is_workspace_view(path: &str) -> bool {
     }
 }
 
-async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
+pub(super) async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
     if !auth_enabled() {
         return Ok(None);
     }
