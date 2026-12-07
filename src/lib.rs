@@ -13,6 +13,9 @@ pub mod models;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;
+mod sendmail;
+#[path = "task-email-reminders.rs"]
+pub mod task_email_reminders;
 pub mod testing;
 
 pub use app::{configure, create};

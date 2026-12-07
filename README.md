@@ -94,6 +94,27 @@ Select **Add filter** to save a query in this browser. A saved filter URL works 
 
 Set **Reminder (minutes before start)** on a timed task to show an in-app reminder. Dismissals apply to the current account and workspace in this browser. Reminders do not appear when the app is closed.
 
+### Send task reminders by email
+
+With sign-in and email delivery enabled, save a date, time, and one or more reminder offsets on a task. Reopen the task and select **Email me task reminders**. This choice applies only to your verified account email. Other members must opt in for themselves. Select **Turn off email reminders** to stop. To change the saved time zone, turn email reminders off, then enable them from a browser set to the new time zone.
+
+Email uses the time zone saved at opt-in. Later changes to the task date, time, and offsets use that same zone. PostgreSQL resolves a repeated clock time to the later instant and moves a clock time in a daylight-saving gap forward by the size of the gap. The next task in a repeating series does not inherit email opt-in. In-app reminders still use the browser's local time.
+
+Operator setup:
+
+1. Apply database migrations. Enable account sign-in (`AUTH_MODE=true`).
+2. Install a sendmail-compatible mail transfer agent or relay client. Put its `sendmail` command on the scheduler's `PATH`. Set `MAIL_MAILER=sendmail` and set `MAIL_FROM_ADDRESS` to a sender the relay permits. Configure relay credentials and delivery policy outside Todo.
+3. Set `QUEUE_CONNECTION=database`. Run `./todo queue:work` under a process supervisor. Use the same environment and database for the web app, worker, and scheduler. From the deployed app directory, run the compiled binary with `schedule:run` once per minute. For example:
+
+   ```cron
+   PATH=/usr/local/bin:/usr/bin:/usr/sbin:/bin:/sbin
+   * * * * * cd /srv/todo && ./todo schedule:run >> /var/log/todo-schedule.log 2>&1
+   ```
+
+   The browser can be closed. The scheduler queues a scan; the worker checks for due reminders and hands mail to the relay. Monitor scheduler, worker, and relay logs.
+
+Each scan takes up to 10 unclaimed reminders due in the past 24 hours, but not before opt-in. It skips completed and hidden tasks and subscriptions removed with workspace access. Todo commits a database claim before it hands mail to `sendmail`. Each task, account, local date and time, and offset gets at most one application attempt. A crash, timeout, or error after the claim can lose the message; Todo does not retry it. Turning email off cannot recall mail already given to the relay. A successful handoff does not guarantee inbox delivery or prevent duplicates inside the mail system.
+
 ## Sync a calendar
 
 An operator can sync one workspace with one dedicated CalDAV calendar. Set `WORKSPACE_ID` to the ID in the workspace URL. Use the direct collection URL with a trailing slash, not a discovery URL. Use HTTPS except for local tests on a loopback IP. Do not share the collection with another workspace or database copy.

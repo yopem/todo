@@ -480,11 +480,70 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
   )
 }
 
+function TaskEmailReminders({
+  base,
+  task,
+  timezone,
+  canEnable,
+}: {
+  base: string
+  task: Task | undefined
+  timezone: string | undefined
+  canEnable: boolean
+}) {
+  const form = useForm({ timezone: "" })
+
+  if (!task) return null
+
+  if (timezone === undefined && !(canEnable && hasTimedReminders(task)))
+    return null
+
+  const url = `${base}/tasks/${task.id}/email-reminders`
+  const options = { preserveScroll: true }
+
+  function enable() {
+    form.transform(() => ({
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }))
+    form.post(url, options)
+  }
+
+  return (
+    <Box xstyle={styles.field}>
+      <Text size="small" tone="muted">
+        {timezone
+          ? `Email reminder time zone: ${timezone}.`
+          : "Use this browser’s time zone to email future reminders for this task to your account address."}
+      </Text>
+      <FieldErrors errors={form.errors} />
+      <Button
+        type="button"
+        variant="outline"
+        disabled={form.processing}
+        onClick={timezone ? () => form.delete(url, options) : enable}
+      >
+        {timezone ? "Turn off email reminders" : "Email me task reminders"}
+      </Button>
+    </Box>
+  )
+}
+
+function hasTimedReminders(task: Task) {
+  return (
+    !task.completed &&
+    task.due_date &&
+    task.due_time &&
+    task.reminder_offsets.length > 0
+  )
+}
+
 export function TaskEditor({
   base,
   task,
   draft,
   data,
+  canEmailReminders,
+  emailReminderTimezone,
   onClose,
   onAddChild,
   onEditTask,
@@ -493,6 +552,8 @@ export function TaskEditor({
   task?: Task
   draft: TaskDraft
   data: WorkspaceData
+  canEmailReminders: boolean
+  emailReminderTimezone: string | undefined
   onClose: () => void
   onAddChild: (parent: Task) => void
   onEditTask: (task: Task) => void
@@ -670,6 +731,12 @@ export function TaskEditor({
             )}
           </Box>
           <TaskScheduleFields form={form} />
+          <TaskEmailReminders
+            base={base}
+            task={task}
+            timezone={emailReminderTimezone}
+            canEnable={canEmailReminders}
+          />
           {task && !parent && (
             <Subtasks
               tasks={children}

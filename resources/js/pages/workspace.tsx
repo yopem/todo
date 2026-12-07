@@ -273,6 +273,8 @@ interface WorkspaceProps extends WorkspaceData {
   activeTaskIds: string[]
   accountId: string | null
   accountName: string | null
+  canEmailReminders: boolean
+  emailReminderTimezones: Record<string, string | undefined>
   workspaceId: string
   workspaceName: string
   role: "owner" | "member"
@@ -763,6 +765,14 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           key={`${editor.task?.id ?? "new"}:${editor.draft.parent_id ?? ""}`}
           task={editor.task}
           draft={editor.draft}
+          canEmailReminders={
+            all.canEmailReminders &&
+            !!editor.task &&
+            activeTaskIds.has(editor.task.id)
+          }
+          emailReminderTimezone={
+            editor.task ? all.emailReminderTimezones[editor.task.id] : undefined
+          }
           data={all}
           onClose={() => setEditor(undefined)}
           onEditTask={editTask}
