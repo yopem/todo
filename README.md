@@ -21,15 +21,62 @@ On later runs, use `podman start todo-workspace-postgres` if the container is st
 cp -n .env.example .env
 cargo run -- key:generate      # Skip if .env already has an APP_KEY.
 npm ci
-npm run build
+npm run build:ssr
 cargo run -- migrate
-cargo run -- user:create       # Enter your name, email, and password.
 cargo run -- serve --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000>, sign in, and create a workspace. To share it, first create an account for each person with `user:create`. Then open **Members** in the workspace and add each account by email. Only owners can add or remove members. Keep both the app and database on loopback for local development.
+In a second terminal, run `npm run ssr` to render public pages on the server. This includes workspace pages when sign-in is off. When sign-in is on, workspace pages render in the browser.
 
-If you migrate a database with existing tasks, migration moves the tasks into an unclaimed **Legacy workspace**. Use `cargo run -- workspace:claim-legacy <workspace-id> <owner-id>` to assign it to the intended account. Confirm both IDs in the database before you run this command. Until then, no account can open the legacy workspace.
+Open <http://127.0.0.1:8000> and create a workspace. If you use a different port, update both the serve command and `APP_URL`. Keep the app and database on loopback for local development.
+
+Before you migrate a database that uses numeric resource IDs, stop the app and workers and back up the database. The migration keeps planner data and replaces numeric IDs. Use the new workspace URLs after the upgrade. Sign in again and recreate saved filters that use old IDs.
+
+## Sign in with Yopem Accounts
+
+Leave `AUTH_MODE` unset or set it to `false` for anonymous use. Only the exact value `true` requires sign-in. In anonymous mode, anyone who can reach Todo can read and change all workspaces. Keep this mode on a trusted network.
+
+For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Yopem Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
+
+- `AUTH_MODE=true`
+- `TINYAUTH_APPURL=https://accounts.yopem.com`, or the issuer for this environment.
+- `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID` and `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
+- `TINYAUTH_OIDC_REDIRECTURI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
+
+Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. Users who already have a Yopem Accounts session can reuse it. Yopem Accounts can still ask for consent. **Sign out** ends only the Todo session.
+
+After a user signs in for the first time, a workspace owner can add them in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
+
+A workspace created in anonymous mode has no owner. To give an account access after you enable sign-in, assign ownership to that account. To claim an unassigned **Legacy workspace**, use `cargo run -- workspace:claim-legacy <workspace-id> <owner-id>`. For other workspaces, have an operator add an `owner` row to `workspace_members`. Confirm both IDs before you assign ownership.
+
+## Run with Docker Compose
+
+Use Docker with Compose v2.22 or later. Use a separate checkout and `.env` file for each deployment. Copy `.env.example` to `.env` if the file does not exist. Then set these values:
+
+| Setting | Development | Production |
+| --- | --- | --- |
+| `APP_ENV` | `local` | `production` |
+| `APP_DEBUG` | `true` | `false` |
+| `APP_PORT` | `8000` (default) | `8000` (default), or a free port |
+| `APP_URL` | `http://127.0.0.1:8000` (use your `APP_PORT`) | Your public HTTPS origin |
+| `POSTGRES_PASSWORD` | A local password | A unique password from `openssl rand -hex 32` |
+
+Use only letters and digits in `POSTGRES_PASSWORD` so it works in the database URL. Compose sets `DATABASE_URL` for its own PostgreSQL service. Do not store or commit `.env` in Git. Build the image. Then print a new key and put it in `APP_KEY` in `.env`:
+
+```sh
+docker compose build app
+docker compose run --rm --no-deps app key:generate --show
+```
+
+Keep the key and database password when you update the deployment. Start the services:
+
+```sh
+docker compose up -d --wait
+```
+
+Compose runs migrations before the app starts. Only the HTTP port is available on the host, and only on loopback. In production, put an HTTPS reverse proxy on the same host and forward requests to `127.0.0.1:APP_PORT`. Set `SESSION_SECURE_COOKIE=true` when you serve the app over HTTPS. To protect private workspaces, [set up sign-in](#sign-in-with-yopem-accounts) before you make Todo public. Keep PostgreSQL and the SSR server off the public network.
+
+For development, run `docker compose up --watch` instead of detached mode to rebuild when source files change. This rebuilds the app; it does not use Vite hot reload. For a production update, back up PostgreSQL, then run `docker compose up -d --build --wait`. `docker compose down` stops the deployment but keeps the database. Do not use `down -v` unless you want to delete its data.
 
 ## Use the workspace
 
@@ -38,8 +85,10 @@ If you migrate a database with existing tasks, migration moves the tasks into an
 - Add dates, optional times and durations, priorities, labels, and subtasks from the task editor. Saving a subtask returns to its parent task. Set **Repeat** on a dated top-level task to repeat daily, weekly, or monthly. Completing it creates the next task from its due date. The next task keeps its details and labels but does not copy subtasks.
 - On phones, the calendar opens in **3 days**. Switch to **Week** or **Month** for a longer range. Use **Jump to date** to go to a date. Drag a task to another day to change its date. In **Week** and **3 days**, drag a timed task up or down to change its start time, or drag its lower edge to change its duration. The task editor also supports these changes with a keyboard or touch.
 - Search task names and descriptions. Use label views, **Priority 1**, or **No date** to narrow the list. Reopen tasks from **Completed**.
+- Set a task, project, section, or label to **Draft** to keep it out of the planner. Open **Drafts** to edit it. Set it to **Active** to show it in the planner.
+- To remove an item, select **Move to trash**. Open **Trash** to restore it or delete it permanently. Read the deletion notice before you confirm.
 
-Open `/workspaces/<id>/calendar.ics` while signed in to download open dated tasks. The feed is read-only and requires a workspace member's session. Calendar clients without a Todo session cannot subscribe to this URL. Times use the calendar client's local time zone.
+Open `/workspaces/<id>/calendar.ics` to download open dated tasks. The feed is read-only. When sign-in is on, the feed requires a workspace member's session and calendar clients without a Todo session cannot subscribe. Times use the calendar client's local time zone.
 
 Select **Add filter** to save a query in this browser. A saved filter URL works only in the browser that stores the filter. Separate terms with spaces to require every term. For example, `"release plan" priority:p1 due:overdue` finds open overdue priority-one tasks with that phrase. Queries also support `due:today|upcoming|none`, `project:inbox` or `project:<id>`, `label:<id>`, and `is:open|completed`.
 
@@ -47,12 +96,12 @@ Set **Reminder (minutes before start)** on a timed task to show an in-app remind
 
 ## Sync a calendar
 
-An operator can sync one workspace with one dedicated CalDAV calendar. Use the direct collection URL with a trailing slash, not a discovery URL. Use HTTPS except for local tests on a loopback IP. Do not share the collection with another workspace or database copy.
+An operator can sync one workspace with one dedicated CalDAV calendar. Set `WORKSPACE_ID` to the ID in the workspace URL. Use the direct collection URL with a trailing slash, not a discovery URL. Use HTTPS except for local tests on a loopback IP. Do not share the collection with another workspace or database copy.
 
 ```bash
 read -rsp 'CalDAV password: ' TODO_CALDAV_PASSWORD; printf '\n'
 export TODO_CALDAV_PASSWORD
-cargo run -- calendar:sync 42 'https://dav.example.net/user/todo/' 'operator'
+cargo run -- calendar:sync "$WORKSPACE_ID" 'https://dav.example.net/user/todo/' 'operator'
 unset TODO_CALDAV_PASSWORD
 ```
 
@@ -73,7 +122,7 @@ cargo clippy --all-targets
 cargo test --test calendar-event --test calendar-transport
 npm run check
 npm run types:check
-npm run build
+npm run build:ssr
 ```
 
 ## Search and sharing
