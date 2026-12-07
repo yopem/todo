@@ -24,7 +24,7 @@ use crate::models::{User, Workspace, new_id};
 const INTENDED: &str = "oidc_intended";
 const PENDING: &str = "oidc_pending";
 const LIFETIME: i64 = 300;
-const DESTINATION: &str = "/workspaces";
+const DESTINATION: &str = "/";
 
 static DISCOVERY: Mutex<Option<(Instant, CoreProviderMetadata)>> = Mutex::const_new(None);
 

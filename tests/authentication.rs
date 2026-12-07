@@ -1,4 +1,4 @@
-use app::models::{User, Workspace};
+use app::models::{User, Workspace, WorkspaceMember, WorkspaceRole};
 use laravel::testing::prelude::*;
 
 fn enabled() -> Application {
@@ -56,6 +56,15 @@ async fn operator_can_create_an_account_without_passing_a_password_as_an_argumen
         .unwrap()
         .unwrap();
     assert_eq!(user.name, "Todo member");
+    let personal = Workspace::first_where(Workspace::name.eq("Personal"))
+        .await
+        .unwrap()
+        .unwrap();
+    let membership = WorkspaceMember::find_for(&personal.id, &user.id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(membership.role, WorkspaceRole::Owner);
 }
 
 async fn use_workspace_anonymously(app: Application) {

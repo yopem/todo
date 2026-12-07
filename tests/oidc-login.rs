@@ -139,10 +139,15 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
 
     let start = app.get("/auth/login?return_to=//outside.example").await;
     let state = authorization(&start);
-    app.get(format!("/auth/callback?state={state}&code=valid"))
+    let signed_in_at_home = app
+        .get(format!("/auth/callback?state={state}&code=valid"))
         .with_cookies_from(&start)
+        .await;
+    signed_in_at_home.assert_redirect_to("/");
+    app.get("/")
+        .with_cookies_from(&signed_in_at_home)
         .await
-        .assert_redirect_to("/workspaces");
+        .assert_redirect_to(&today);
     assert_eq!(User::query().filter(User::email.eq(EMAIL)).count().await.unwrap(), 1);
     let guest = app.get(&today).await;
     guest.assert_redirect_to("/auth/login");

@@ -1,8 +1,9 @@
 use laravel::console::{Console, command};
+use laravel::db;
 use laravel::model::create;
 use laravel::validation::Validate;
 
-use crate::models::User;
+use crate::models::{User, Workspace};
 
 #[derive(Validate)]
 struct Account {
@@ -34,11 +35,16 @@ async fn create_user(console: &mut Console) -> laravel::Result<()> {
         })
         .await?;
 
-    create!(User {
-        id: crate::models::new_id(),
-        name: &account.name,
-        email: &account.email,
-        password: &password,
+    db::transaction(async |_| {
+        let user = create!(User {
+            id: crate::models::new_id(),
+            name: &account.name,
+            email: &account.email,
+            password: &password,
+        })
+        .await?;
+        Workspace::create_with_owner("Personal", &user.id).await?;
+        Ok(())
     })
     .await?;
 

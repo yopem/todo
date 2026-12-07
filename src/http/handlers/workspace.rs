@@ -57,8 +57,10 @@ struct WorkspaceSummary {
     role: WorkspaceRole,
 }
 
-pub async fn home() -> Redirect {
-    Redirect::to("/workspaces")
+pub async fn home(auth: Auth<User>) -> Result<Redirect> {
+    let user = current_account(&auth).await?;
+    let workspace = Workspace::for_home(user.as_ref().map(|user| user.id.as_str())).await?;
+    Ok(Redirect::to(format!("/workspaces/{}/today", workspace.id)))
 }
 
 pub async fn index(auth: Auth<User>) -> Result<Page> {

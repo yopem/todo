@@ -14,6 +14,37 @@ pub struct Workspace {
 }
 
 impl Workspace {
+    pub(crate) async fn for_home(owner_id: Option<&str>) -> laravel::Result<Self> {
+        db::transaction(async |tx| {
+            tx.query("SELECT pg_advisory_xact_lock(hashtextextended('todo-home:' || $1, 0))")
+                .bind(owner_id.unwrap_or("self-hosted"))
+                .statement()
+                .await?;
+
+            let mut query = Self::query().order_by(Self::created_at.asc()).order_by(Self::id.asc());
+            if let Some(owner_id) = owner_id {
+                let owned = WorkspaceMember::query()
+                    .filter(WorkspaceMember::user_id.eq(owner_id) & WorkspaceMember::role.eq(WorkspaceRole::Owner))
+                    .get()
+                    .await?;
+                let ids: Vec<_> = owned.into_iter().map(|member| member.workspace_id).collect();
+                query = query.filter(Self::name.eq("Personal") & Self::id.is_in(ids));
+            }
+            if let Some(workspace) = query.first().await? {
+                return Ok(workspace);
+            }
+            if let Some(owner_id) = owner_id {
+                return Self::create_with_owner("Personal", owner_id).await;
+            }
+            create!(Workspace {
+                id: crate::models::new_id(),
+                name: "Personal"
+            })
+            .await
+        })
+        .await
+    }
+
     pub async fn create_with_owner(name: &str, owner_id: &str) -> laravel::Result<Self> {
         let name = name.trim();
         if name.is_empty() || name.chars().count() > 255 {
