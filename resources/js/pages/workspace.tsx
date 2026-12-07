@@ -123,7 +123,8 @@ function taskGroups(
   today: string,
   filter?: SavedFilter,
 ): Group[] {
-  const query = filter && compileSavedFilter(filter.query)
+  const query =
+    filter && compileSavedFilter(filter.query, filter.syntax ?? "legacy")
 
   const visible = data.tasks.filter((task) =>
     query
