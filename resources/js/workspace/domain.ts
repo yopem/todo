@@ -60,7 +60,7 @@ export type View =
   | `label:${string}`
   | `filter:${string}`
 
-export type Layout = "list" | "board" | "calendar"
+export type Layout = "list" | "board" | "calendar" | "table"
 
 export const colors = [
   ["#475569", "Slate"],

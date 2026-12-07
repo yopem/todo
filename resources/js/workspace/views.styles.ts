@@ -176,6 +176,40 @@ export const styles = stylex.create({
     justifyContent: "flex-start",
     marginBlockStart: tokens["--spacing"],
   },
+  tableScroll: {
+    contain: "inline-size",
+    overflowX: "auto",
+    overscrollBehaviorInline: "contain",
+    borderRadius: tokens["--radius"],
+    border: `1px solid ${tokens["--border"]}`,
+    outline: {
+      default: null,
+      ":focus-visible": `2px solid ${tokens["--ring"]}`,
+    },
+  },
+  table: {
+    inlineSize: "100%",
+    minInlineSize: "42rem",
+    borderCollapse: "collapse",
+    fontSize: "0.875rem",
+    textAlign: "start",
+  },
+  tableCell: {
+    paddingBlock: `calc(${tokens["--spacing"]} * 2)`,
+    paddingInline: `calc(${tokens["--spacing"]} * 3)`,
+    borderBlockEnd: `1px solid ${tokens["--border"]}`,
+    overflowWrap: "anywhere",
+  },
+  tableHeader: {
+    textAlign: "start",
+    backgroundColor: tokens["--muted"],
+    fontWeight: 600,
+  },
+  tableTask: {
+    inlineSize: "32%",
+    paddingInline: 0,
+    textAlign: "start",
+  },
   board: {
     display: "grid",
     alignItems: "start",

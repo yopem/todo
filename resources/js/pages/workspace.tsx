@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  Table2,
 } from "lucide-react"
 import { useRef, useState, useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
@@ -48,6 +49,7 @@ import {
 } from "@/workspace/editors"
 import {
   rememberLayout,
+  supportsLayout,
   workspaceHref,
   workspaceLocation,
   type CalendarPeriod,
@@ -62,6 +64,7 @@ import {
 import { compileSavedFilter } from "@/workspace/saved-filters"
 import { Sidebar } from "@/workspace/sidebar"
 import { TaskReminders } from "@/workspace/task-reminders"
+import { TaskTable } from "@/workspace/task-table"
 import {
   EmptyTasks,
   CalendarView,
@@ -114,6 +117,7 @@ const layouts = [
   { value: "list", name: "List", icon: List },
   { value: "board", name: "Board", icon: Columns3 },
   { value: "calendar", name: "Calendar", icon: CalendarDays },
+  { value: "table", name: "Table", icon: Table2 },
 ] as const
 
 function taskGroups(
@@ -350,6 +354,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const title = name ?? "View unavailable"
 
   const layout = unavailable ? "list" : location.layout
+
+  const availableLayouts = layouts.filter(({ value }) =>
+    supportsLayout(view, value),
+  )
+
   const groups = taskGroups(data, view, project?.id ?? null, today, filter)
   const done = view === "completed"
   const lifecycleView = view === "drafts" || view === "trash"
@@ -406,7 +415,8 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     if (!storeSavedFilters(scope, updated)) return false
     setFilters(updated)
     setFilterEditor(undefined)
-    changeView(next.id)
+
+    if (next.id !== view) changeView(next.id)
 
     return true
   }
@@ -439,7 +449,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
 
   function updateTask(
     task: Task,
-    changes: Partial<Pick<TaskDraft, "completed" | "due_date">>,
+    changes: Partial<Pick<TaskDraft, "completed" | "due_date" | "priority">>,
   ) {
     if (busy) return
     setMutationError(false)
@@ -630,22 +640,20 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
               )}
             </Box>
           </HStack>
-          {(project !== undefined || view === "upcoming") && (
+          {!unavailable && availableLayouts.length > 1 && (
             <Box xstyle={styles.layoutSwitch} role="group" aria-label="Layout">
-              {layouts.map(({ value, name, icon: Icon }) =>
-                !project && value === "board" ? null : (
-                  <Button
-                    variant={layout === value ? "outline" : "ghost"}
-                    size="sm"
-                    key={value}
-                    aria-pressed={layout === value}
-                    onClick={() => changeView(view, value)}
-                  >
-                    <Icon size={16} {...stylex.props(styles.layoutIcon)} />
-                    <Box render={<span />}>{name}</Box>
-                  </Button>
-                ),
-              )}
+              {availableLayouts.map(({ value, name, icon: Icon }) => (
+                <Button
+                  variant={layout === value ? "outline" : "ghost"}
+                  size="sm"
+                  key={value}
+                  aria-pressed={layout === value}
+                  onClick={() => changeView(view, value)}
+                >
+                  <Icon size={16} {...stylex.props(styles.layoutIcon)} />
+                  <Box render={<span />}>{name}</Box>
+                </Button>
+              ))}
             </Box>
           )}
           {mutationError && (
@@ -692,6 +700,22 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
                     onReschedule={updateTask}
                     busy={busy}
                   />
+                ) : layout === "table" ? (
+                  count === 0 ? (
+                    <EmptyTasks
+                      kind="other"
+                      onAdd={showAdd ? () => addTask() : undefined}
+                    />
+                  ) : (
+                    <TaskTable
+                      tasks={groups.flatMap((group) => group.tasks)}
+                      title={title}
+                      content={content}
+                      onPriorityChange={(task, priority) =>
+                        updateTask(task, { priority })
+                      }
+                    />
+                  )
                 ) : (
                   <>
                     {!project && view !== "upcoming" && (

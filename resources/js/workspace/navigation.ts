@@ -50,11 +50,30 @@ export function workspaceHref(
   return query.size ? `${base}${path}?${query}` : `${base}${path}`
 }
 
+export function supportsLayout(view: View, layout: Layout) {
+  const project = view.startsWith("project:")
+
+  switch (layout) {
+    case "list":
+      return true
+    case "board":
+      return project
+    case "calendar":
+      return project || view === "upcoming"
+    case "table":
+      return project || view.startsWith("label:") || view.startsWith("filter:")
+  }
+}
+
+function isAlternateLayout(value: string | null) {
+  return value === "board" || value === "calendar" || value === "table"
+}
+
 export function workspaceLink(base: string, scope: string, view: View) {
   try {
     const layout = localStorage.getItem(`todo-layout:${scope}:${view}`)
 
-    if (layout === "board" || layout === "calendar")
+    if (isAlternateLayout(layout) && supportsLayout(view, layout))
       return workspaceHref(base, view, { layout })
   } catch {
     // The link must work even when the browser blocks storage.
@@ -90,11 +109,9 @@ export function workspaceLocation(base: string, url: string) {
   const queryLayout = searchParams.get("layout")
 
   const layout: Layout =
-    queryLayout === "calendar" && (project || view === "upcoming")
-      ? "calendar"
-      : queryLayout === "board" && project
-        ? "board"
-        : "list"
+    isAlternateLayout(queryLayout) && supportsLayout(view, queryLayout)
+      ? queryLayout
+      : "list"
 
   const queryDate = searchParams.get("date")
 
