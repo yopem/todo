@@ -1,4 +1,4 @@
-import { useForm, type InertiaFormProps } from "@inertiajs/react"
+import { Link, useForm, type InertiaFormProps } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import { Plus, Trash2 } from "lucide-react"
 import {
@@ -416,6 +416,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
 export function TaskEditor({
   base,
   task,
+  commentsHref,
   draft,
   data,
   onClose,
@@ -424,6 +425,7 @@ export function TaskEditor({
 }: {
   base: string
   task?: Task
+  commentsHref?: string
   draft: TaskDraft
   data: WorkspaceData
   onClose: () => void
@@ -603,6 +605,13 @@ export function TaskEditor({
             )}
           </Box>
           <TaskScheduleFields form={form} />
+          {commentsHref && (
+            <Box>
+              <Button variant="outline" render={<Link href={commentsHref} />}>
+                Task comments
+              </Button>
+            </Box>
+          )}
           {task && !parent && (
             <Subtasks
               tasks={children}

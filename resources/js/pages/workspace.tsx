@@ -761,6 +761,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           base={base}
           key={`${editor.task?.id ?? "new"}:${editor.draft.parent_id ?? ""}`}
           task={editor.task}
+          commentsHref={
+            all.accountId && editor.task
+              ? `${base}/tasks/${editor.task.id}/comments`
+              : undefined
+          }
           draft={editor.draft}
           data={all}
           onClose={() => setEditor(undefined)}

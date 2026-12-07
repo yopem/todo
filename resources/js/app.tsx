@@ -4,6 +4,7 @@ import "@fontsource-variable/geist-mono"
 import { createInertiaApp, router } from "@inertiajs/react"
 
 import { ErrorPage } from "./pages/error"
+import { TaskComments } from "./pages/task-comments"
 import { Workspace } from "./pages/workspace"
 import { Workspaces } from "./pages/workspaces"
 import { ThemeProvider } from "./themes/theme-provider"
@@ -16,6 +17,8 @@ void createInertiaApp({
     if (name === "workspace") return Workspace
 
     if (name === "error") return ErrorPage
+
+    if (name === "task-comments") return TaskComments
 
     if (name === "workspaces") return Workspaces
 
