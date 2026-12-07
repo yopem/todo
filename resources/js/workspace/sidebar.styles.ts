@@ -9,10 +9,19 @@ export const styles = stylex.create({
       default: "sticky",
       "@media (max-width: 720px)": "fixed",
     },
-    top: 0,
-    blockSize: "100dvh",
-    background: tokens["--sidebar"],
-    borderRight: `1px solid ${tokens["--sidebar-border"]}`,
+    top: `calc(${tokens["--spacing"]} * 2)`,
+    blockSize: {
+      default: `calc(100dvh - ${tokens["--spacing"]} * 4)`,
+      "@media (max-width: 720px)": "100dvh",
+    },
+    backgroundColor: {
+      default: null,
+      "@media (max-width: 720px)": tokens["--sidebar"],
+    },
+    borderInlineEnd: {
+      default: null,
+      "@media (max-width: 720px)": `1px solid ${tokens["--sidebar-border"]}`,
+    },
     display: {
       default: "flex",
       "@media (max-width: 720px)": "none",
@@ -31,8 +40,11 @@ export const styles = stylex.create({
       "@media (max-width: 720px)": 8,
     },
   },
+  collapsed: {
+    display: "none",
+  },
   content: {
-    padding: `calc(${tokens["--spacing"]} * 4)`,
+    padding: `calc(${tokens["--spacing"]} * 3)`,
   },
   brand: {
     display: "flex",
@@ -41,7 +53,7 @@ export const styles = stylex.create({
   },
   brandName: {
     display: "block",
-    fontSize: "16px",
+    fontSize: "0.875rem",
     letterSpacing: "-0.02em",
     fontWeight: 500,
     lineHeight: "1.2",
@@ -55,8 +67,8 @@ export const styles = stylex.create({
   },
   topActions: {
     display: "grid",
-    gap: "9px",
-    margin: "27px 2px 14px",
+    gap: tokens["--spacing"],
+    marginBlock: `calc(${tokens["--spacing"]} * 4)`,
   },
   addTask: {
     justifyContent: "center",
@@ -87,7 +99,7 @@ export const styles = stylex.create({
     gap: "2px",
   },
   section: {
-    marginTop: "20px",
+    marginBlockStart: `calc(${tokens["--spacing"]} * 4)`,
   },
   sectionHeader: {
     minHeight: "31px",

@@ -47,6 +47,7 @@ export function Sidebar({
   view,
   today,
   mobileOpen,
+  desktopCollapsed,
   onNavigate,
   onSearch,
   onAdd,
@@ -61,6 +62,7 @@ export function Sidebar({
   view: View
   today: string
   mobileOpen: boolean
+  desktopCollapsed: boolean
   onNavigate: () => void
   onSearch: () => void
   onAdd: () => void
@@ -91,7 +93,12 @@ export function Sidebar({
       )}
       <Box
         render={<aside />}
-        xstyle={[styles.root, mobileOpen && styles.open]}
+        id="workspace-sidebar"
+        xstyle={[
+          styles.root,
+          desktopCollapsed && styles.collapsed,
+          mobileOpen && styles.open,
+        ]}
         data-mobile-open={mobileOpen}
         onKeyDown={(event) => {
           if (mobileOpen && event.key === "Escape") {
@@ -132,14 +139,14 @@ export function Sidebar({
               </Box>
             </Box>
             <Box xstyle={styles.topActions}>
-              <Button xstyle={styles.addTask} onClick={() => onAdd()}>
-                <Plus size={18} /> Add task
-              </Button>
               <Button
                 variant="outline"
-                xstyle={styles.search}
-                onClick={onSearch}
+                xstyle={styles.addTask}
+                onClick={() => onAdd()}
               >
+                <Plus size={18} /> Add task
+              </Button>
+              <Button variant="ghost" xstyle={styles.search} onClick={onSearch}>
                 <Search size={17} /> Search tasks
               </Button>
             </Box>

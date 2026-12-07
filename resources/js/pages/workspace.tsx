@@ -8,7 +8,8 @@ import {
   Ellipsis,
   Hash,
   List,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
 } from "lucide-react"
@@ -212,7 +213,7 @@ function WeekPreview({
     <Box render={<aside />} xstyle={styles.week} aria-label="Week at a glance">
       <Box xstyle={styles.weekHeader}>
         <CalendarDays size={17} />
-        <Heading>Week at a glance</Heading>
+        <Heading xstyle={styles.weekTitle}>Week at a glance</Heading>
       </Box>
       <Box xstyle={styles.weekDays}>
         {days.map((date) => {
@@ -319,6 +320,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const { view, date, period } = location
   const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
   const [navigationOpen, setMobileOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   const isMobileNavigation = useSyncExternalStore(
     subscribeToMobileNavigation,
@@ -327,6 +329,8 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   )
 
   const mobileOpen = navigationOpen && isMobileNavigation
+  const sidebarExpanded = isMobileNavigation ? mobileOpen : !sidebarCollapsed
+  const SidebarToggleIcon = sidebarExpanded ? PanelLeftClose : PanelLeftOpen
   const navigationTrigger = useRef<HTMLButtonElement>(null)
   const [entry, setEntry] = useState<EntryEditor>()
   const [editor, setEditor] = useState<{ draft: TaskDraft; task?: Task }>()
@@ -482,7 +486,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   )
 
   return (
-    <Box xstyle={styles.shell}>
+    <Box xstyle={[styles.shell, sidebarCollapsed && styles.shellCollapsed]}>
       <Head title={`${title} · Todo`} />
       <a
         {...stylex.props(styles.control, styles.skipLink)}
@@ -498,6 +502,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         view={view}
         today={today}
         mobileOpen={mobileOpen}
+        desktopCollapsed={sidebarCollapsed}
         onHide={closeNavigation}
         onNavigate={closeNavigation}
         onSearch={() => {
@@ -521,58 +526,65 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         id="workspace-content"
         inert={mobileOpen}
       >
-        <Box render={<header />} xstyle={styles.bar}>
-          <Box xstyle={styles.location}>
-            <Box render={<span />} xstyle={styles.mobileMenu}>
+        <Box render={<header />} xstyle={styles.toolbar}>
+          <Container xstyle={[styles.gutter, styles.bar]}>
+            <Box xstyle={styles.location}>
               <Button
                 size="icon"
                 variant="ghost"
+                xstyle={styles.sidebarToggle}
                 ref={navigationTrigger}
-                aria-label="Open navigation"
-                aria-expanded={mobileOpen}
-                onClick={() => setMobileOpen(true)}
+                aria-label={
+                  sidebarExpanded ? "Collapse navigation" : "Open navigation"
+                }
+                aria-controls="workspace-sidebar"
+                aria-expanded={sidebarExpanded}
+                onClick={() => {
+                  if (isMobileNavigation) setMobileOpen(true)
+                  else setSidebarCollapsed(!sidebarCollapsed)
+                }}
               >
-                <Menu size={19} />
+                <SidebarToggleIcon size={18} />
               </Button>
+              <Box render={<span />} xstyle={styles.locationHint}>
+                {data.workspaceName}
+              </Box>
+              <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
+              <strong {...stylex.props(styles.locationName)}>{title}</strong>
             </Box>
-            <Box render={<span />} xstyle={styles.locationHint}>
-              {data.workspaceName}
+            <Box xstyle={styles.tools}>
+              {project && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Edit project"
+                  onClick={() => setEntry({ kind: "project", ...project })}
+                >
+                  <Ellipsis size={19} />
+                </Button>
+              )}
+              {label && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Edit label"
+                  onClick={() => setEntry({ kind: "label", ...label })}
+                >
+                  <Ellipsis size={19} />
+                </Button>
+              )}
+              <UserMenu
+                accountName={data.accountName}
+                workspaceName={data.workspaceName}
+                authEnabled={props.authEnabled}
+                onMembers={
+                  data.role === "owner" ? () => setShowMembers(true) : undefined
+                }
+              />
             </Box>
-            <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
-            <strong {...stylex.props(styles.locationName)}>{title}</strong>
-          </Box>
-          <Box xstyle={styles.tools}>
-            {project && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Edit project"
-                onClick={() => setEntry({ kind: "project", ...project })}
-              >
-                <Ellipsis size={19} />
-              </Button>
-            )}
-            {label && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Edit label"
-                onClick={() => setEntry({ kind: "label", ...label })}
-              >
-                <Ellipsis size={19} />
-              </Button>
-            )}
-            <UserMenu
-              accountName={data.accountName}
-              workspaceName={data.workspaceName}
-              authEnabled={props.authEnabled}
-              onMembers={
-                data.role === "owner" ? () => setShowMembers(true) : undefined
-              }
-            />
-          </Box>
+          </Container>
         </Box>
-        <Container xstyle={styles.content}>
+        <Container xstyle={[styles.gutter, styles.content]}>
           <HStack xstyle={styles.headingRow}>
             <Box>
               <Heading render={<h1 />} xstyle={styles.title}>

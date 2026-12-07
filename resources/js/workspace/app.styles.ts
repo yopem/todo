@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
 
-import { tokens } from "@/styles/tokens.stylex"
+import { themeMarker, tokens } from "@/styles/tokens.stylex"
 
 export const styles = stylex.create({
   accent: (color: string) => ({ color }),
@@ -19,10 +19,22 @@ export const styles = stylex.create({
   shell: {
     minHeight: "100dvh",
     display: "grid",
+    backgroundColor: {
+      default: tokens["--muted"],
+      [stylex.when.ancestor('[data-theme="dark"]', themeMarker)]:
+        tokens["--background"],
+    },
+    padding: {
+      default: `calc(${tokens["--spacing"]} * 2)`,
+      "@media (max-width: 720px)": 0,
+    },
     gridTemplateColumns: {
-      default: "244px minmax(0, 1fr)",
+      default: "14.5rem minmax(0, 1fr)",
       "@media (max-width: 720px)": "minmax(0, 1fr)",
     },
+  },
+  shellCollapsed: {
+    gridTemplateColumns: "minmax(0, 1fr)",
   },
   skipLink: {
     position: "fixed",
@@ -36,37 +48,42 @@ export const styles = stylex.create({
       ":focus": "translateY(0)",
     },
   },
-  mobileMenu: {
-    display: {
-      default: "none",
-      "@media (max-width: 720px)": "block",
-    },
-  },
   main: {
     minWidth: 0,
+    backgroundColor: tokens["--card"],
+    border: {
+      default: `1px solid ${tokens["--border"]}`,
+      "@media (max-width: 720px)": 0,
+    },
+    borderRadius: {
+      default: tokens["--radius-lg"],
+      "@media (max-width: 720px)": 0,
+    },
+  },
+  toolbar: {
+    borderBlockEnd: `1px solid ${tokens["--sidebar-border"]}`,
+  },
+  gutter: {
+    maxInlineSize: "80rem",
+    paddingInline: {
+      default: `calc(${tokens["--spacing"]} * 8)`,
+      "@media (max-width: 720px)": `calc(${tokens["--spacing"]} * 4)`,
+    },
   },
   bar: {
     display: "flex",
     justifyContent: "space-between",
-    gap: "12px",
+    gap: `calc(${tokens["--spacing"]} * 3)`,
     alignItems: "center",
-    padding: {
-      default: "0 27px",
-      "@media (max-width: 720px)": "8px 12px",
-    },
-    borderBottom: `1px solid ${tokens["--sidebar-border"]}`,
-    minHeight: {
-      default: "62px",
-      "@media (max-width: 720px)": "54px",
-    },
+    minBlockSize: "3.5rem",
+  },
+  sidebarToggle: {
+    flexShrink: 0,
   },
   location: {
     display: "flex",
     alignItems: "center",
-    gap: {
-      default: "9px",
-      "@media (max-width: 720px)": "5px",
-    },
+    gap: `calc(${tokens["--spacing"]} * 2)`,
     minWidth: 0,
     color: tokens["--muted-foreground"],
     fontSize: "0.875rem",
@@ -79,6 +96,7 @@ export const styles = stylex.create({
   },
   locationName: {
     color: tokens["--foreground"],
+    fontWeight: 500,
     overflow: "hidden",
     whiteSpace: "nowrap",
     textOverflow: "ellipsis",
@@ -102,10 +120,9 @@ export const styles = stylex.create({
     background: tokens["--sidebar"],
   },
   content: {
-    paddingBlock: `calc(${tokens["--spacing"]} * 8)`,
-    paddingInline: {
+    paddingBlock: {
       default: `calc(${tokens["--spacing"]} * 8)`,
-      "@media (max-width: 720px)": `calc(${tokens["--spacing"]} * 4)`,
+      "@media (max-width: 720px)": `calc(${tokens["--spacing"]} * 5)`,
     },
   },
   headingRow: {
@@ -119,10 +136,7 @@ export const styles = stylex.create({
       default: "20px",
       "@media (max-width: 720px)": "12px",
     },
-    paddingBottom: {
-      default: "29px",
-      "@media (max-width: 720px)": "18px",
-    },
+    paddingBlockEnd: `calc(${tokens["--spacing"]} * 6)`,
     flexWrap: {
       default: null,
       "@media (max-width: 720px)": "wrap",
@@ -131,7 +145,9 @@ export const styles = stylex.create({
   title: {
     display: "flex",
     alignItems: "center",
-    gap: "8px",
+    gap: `calc(${tokens["--spacing"]} * 2)`,
+    fontSize: "1.5rem",
+    fontWeight: 500,
     overflowWrap: "anywhere",
   },
   titleIcon: {
@@ -192,7 +208,7 @@ export const styles = stylex.create({
     color: tokens["--primary"],
   },
   weekTitle: {
-    fontWeight: 620,
+    fontWeight: 500,
     fontSize: "0.875rem",
     color: tokens["--foreground"],
   },
