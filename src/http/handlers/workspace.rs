@@ -193,7 +193,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
     ))
 }
 
-fn workspace_page(component: &str, props: Props) -> Page {
+pub(super) fn workspace_page(component: &str, props: Props) -> Page {
     let page = inertia::render(component, props);
     if auth_enabled() { page.without_ssr() } else { page }
 }

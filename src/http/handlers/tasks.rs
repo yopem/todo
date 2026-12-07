@@ -8,6 +8,7 @@ use laravel::validation::{Sometimes, invalid};
 use super::{
     resource_trash::{self, Resource, validate_status},
     sections::validate_project,
+    task_activity,
     workspace::{lock_workspace, return_to_workspace},
 };
 use crate::models::{Label, Recurrence, ResourceStatus, Section, Task, User};
@@ -78,7 +79,7 @@ pub async fn store(
         if let Sometimes::Present(labels) = input.labels {
             task.sync_labels(labels).await?;
         }
-        Ok(())
+        task_activity::record(&workspace_id, &task.id, &auth, "created").await
     })
     .await?;
     Ok(return_to_workspace(&headers, &workspace_id, None))
@@ -103,6 +104,7 @@ pub async fn update(
         validate_labels(&workspace_id, &mut input.labels).await?;
         let moved = placement.project_id != task.project_id || placement.section_id != task.section_id;
         let completes = !task.completed && input.completed.present() == Some(&true);
+        let reopens = task.completed && input.completed.present() == Some(&false);
         update!(task { ..&input }).await?;
         let recurrence = task.recurrence_schedule()?;
         if moved {
@@ -122,7 +124,14 @@ pub async fn update(
             })
             .await?;
         }
-        Ok(())
+        let action = if completes {
+            "completed"
+        } else if reopens {
+            "reopened"
+        } else {
+            "updated"
+        };
+        task_activity::record(&workspace_id, &id, &auth, action).await
     })
     .await?;
     Ok(return_to_workspace(&headers, &workspace_id, None))

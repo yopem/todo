@@ -1,6 +1,7 @@
 import { Link } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
+  Activity,
   CalendarDays,
   CalendarRange,
   CircleCheck,
@@ -181,6 +182,17 @@ export function Sidebar({
                     </Button>
                   )
                 })}
+                <Button
+                  variant="ghost"
+                  xstyle={styles.item}
+                  render={<Link href={`${base}/activity`} />}
+                  onClick={onNavigate}
+                >
+                  <Activity size={17} {...stylex.props(styles.itemIcon)} />{" "}
+                  <Box render={<span />} xstyle={styles.itemName}>
+                    Activity
+                  </Box>
+                </Button>
               </Stack>
               <Box xstyle={[styles.items, styles.section]}>
                 <Box xstyle={styles.sectionHeader}>
