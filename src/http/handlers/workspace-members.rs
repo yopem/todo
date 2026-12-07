@@ -101,7 +101,10 @@ pub async fn destroy(
 }
 
 async fn require_owner(workspace_id: &str, auth: &Auth<User>) -> laravel::Result<()> {
-    if lock_workspace(workspace_id, auth).await? == WorkspaceRole::Member {
+    if lock_workspace(workspace_id, auth)
+        .await?
+        .is_some_and(|member| member.role == WorkspaceRole::Member)
+    {
         return Err(abort(403));
     }
     Ok(())

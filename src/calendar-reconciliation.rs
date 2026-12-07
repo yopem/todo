@@ -9,7 +9,7 @@ use reqwest::Url;
 
 use crate::calendar_event::{self, CalendarEvent};
 use crate::calendar_sync::{CalendarResource, CalendarTransport, TransportError};
-use crate::models::{Task, Workspace};
+use crate::models::{Project, Task, Workspace};
 
 const LIMIT: usize = 250;
 const MAX_DECODED_BYTES: usize = 16 * 1024 * 1024;
@@ -21,6 +21,8 @@ pub(crate) enum SyncError {
     InvalidSelection,
     #[error("workspace does not exist")]
     MissingWorkspace,
+    #[error("calendar sync is disabled for workspaces with restricted projects")]
+    RestrictedProjects,
     #[error("workspace or calendar is bound to a different connection")]
     DifferentConnection,
     #[error(
@@ -103,12 +105,21 @@ pub(crate) async fn sync(
 
 async fn acquire(workspace_id: &str, collection_url: &str, username: &str) -> Result<String, SyncError> {
     let existing = db::transaction(async |_| {
-        if !Workspace::query()
+        if Workspace::query()
             .filter(Workspace::id.eq(workspace_id))
+            .lock_for_update()
+            .first()
+            .await?
+            .is_none()
+        {
+            return Ok(None);
+        }
+        if Project::query()
+            .filter(Project::workspace_id.eq(workspace_id) & Project::restricted.eq(true))
             .exists()
             .await?
         {
-            return Ok(None);
+            return Ok(Some(Err(SyncError::RestrictedProjects)));
         }
         db::query!(
             "INSERT INTO calendar_sync_connections (workspace_id, collection_url, username)

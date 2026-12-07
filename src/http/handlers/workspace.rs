@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page, Props, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};
-use laravel::{Result, abort};
+use laravel::{Result, abort, db};
 use serde::Serialize;
 
 use crate::config::services::auth_enabled;
@@ -128,14 +128,34 @@ pub async fn require_member(
 }
 
 pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>) -> Result<Page> {
-    let member = membership(&workspace_id, &auth).await?;
+    render_workspace(workspace_id, &auth, None).await
+}
+
+pub async fn show_project(auth: Auth<User>, Params((workspace_id, id)): Params<(String, String)>) -> Result<Page> {
+    render_workspace(workspace_id, &auth, Some(id)).await
+}
+
+async fn render_workspace(workspace_id: String, auth: &Auth<User>, project_id: Option<String>) -> Result<Page> {
+    db::transaction(async |_| {
+        let (workspace, member) = read_workspace(&workspace_id, auth).await?;
+        planner_props(workspace, auth, member, project_id.as_deref()).await
+    })
+    .await
+}
+
+async fn planner_props(
+    workspace: Workspace,
+    auth: &Auth<User>,
+    member: Option<WorkspaceMember>,
+    project_id: Option<&str>,
+) -> Result<Page> {
+    let workspace_id = workspace.id;
     let account_name = if member.is_some() {
-        current_account(&auth).await?.map(|user| user.name)
+        current_account(auth).await?.map(|user| user.name)
     } else {
         None
     };
     let role = member.as_ref().map_or(WorkspaceRole::Owner, |member| member.role);
-    let workspace = Workspace::find_or_fail(&workspace_id).await?;
     let members = if role == WorkspaceRole::Owner {
         super::workspace_members::index(&workspace_id).await?
     } else {
@@ -143,12 +163,25 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
     };
     let projects = Project::query()
         .filter(Project::workspace_id.eq(&workspace_id))
+        .filter(Project::visible_by("id", member.as_ref()))
         .order_by(Project::sort_created_at.asc())
         .order_by(Project::id.asc())
         .get()
         .await?;
+    if member.is_some() && project_id.is_some_and(|id| !projects.iter().any(|project| project.id == id)) {
+        return Err(abort(404));
+    }
+    let project_access = if member
+        .as_ref()
+        .is_some_and(|member| member.role == WorkspaceRole::Owner)
+    {
+        super::project_access::index(&workspace_id).await?
+    } else {
+        Default::default()
+    };
     let sections = Section::query()
         .filter(Section::workspace_id.eq(&workspace_id))
+        .filter(Project::visible_by("project_id", member.as_ref()))
         .order_by(Section::sort_created_at.asc())
         .order_by(Section::id.asc())
         .get()
@@ -161,6 +194,7 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
         .await?;
     let tasks: Vec<_> = Task::query()
         .filter(Task::workspace_id.eq(&workspace_id))
+        .filter(Project::visible_by("project_id", member.as_ref()))
         .with(Task::task_labels)
         .order_by(Task::sort_created_at.asc())
         .order_by(Task::id.asc())
@@ -174,16 +208,18 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
         })
         .collect();
 
-    let active_task_ids =
-        laravel::db::query!("SELECT id FROM active_planner_tasks WHERE workspace_id = {workspace_id}")
-            .select_as::<String>()
-            .await?;
+    let active_task_ids = db::table("active_planner_tasks")
+        .filter(db::col("workspace_id").eq(&workspace_id))
+        .filter(Project::visible_by("project_id", member.as_ref()))
+        .pluck::<String>("id")
+        .await?;
 
     Ok(workspace_page(
         "workspace",
         props! {
             projects, sections, labels, tasks, members,
             "activeTaskIds" => active_task_ids,
+            "projectAccess" => project_access,
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
             "accountId" => member.map(|member| member.user_id),
@@ -244,13 +280,24 @@ async fn membership(workspace_id: &str, auth: &Auth<User>) -> Result<Option<Work
         .ok_or_else(|| abort(404))
 }
 
-pub(super) async fn lock_workspace(workspace_id: &str, auth: &Auth<User>) -> Result<WorkspaceRole> {
+// Keep access and placement changes out of the transaction that reads planner data.
+pub(super) async fn read_workspace(
+    workspace_id: &str,
+    auth: &Auth<User>,
+) -> Result<(Workspace, Option<WorkspaceMember>)> {
+    let workspace = Workspace::query()
+        .filter(Workspace::id.eq(workspace_id))
+        .shared_lock()
+        .first_or_fail()
+        .await?;
+    Ok((workspace, membership(workspace_id, auth).await?))
+}
+
+pub(super) async fn lock_workspace(workspace_id: &str, auth: &Auth<User>) -> Result<Option<WorkspaceMember>> {
     Workspace::query()
         .filter(Workspace::id.eq(workspace_id))
         .lock_for_update()
         .first_or_fail()
         .await?;
-    Ok(membership(workspace_id, auth)
-        .await?
-        .map_or(WorkspaceRole::Owner, |member| member.role))
+    membership(workspace_id, auth).await
 }

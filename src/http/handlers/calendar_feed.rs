@@ -1,24 +1,22 @@
 use laravel::prelude::*;
 use laravel::time::Dates;
 
-use crate::config::services::auth_enabled;
-use crate::models::{Task, Workspace};
+use super::workspace::read_workspace;
+use crate::models::{Project, Task, User};
+use laravel::{auth::Auth, db};
 
-pub async fn show(Params(workspace_id): Params<String>) -> laravel::Result<Response> {
-    if !auth_enabled()
-        && !Workspace::query()
-            .filter(Workspace::id.eq(&workspace_id))
-            .exists()
-            .await?
-    {
-        return Err(laravel::abort(404));
-    }
-    let tasks = Task::query()
-        .filter(Task::active_in_workspace(&workspace_id) & Task::completed.eq(false) & Task::due_date.is_not_null())
-        .order_by(Task::due_date.asc())
-        .order_by(Task::id.asc())
-        .get()
-        .await?;
+pub async fn show(auth: Auth<User>, Params(workspace_id): Params<String>) -> laravel::Result<Response> {
+    let tasks = db::transaction(async |_| {
+        let (_, member) = read_workspace(&workspace_id, &auth).await?;
+        Task::query()
+            .filter(Task::active_in_workspace(&workspace_id) & Task::completed.eq(false) & Task::due_date.is_not_null())
+            .filter(Project::visible_by("project_id", member.as_ref()))
+            .order_by(Task::due_date.asc())
+            .order_by(Task::id.asc())
+            .get()
+            .await
+    })
+    .await?;
     let stamp = laravel::now().format("%Y%m%dT%H%M%SZ");
     let mut calendar =
         String::from("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Todo//Task Calendar//EN\r\nCALSCALE:GREGORIAN\r\n");

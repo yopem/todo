@@ -52,6 +52,7 @@ import {
   workspaceLocation,
   type CalendarPeriod,
 } from "@/workspace/navigation"
+import { ProjectAccess } from "@/workspace/project-access"
 import { ResourceLifecycle } from "@/workspace/resource-lifecycle"
 import { SavedFilterEditor } from "@/workspace/saved-filter-editor"
 import {
@@ -271,6 +272,7 @@ function WeekPreview({
 
 interface WorkspaceProps extends WorkspaceData {
   activeTaskIds: string[]
+  projectAccess: Partial<Record<string, string[]>>
   accountId: string | null
   accountName: string | null
   workspaceId: string
@@ -311,6 +313,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const base = `/workspaces/${data.workspaceId}`
   const scope = `${data.accountId ?? "anonymous"}:${data.workspaceId}`
   const [showMembers, setShowMembers] = useState(false)
+  const [accessProjectId, setAccessProjectId] = useState<string>()
   const browserReady = useBrowserReady()
   const { url, props } = usePage<{ authEnabled: boolean; renderDate: string }>()
   const today = browserReady ? dateKey(new Date()) : props.renderDate
@@ -394,8 +397,13 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     closeNavigation()
     setMutationError(false)
 
-    if (href !== url)
+    if (href === url) return
+
+    if (props.authEnabled) {
+      router.visit(href, { preserveState: true, preserveScroll: true })
+    } else {
       router.push({ url: href, preserveState: true, preserveScroll: true })
+    }
   }
 
   function saveFilter(next: SavedFilter) {
@@ -605,6 +613,14 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
               </Text>
             </Box>
             <Box xstyle={styles.actions}>
+              {project && data.accountId && data.role === "owner" && (
+                <Button
+                  variant="outline"
+                  onClick={() => setAccessProjectId(project.id)}
+                >
+                  Project access
+                </Button>
+              )}
               {project && (
                 <Button
                   variant="outline"
@@ -733,6 +749,19 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           )}
         </Container>
       </Box>
+      {project &&
+        project.id === accessProjectId &&
+        data.accountId &&
+        data.role === "owner" && (
+          <ProjectAccess
+            key={project.id}
+            base={base}
+            project={project}
+            members={data.members}
+            memberIds={data.projectAccess[project.id]}
+            onClose={() => setAccessProjectId(undefined)}
+          />
+        )}
       {showMembers && (
         <WorkspaceMembers
           base={base}

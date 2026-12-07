@@ -5,6 +5,8 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 
+use super::{WorkspaceMember, WorkspaceRole};
+
 #[model]
 pub struct Project {
     pub id: String,
@@ -17,6 +19,24 @@ pub struct Project {
     pub workspace_id: String,
     pub name: String,
     pub color: String,
+    #[default]
+    #[serde(skip)]
+    pub restricted: bool,
+}
+
+impl Project {
+    pub(crate) fn visible_by(project_column: &str, member: Option<&WorkspaceMember>) -> Option<db::Condition> {
+        let member = member.filter(|member| member.role == WorkspaceRole::Member)?;
+        let grants = db::table("project_members")
+            .select(["project_id"])
+            .filter(db::col("membership_id").eq(&member.id));
+        let projects = db::table("projects")
+            .select(["id"])
+            .filter(db::col("workspace_id").eq(&member.workspace_id))
+            .filter(db::col("restricted").eq(false) | db::col("id").is_in(grants));
+        let project = db::col(project_column);
+        Some(project.is_null() | db::col(project_column).is_in(projects))
+    }
 }
 
 #[model]

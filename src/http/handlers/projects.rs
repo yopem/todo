@@ -40,13 +40,14 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     validate_status(&input.status)?;
     db::transaction(async |_| {
-        lock_workspace(&workspace_id, &auth).await?;
+        let member = lock_workspace(&workspace_id, &auth).await?;
         let mut project = Project::query()
             .filter(
                 Project::workspace_id.eq(&workspace_id)
                     & Project::id.eq(&id)
                     & Project::status.ne(ResourceStatus::InTrash),
             )
+            .filter(Project::visible_by("id", member.as_ref()))
             .first_or_fail()
             .await?;
         let name = input.name.present().unwrap_or(&project.name).clone();

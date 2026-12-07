@@ -47,6 +47,8 @@ Run migrations before you enable sign-in. Use a server-side session store. If yo
 
 At first sign-in, Todo creates a **Personal** workspace and opens **Today**. Use **Workspaces** to switch workspaces or create another one. A workspace owner can add a user in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
 
+Projects are shared with all workspace members by default. In an active project, the signed-in workspace owner can open **Project access**, restrict the project, and select members who can view and change it. The owner always has access. Removing a workspace member also removes their project grants. Anonymous mode does not enforce project restrictions.
+
 A workspace created in anonymous mode has no owner. To give an account access after you enable sign-in, have an operator add an `owner` row to `workspace_members`. Confirm both IDs before you assign ownership.
 
 ## Run with Docker Compose
@@ -88,7 +90,7 @@ For development, run `docker compose up --watch` instead of detached mode to reb
 - Set a task, project, section, or label to **Draft** to keep it out of the planner. Open **Drafts** to edit it. Set it to **Active** to show it in the planner.
 - To remove an item, select **Move to trash**. Open **Trash** to restore it or delete it permanently. Read the deletion notice before you confirm.
 
-Open `/workspaces/<id>/calendar.ics` to download open dated tasks. The feed is read-only. When sign-in is on, the feed requires a workspace member's session and calendar clients without a Todo session cannot subscribe. Times use the calendar client's local time zone.
+Open `/workspaces/<id>/calendar.ics` to download open dated tasks. The feed is read-only. When sign-in is on, the feed requires a workspace member's session and shows only tasks they can access. Calendar clients without a Todo session cannot subscribe. Times use the calendar client's local time zone.
 
 Select **Add filter** to save a query in this browser. A saved filter URL works only in the browser that stores the filter. Separate terms with spaces to require every term. For example, `"release plan" priority:p1 due:overdue` finds open overdue priority-one tasks with that phrase. Queries also support `due:today|upcoming|none`, `project:inbox` or `project:<id>`, `label:<id>`, and `is:open|completed`.
 
@@ -104,6 +106,8 @@ export TODO_CALDAV_PASSWORD
 cargo run -- calendar:sync "$WORKSPACE_ID" 'https://dav.example.net/user/todo/' 'operator'
 unset TODO_CALDAV_PASSWORD
 ```
+
+Update the web app and the `calendar:sync` command before you restrict projects. Calendar sync stops for any workspace with a restricted project. Restricting a project does not remove events from an external calendar. Remove copies there if they must no longer be shared.
 
 Run the command again to sync changes. It imports and exports the title, description, date, time, and duration of supported single events. It supports all-day and floating-time events, not recurring events or events that specify a time zone or UTC. It does not sync reminders or task completion. The command does not save the password.
 
