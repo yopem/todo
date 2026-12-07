@@ -657,9 +657,10 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
             !lifecycleView &&
             !unavailable &&
             data.tasks.some(
-              (task) => !task.completed && task.reminder_minutes != null,
+              (task) => !task.completed && task.reminder_offsets.length > 0,
             ) && (
               <TaskReminders
+                key={scope}
                 scope={scope}
                 tasks={data.tasks}
                 onEdit={editTask}

@@ -65,7 +65,8 @@ pub struct Task {
     pub due_date: Option<String>,
     pub due_time: Option<String>,
     pub duration_minutes: Option<i32>,
-    pub reminder_minutes: Option<i32>,
+    #[default]
+    pub reminder_offsets: db::Json<Vec<i32>>,
     pub priority: i16,
     pub completed: bool,
     pub recurrence: Option<Recurrence>,
@@ -132,7 +133,7 @@ impl Task {
             due_date: Some(next_date.to_string()),
             due_time: &self.due_time,
             duration_minutes: self.duration_minutes,
-            reminder_minutes: self.reminder_minutes,
+            reminder_offsets: &self.reminder_offsets,
             priority: self.priority,
             completed: false,
             recurrence: Some(recurrence),

@@ -1,12 +1,11 @@
 import * as stylex from "@stylexjs/stylex"
 import { useState, useSyncExternalStore } from "react"
 
-import type { Task } from "@/workspace/domain"
-
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { HStack } from "@/components/ui/hstack"
 import { Text } from "@/components/ui/text"
+import { reminderOffsetLabel, type Task } from "@/workspace/domain"
 
 import { styles } from "./views.styles"
 
@@ -43,15 +42,27 @@ function readDismissals(key: string): Set<string> {
   }
 }
 
-function reminderFor(task: Task) {
-  const { due_date: date, due_time: time, reminder_minutes: lead } = task
+function activeReminder(tasks: Task[], time: number, dismissed: Set<string>) {
+  for (const task of tasks) {
+    const {
+      due_date: date,
+      due_time: startTime,
+      reminder_offsets: offsets,
+    } = task
 
-  if (task.completed || !date || !time || lead == null) return
+    if (task.completed || !date || !startTime || offsets.length === 0) continue
 
-  const start = `${date}T${time}`
-  const trigger = new Date(start).getTime() - lead * 60_000
+    const start = `${date}T${startTime}`
+    const startMs = new Date(start).getTime()
 
-  return { task, trigger, key: `${task.id}:${start}:${lead}` }
+    for (const offset of offsets) {
+      const key = `${task.id}:${start}:${offset}`
+
+      if (startMs - offset * 60_000 <= time && !dismissed.has(key)) {
+        return { task, offset, key }
+      }
+    }
+  }
 }
 
 export function TaskReminders({
@@ -67,11 +78,7 @@ export function TaskReminders({
   const key = `${storageKey}:${scope}`
   const [dismissed, setDismissed] = useState(() => readDismissals(key))
 
-  const current = tasks
-    .map(reminderFor)
-    .find(
-      (entry) => entry && entry.trigger <= time && !dismissed.has(entry.key),
-    )
+  const current = activeReminder(tasks, time, dismissed)
 
   if (!current) return null
 
@@ -103,7 +110,8 @@ export function TaskReminders({
           Reminder:{" "}
           <strong {...stylex.props(styles.utilityTitle, styles.reminderTitle)}>
             {current.task.title}
-          </strong>
+          </strong>{" "}
+          · {reminderOffsetLabel(current.offset)}
         </Text>
         <HStack xstyle={styles.utilityActions}>
           <Button

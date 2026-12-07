@@ -55,11 +55,11 @@ INSERT INTO workspaces (id, name, created_at, updated_at) VALUES ('fixtureXworks
 INSERT INTO projects (id,workspace_id,name,color) VALUES ('fixtureXprojectXprima','fixtureXworkspaceXone','Project','blue');
 INSERT INTO sections (id,workspace_id,project_id,name) VALUES ('fixtureXsectionXprima','fixtureXworkspaceXone','fixtureXprojectXprima','Section');
 INSERT INTO labels (id,workspace_id,name,color) VALUES ('fixtureXlabelXprimary','fixtureXworkspaceXone','Label','red');
-INSERT INTO tasks (id,workspace_id,title,priority,completed,project_id,section_id,parent_id,due_date,due_time,reminder_minutes,recurrence)
-VALUES ('fixtureXtaskXparentXX','fixtureXworkspaceXone','Parent',4,false,'fixtureXprojectXprima','fixtureXsectionXprima',NULL,NULL,NULL,NULL,NULL),
-       ('fixtureXtaskXmappedXX','fixtureXworkspaceXone','Local title',2,true,'fixtureXprojectXprima','fixtureXsectionXprima','fixtureXtaskXparentXX','2030-01-01','09:00',30,NULL),
-       ('fixtureXtaskXrecurrin','fixtureXworkspaceXone','Recurring',4,false,NULL,NULL,NULL,'2030-01-01',NULL,NULL,'daily'),
-       ('fixtureXtaskXprivateX','fixtureXworkspaceXtwo','Private',4,false,NULL,NULL,NULL,'2030-01-01',NULL,NULL,NULL);
+INSERT INTO tasks (id,workspace_id,title,priority,completed,project_id,section_id,parent_id,due_date,due_time,reminder_offsets,recurrence)
+VALUES ('fixtureXtaskXparentXX','fixtureXworkspaceXone','Parent',4,false,'fixtureXprojectXprima','fixtureXsectionXprima',NULL,NULL,NULL,'[]',NULL),
+       ('fixtureXtaskXmappedXX','fixtureXworkspaceXone','Local title',2,true,'fixtureXprojectXprima','fixtureXsectionXprima','fixtureXtaskXparentXX','2030-01-01','09:00','[30, 0]',NULL),
+       ('fixtureXtaskXrecurrin','fixtureXworkspaceXone','Recurring',4,false,NULL,NULL,NULL,'2030-01-01',NULL,'[]','daily'),
+       ('fixtureXtaskXprivateX','fixtureXworkspaceXtwo','Private',4,false,NULL,NULL,NULL,'2030-01-01',NULL,'[]',NULL);
 INSERT INTO label_task (workspace_id,label_id,task_id) VALUES ('fixtureXworkspaceXone','fixtureXlabelXprimary','fixtureXtaskXmappedXX');
 SQL
 sync() {
@@ -102,12 +102,12 @@ assert_sql "SELECT title FROM tasks WHERE id='fixtureXtaskXmappedXX'" 'Local tit
 [[ $(body "$member") == *'SUMMARY:Remote edit'* ]]
 sql -c "UPDATE tasks SET status='active' WHERE id='fixtureXtaskXparentXX'"
 sync 0
-assert_sql "SELECT concat_ws(',',title,completed,priority,project_id,section_id,parent_id,reminder_minutes) FROM tasks WHERE id='fixtureXtaskXmappedXX'" 'Remote edit,t,2,fixtureXprojectXprima,fixtureXsectionXprima,fixtureXtaskXparentXX,30'
+assert_sql "SELECT concat_ws(',',title,completed,priority,project_id,section_id,parent_id,reminder_offsets) FROM tasks WHERE id='fixtureXtaskXmappedXX'" 'Remote edit,t,2,fixtureXprojectXprima,fixtureXsectionXprima,fixtureXtaskXparentXX,[30, 0]'
 assert_sql "SELECT label_id FROM label_task WHERE workspace_id='fixtureXworkspaceXone' AND task_id='fixtureXtaskXmappedXX'" 'fixtureXlabelXprimary'
 put "$member" "$uid" 'All day' '' 'DTSTART;VALUE=DATE:20300101'
 sync 2
 grep -Fq 'requires a timed event' command.log
-assert_sql "SELECT concat_ws(',',due_time,reminder_minutes) FROM tasks WHERE id='fixtureXtaskXmappedXX'" '09:00,30'
+assert_sql "SELECT concat_ws(',',due_time,reminder_offsets) FROM tasks WHERE id='fixtureXtaskXmappedXX'" '09:00,[30, 0]'
 put "$member" "$uid" 'Remote edit'
 sql -c "UPDATE tasks SET title='Local edit' WHERE id='fixtureXtaskXmappedXX'"
 sync 0
