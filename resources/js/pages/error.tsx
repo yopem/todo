@@ -1,21 +1,22 @@
-import { Head } from "@inertiajs/react"
+import { Head, Link } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 
+import { StandalonePage, standaloneStyles } from "@/components/standalone-page"
+import { Badge } from "@/components/ui/badge"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-} from "@/components/ui/empty"
 import { Heading } from "@/components/ui/heading"
 import { HStack } from "@/components/ui/hstack"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
+import { tokens } from "@/styles/tokens.stylex"
 
 const styles = stylex.create({
-  frame: { blockSize: "100dvh" },
+  detail: {
+    marginBlockStart: tokens["--spacing"],
+    maxInlineSize: "50ch",
+  },
+  actions: { flexWrap: "wrap" },
 })
 
 const errorCopy = new Map([
@@ -68,36 +69,40 @@ export function ErrorPage({ error }: { error: { status: number } }) {
   const canRetry = status === 419 || status === 429 || status >= 500
 
   return (
-    <Box render={<main />} aria-labelledby="error-title">
-      <Head title={title} />
-      <Stack xstyle={styles.frame}>
-        <Empty>
-          <EmptyHeader>
-            <Text tone="muted">Error {status}</Text>
-            <Heading id="error-title" render={<h1 />}>
-              {title}
-            </Heading>
-            <EmptyDescription>{detail}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <HStack>
-              {canRetry && (
-                <Button
-                  onClick={() => window.location.assign(window.location.href)}
-                >
-                  Try again
-                </Button>
-              )}
-              <Button
-                variant={canRetry ? "outline" : "default"}
-                render={<a aria-label="Go to Workspaces" href="/workspaces" />}
-              >
-                Go to Workspaces
-              </Button>
-            </HStack>
-          </EmptyContent>
-        </Empty>
+    <StandalonePage titleId="error-title">
+      <Head title={`${title} · Todo`} />
+      <Stack>
+        <Box>
+          <Badge variant="secondary">Error {status}</Badge>
+        </Box>
+        <Box>
+          <Heading
+            id="error-title"
+            render={<h1 />}
+            xstyle={standaloneStyles.title}
+          >
+            {title}
+          </Heading>
+          <Text tone="muted" size="small" xstyle={styles.detail}>
+            {detail}
+          </Text>
+        </Box>
+        <HStack xstyle={styles.actions}>
+          {canRetry && (
+            <Button
+              onClick={() => window.location.assign(window.location.href)}
+            >
+              Try again
+            </Button>
+          )}
+          <Button
+            variant={canRetry ? "outline" : "default"}
+            render={<Link href="/workspaces" />}
+          >
+            Go to Workspaces
+          </Button>
+        </HStack>
       </Stack>
-    </Box>
+    </StandalonePage>
   )
 }

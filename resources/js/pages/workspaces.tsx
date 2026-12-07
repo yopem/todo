@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ChevronRight, Layers, Plus } from "lucide-react"
 import { useRef } from "react"
 
+import { StandalonePage, standaloneStyles } from "@/components/standalone-page"
 import { ThemeSwitcher } from "@/components/theme-switcher"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
@@ -33,16 +34,22 @@ import { Text } from "@/components/ui/text"
 import { tokens } from "@/styles/tokens.stylex"
 
 const styles = stylex.create({
-  content: {
-    inlineSize: "min(36rem, calc(100% - 2rem))",
-    marginInline: "auto",
-    marginBlock: `calc(${tokens["--spacing"]} * 8)`,
+  intro: {
+    justifyContent: "space-between",
+    flexWrap: "wrap",
   },
-  account: { marginInlineStart: "auto" },
+  description: {
+    marginBlockStart: tokens["--spacing"],
+  },
+  directory: {
+    border: `1px solid ${tokens["--border"]}`,
+    borderRadius: tokens["--radius"],
+    overflow: "hidden",
+  },
   workspaceItem: {
-    marginBlockStart: {
+    borderBlockStart: {
       default: null,
-      ":not(:first-child)": `calc(${tokens["--spacing"]} * 2)`,
+      ":not(:first-child)": `1px solid ${tokens["--border"]}`,
     },
   },
   workspaceLink: {
@@ -50,18 +57,22 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: `calc(${tokens["--spacing"]} * 3)`,
-    minBlockSize: "2.75rem",
+    minBlockSize: "3rem",
     padding: `calc(${tokens["--spacing"]} * 3)`,
-    border: `1px solid ${tokens["--border"]}`,
-    borderRadius: tokens["--radius"],
     backgroundColor: {
-      default: tokens["--card"],
+      default: null,
       ":hover": tokens["--accent"],
     },
-    outlineColor: tokens["--ring"],
+    outline: {
+      default: null,
+      ":focus-visible": `2px solid ${tokens["--ring"]}`,
+    },
+    outlineOffset: "-2px",
+    fontSize: "0.875rem",
+    fontWeight: 500,
     overflowWrap: "anywhere",
   },
-  workspaceArrow: { flexShrink: 0, color: tokens["--muted-foreground"] },
+  workspaceIcon: { flexShrink: 0, color: tokens["--muted-foreground"] },
 })
 
 export function Workspaces({
@@ -74,16 +85,16 @@ export function Workspaces({
   const nameInput = useRef<HTMLInputElement>(null)
 
   const createTrigger = (
-    <DialogTrigger render={<Button variant="outline" />}>
+    <DialogTrigger render={<Button />}>
       <Plus size={16} aria-hidden="true" /> New workspace
     </DialogTrigger>
   )
 
   return (
-    <Box render={<main />}>
-      <Head title="Workspaces" />
-      <Stack xstyle={styles.content}>
-        <HStack xstyle={styles.account}>
+    <StandalonePage
+      titleId="workspaces-title"
+      actions={
+        <HStack>
           <ThemeSwitcher />
           {authEnabled && (
             <Form method="post" action="/auth/logout">
@@ -93,36 +104,59 @@ export function Workspaces({
             </Form>
           )}
         </HStack>
-        <Heading render={<h1>Workspaces</h1>} />
-        <Dialog>
+      }
+    >
+      <Head title="Workspaces · Todo" />
+      <Dialog>
+        <Stack>
+          <HStack xstyle={styles.intro}>
+            <Box>
+              <Heading
+                id="workspaces-title"
+                render={<h1 />}
+                xstyle={standaloneStyles.title}
+              >
+                Workspaces
+              </Heading>
+              {workspaces.length > 0 && (
+                <Text tone="muted" size="small" xstyle={styles.description}>
+                  Choose a workspace to open.
+                </Text>
+              )}
+            </Box>
+            {workspaces.length > 0 && createTrigger}
+          </HStack>
           {workspaces.length > 0 ? (
-            <>
-              <Text tone="muted">Choose a workspace to open.</Text>
-              <Box render={<nav />} aria-label="Your workspaces">
-                <Box render={<ul />}>
-                  {workspaces.map((workspace) => (
-                    <Box
-                      render={<li />}
-                      key={workspace.id}
-                      xstyle={styles.workspaceItem}
+            <Box render={<nav />} aria-label="Your workspaces">
+              <Box render={<ul />} xstyle={styles.directory}>
+                {workspaces.map((workspace) => (
+                  <Box
+                    render={<li />}
+                    key={workspace.id}
+                    xstyle={styles.workspaceItem}
+                  >
+                    <Link
+                      href={`/workspaces/${workspace.id}`}
+                      {...stylex.props(styles.workspaceLink)}
                     >
-                      <Link
-                        href={`/workspaces/${workspace.id}`}
-                        {...stylex.props(styles.workspaceLink)}
-                      >
-                        <Box render={<span />}>{workspace.name}</Box>
-                        <ChevronRight
+                      <HStack>
+                        <Layers
                           size={16}
                           aria-hidden="true"
-                          {...stylex.props(styles.workspaceArrow)}
+                          {...stylex.props(styles.workspaceIcon)}
                         />
-                      </Link>
-                    </Box>
-                  ))}
-                </Box>
+                        <Box render={<span />}>{workspace.name}</Box>
+                      </HStack>
+                      <ChevronRight
+                        size={16}
+                        aria-hidden="true"
+                        {...stylex.props(styles.workspaceIcon)}
+                      />
+                    </Link>
+                  </Box>
+                ))}
               </Box>
-              <Box>{createTrigger}</Box>
-            </>
+            </Box>
           ) : (
             <Empty>
               <EmptyHeader>
@@ -139,60 +173,60 @@ export function Workspaces({
               <EmptyContent>{createTrigger}</EmptyContent>
             </Empty>
           )}
-          <DialogPopup initialFocus={nameInput} showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>Create workspace</DialogTitle>
-              <DialogDescription>
-                Enter a name for your workspace.
-              </DialogDescription>
-            </DialogHeader>
-            <Form
-              method="post"
-              action="/workspaces"
-              resetOnSuccess
-              onError={() => nameInput.current?.focus()}
-            >
-              {({ errors, processing }) => (
-                <>
-                  <DialogPanel>
-                    <Stack>
-                      <Label htmlFor="workspace-name">Workspace name</Label>
-                      <Input
-                        ref={nameInput}
-                        id="workspace-name"
-                        name="name"
-                        required
-                        maxLength={255}
-                        aria-invalid={Boolean(errors.name)}
-                        aria-describedby={
-                          errors.name ? "workspace-name-error" : undefined
-                        }
-                      />
-                      {errors.name && (
-                        <Text
-                          id="workspace-name-error"
-                          tone="destructive"
-                          role="alert"
-                        >
-                          {errors.name}
-                        </Text>
-                      )}
-                    </Stack>
-                  </DialogPanel>
-                  <DialogFooter variant="bare">
-                    <DialogClose render={<Button variant="outline" />}>
-                      Cancel
-                    </DialogClose>
-                    <Button type="submit" disabled={processing}>
-                      Create workspace
-                    </Button>
-                  </DialogFooter>
-                </>
-              )}
-            </Form>
-          </DialogPopup>
-        </Dialog>
-      </Stack>
-    </Box>
+        </Stack>
+        <DialogPopup initialFocus={nameInput} showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Create workspace</DialogTitle>
+            <DialogDescription>
+              Enter a name for your workspace.
+            </DialogDescription>
+          </DialogHeader>
+          <Form
+            method="post"
+            action="/workspaces"
+            resetOnSuccess
+            onError={() => nameInput.current?.focus()}
+          >
+            {({ errors, processing }) => (
+              <>
+                <DialogPanel>
+                  <Stack>
+                    <Label htmlFor="workspace-name">Workspace name</Label>
+                    <Input
+                      ref={nameInput}
+                      id="workspace-name"
+                      name="name"
+                      required
+                      maxLength={255}
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={
+                        errors.name ? "workspace-name-error" : undefined
+                      }
+                    />
+                    {errors.name && (
+                      <Text
+                        id="workspace-name-error"
+                        tone="destructive"
+                        role="alert"
+                      >
+                        {errors.name}
+                      </Text>
+                    )}
+                  </Stack>
+                </DialogPanel>
+                <DialogFooter variant="bare">
+                  <DialogClose render={<Button variant="outline" />}>
+                    Cancel
+                  </DialogClose>
+                  <Button type="submit" disabled={processing}>
+                    Create workspace
+                  </Button>
+                </DialogFooter>
+              </>
+            )}
+          </Form>
+        </DialogPopup>
+      </Dialog>
+    </StandalonePage>
   )
 }
