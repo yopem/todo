@@ -227,7 +227,7 @@ fn is_workspace_view(path: &str) -> bool {
     }
 }
 
-async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
+pub(super) async fn current_account(auth: &Auth<User>) -> Result<Option<User>> {
     if !auth_enabled() {
         return Ok(None);
     }
