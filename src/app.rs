@@ -1,3 +1,5 @@
+use std::num::NonZeroU16;
+
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
@@ -9,7 +11,12 @@ laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_config(|config, _| config.inertia.ssr = true)
+        .with_config(|config, env| {
+            config.inertia.ssr = true;
+            if let Some(port) = env.get::<NonZeroU16>("APP_PORT") {
+                config.server.port = port.get();
+            }
+        })
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {

@@ -23,12 +23,12 @@ cargo run -- key:generate      # Skip if .env already has an APP_KEY.
 npm ci
 npm run build:ssr
 cargo run -- migrate
-cargo run -- serve --host 127.0.0.1 --port 8000
+cargo run -- serve
 ```
 
 In a second terminal, run `npm run ssr` to render public pages on the server. This includes workspace pages when sign-in is off. When sign-in is on, workspace pages render in the browser.
 
-Open <http://127.0.0.1:8000> and create a workspace. If you use a different port, update both the serve command and `APP_URL`. Keep the app and database on loopback for local development.
+Open <http://127.0.0.1:8000> and create a workspace. `vp run dev` and `cargo run -- serve` both read `APP_PORT` from `.env`. If you change `APP_PORT`, set `APP_URL` to the same port. Keep the app and database on loopback for local development.
 
 Before you migrate a database that uses numeric resource IDs, stop the app and workers and back up the database. The migration keeps planner data and replaces numeric IDs. Use the new workspace URLs after the upgrade. Sign in again and recreate saved filters that use old IDs.
 
