@@ -36,9 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install --no-self-update
 
       - name: Check formatting
         run: cargo fmt --check
@@ -48,10 +47,10 @@ jobs:
           cache-on-failure: true
 
       - name: Lint
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
 
       - name: Test
-        run: cargo test
+        run: cargo test --locked
 
   frontend:
     name: Frontend
