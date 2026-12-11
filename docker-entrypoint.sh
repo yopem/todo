@@ -14,8 +14,6 @@ if [[ -z ${APP_KEY:-} ]]; then
     exit 1
 fi
 
-todo migrate --force
-
 node bootstrap/ssr/app.js &
 ssr_pid=$!
 todo "$@" &

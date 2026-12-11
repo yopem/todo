@@ -68,15 +68,17 @@ docker compose build app
 docker compose run --rm --no-deps app key:generate --show
 ```
 
-Keep the key and database password when you update the deployment. Start the services:
+Keep the key and database password when you update the deployment. Confirm the target database before you apply migrations. Then start the app:
 
 ```sh
-docker compose up -d --wait
+docker compose up -d --wait db
+docker compose run --rm --no-deps app migrate --force
+docker compose up -d --wait app
 ```
 
-Compose runs migrations before the app starts. Only the HTTP port is available on the host, and only on loopback. In production, put an HTTPS reverse proxy on the same host and forward requests to `127.0.0.1:APP_PORT`. Set `SESSION_SECURE_COOKIE=true` when you serve the app over HTTPS. To protect private workspaces, [set up sign-in](#sign-in-with-yopem-accounts) before you make Todo public. Keep PostgreSQL and the SSR server off the public network.
+The app does not run migrations at startup. Only the HTTP port is available on the host, and only on loopback. In production, put an HTTPS reverse proxy on the same host and forward requests to `127.0.0.1:APP_PORT`. Set `SESSION_SECURE_COOKIE=true` when you serve the app over HTTPS. To protect private workspaces, [set up sign-in](#sign-in-with-yopem-accounts) before you make Todo public. Keep PostgreSQL and the SSR server off the public network.
 
-For development, run `docker compose up --watch` instead of detached mode to rebuild when source files change. This rebuilds the app; it does not use Vite hot reload. For a production update, back up PostgreSQL, then run `docker compose up -d --build --wait`. `docker compose down` stops the deployment but keeps the database. Do not use `down -v` unless you want to delete its data.
+For development, run `docker compose up --watch` instead of detached mode to rebuild when source files change. This rebuilds the app; it does not use Vite hot reload. For a production update, back up PostgreSQL and build the app image. Stop the app, run the migration command above, then start the app. `docker compose down` stops the deployment but keeps the database. Do not use `down -v` unless you want to delete its data.
 
 ## Use the workspace
 
