@@ -40,6 +40,23 @@ const navigation = [
   { view: "trash", name: "Trash", icon: Trash2 },
 ] as const
 
+interface SidebarProps {
+  data: WorkspaceData
+  base: string
+  scope: string
+  view: View
+  today: string
+  mobileOpen: boolean
+  desktopCollapsed: boolean
+  onNavigate: () => void
+  onSearch: () => void
+  onAdd: () => void
+  onEntry: (entry: EntryEditor) => void
+  onHide: () => void
+  filters: SavedFilter[]
+  onAddFilter: () => void
+}
+
 export function Sidebar({
   data,
   base,
@@ -55,31 +72,7 @@ export function Sidebar({
   onHide,
   filters,
   onAddFilter,
-}: {
-  data: WorkspaceData
-  base: string
-  scope: string
-  view: View
-  today: string
-  mobileOpen: boolean
-  desktopCollapsed: boolean
-  onNavigate: () => void
-  onSearch: () => void
-  onAdd: () => void
-  onEntry: (entry: EntryEditor) => void
-  onHide: () => void
-  filters: SavedFilter[]
-  onAddFilter: () => void
-}) {
-  const browserReady = useBrowserReady()
-  const active = data.tasks.filter((task) => !task.completed)
-
-  function viewLink(view: View) {
-    return browserReady
-      ? workspaceLink(base, scope, view)
-      : workspaceHref(base, view)
-  }
-
+}: SidebarProps) {
   return (
     <>
       {mobileOpen && (
@@ -150,228 +143,252 @@ export function Sidebar({
                 <Search size={17} /> Search tasks
               </Button>
             </Box>
-            <Box render={<nav />} aria-label="Workspace">
-              <Stack xstyle={styles.items}>
-                {navigation.map(({ view: item, name, icon: Icon }) => {
-                  const count =
-                    item === "inbox"
-                      ? active.filter((task) => task.project_id === null).length
-                      : item === "today"
-                        ? active.filter(
-                            (task) => task.due_date && task.due_date <= today,
-                          ).length
-                        : 0
-
-                  return (
-                    <Button
-                      variant={item === view ? "secondary" : "ghost"}
-                      xstyle={styles.item}
-                      key={item}
-                      aria-current={item === view ? "page" : undefined}
-                      render={<Link href={viewLink(item)} preserveState />}
-                      onClick={onNavigate}
-                    >
-                      <Icon size={17} {...stylex.props(styles.itemIcon)} />{" "}
-                      <Box render={<span />} xstyle={styles.itemName}>
-                        {name}
-                      </Box>
-                      {count > 0 && (
-                        <small {...stylex.props(styles.count)}>{count}</small>
-                      )}
-                    </Button>
-                  )
-                })}
-              </Stack>
-              <Box xstyle={[styles.items, styles.section]}>
-                <Box xstyle={styles.sectionHeader}>
-                  <Text
-                    role="heading"
-                    aria-level={2}
-                    size="small"
-                    tone="muted"
-                    variant="label"
-                  >
-                    My projects
-                  </Text>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Add project"
-                    onClick={() => onEntry({ kind: "project" })}
-                  >
-                    <Plus size={16} />
-                  </Button>
-                </Box>
-                {data.projects.map((project) => (
-                  <Button
-                    variant={
-                      view === `project:${project.id}` ? "secondary" : "ghost"
-                    }
-                    xstyle={styles.item}
-                    key={project.id}
-                    aria-current={
-                      view === `project:${project.id}` ? "page" : undefined
-                    }
-                    render={
-                      <Link
-                        href={viewLink(`project:${project.id}`)}
-                        preserveState
-                      />
-                    }
-                    onClick={onNavigate}
-                  >
-                    <Hash
-                      size={16}
-                      {...stylex.props(
-                        styles.itemIcon,
-                        styles.accent(project.color),
-                      )}
-                    />{" "}
-                    <Box render={<span />} xstyle={styles.itemName}>
-                      {project.name}
-                    </Box>
-                  </Button>
-                ))}
-                {data.projects.length === 0 && (
-                  <Button
-                    variant="ghost"
-                    xstyle={styles.item}
-                    onClick={() => onEntry({ kind: "project" })}
-                  >
-                    <Plus size={16} />
-                    <Box render={<span />} xstyle={styles.itemName}>
-                      New project
-                    </Box>
-                  </Button>
-                )}
-              </Box>
-              <Box xstyle={[styles.items, styles.section]}>
-                <Box xstyle={styles.sectionHeader}>
-                  <Text
-                    role="heading"
-                    aria-level={2}
-                    size="small"
-                    tone="muted"
-                    variant="label"
-                  >
-                    Filters
-                  </Text>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Add filter"
-                    onClick={onAddFilter}
-                  >
-                    <Plus size={16} />
-                  </Button>
-                </Box>
-                <Button
-                  variant={view === "priority" ? "secondary" : "ghost"}
-                  xstyle={styles.item}
-                  aria-current={view === "priority" ? "page" : undefined}
-                  render={<Link href={viewLink("priority")} preserveState />}
-                  onClick={onNavigate}
-                >
-                  <Flag size={16} />
-                  <Box render={<span />} xstyle={styles.itemName}>
-                    Priority 1
-                  </Box>
-                </Button>
-                <Button
-                  variant={view === "undated" ? "secondary" : "ghost"}
-                  xstyle={styles.item}
-                  aria-current={view === "undated" ? "page" : undefined}
-                  render={<Link href={viewLink("undated")} preserveState />}
-                  onClick={onNavigate}
-                >
-                  <CalendarX2 size={16} />
-                  <Box render={<span />} xstyle={styles.itemName}>
-                    No date
-                  </Box>
-                </Button>
-                {filters.map((filter) => (
-                  <Button
-                    key={filter.id}
-                    variant={view === filter.id ? "secondary" : "ghost"}
-                    xstyle={styles.item}
-                    aria-current={view === filter.id ? "page" : undefined}
-                    render={<Link href={viewLink(filter.id)} preserveState />}
-                    onClick={onNavigate}
-                  >
-                    <Filter size={16} />
-                    <Box render={<span />} xstyle={styles.itemName}>
-                      {filter.name}
-                    </Box>
-                  </Button>
-                ))}
-              </Box>
-              <Box xstyle={[styles.items, styles.section]}>
-                <Box xstyle={styles.sectionHeader}>
-                  <Text
-                    role="heading"
-                    aria-level={2}
-                    size="small"
-                    tone="muted"
-                    variant="label"
-                  >
-                    Labels
-                  </Text>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Add label"
-                    onClick={() => onEntry({ kind: "label" })}
-                  >
-                    <Plus size={16} />
-                  </Button>
-                </Box>
-                {data.labels.map((label) => (
-                  <Button
-                    variant={
-                      view === `label:${label.id}` ? "secondary" : "ghost"
-                    }
-                    xstyle={styles.item}
-                    key={label.id}
-                    aria-current={
-                      view === `label:${label.id}` ? "page" : undefined
-                    }
-                    render={
-                      <Link
-                        href={viewLink(`label:${label.id}`)}
-                        preserveState
-                      />
-                    }
-                    onClick={onNavigate}
-                  >
-                    <Tag
-                      size={15}
-                      {...stylex.props(
-                        styles.itemIcon,
-                        styles.accent(label.color),
-                      )}
-                    />
-                    <Box render={<span />} xstyle={styles.itemName}>
-                      {label.name}
-                    </Box>
-                  </Button>
-                ))}
-                {data.labels.length === 0 && (
-                  <Button
-                    variant="ghost"
-                    xstyle={styles.item}
-                    onClick={() => onEntry({ kind: "label" })}
-                  >
-                    <Plus size={16} />
-                    <Box render={<span />} xstyle={styles.itemName}>
-                      New label
-                    </Box>
-                  </Button>
-                )}
-              </Box>
-            </Box>
+            <SidebarNavigation
+              data={data}
+              base={base}
+              scope={scope}
+              view={view}
+              today={today}
+              onNavigate={onNavigate}
+              onEntry={onEntry}
+              filters={filters}
+              onAddFilter={onAddFilter}
+            />
           </Box>
         </ScrollArea>
       </Box>
     </>
+  )
+}
+
+function SidebarNavigation({
+  data,
+  base,
+  scope,
+  view,
+  today,
+  onNavigate,
+  onEntry,
+  filters,
+  onAddFilter,
+}: Pick<
+  SidebarProps,
+  | "data"
+  | "base"
+  | "scope"
+  | "view"
+  | "today"
+  | "onNavigate"
+  | "onEntry"
+  | "filters"
+  | "onAddFilter"
+>) {
+  const browserReady = useBrowserReady()
+  const active = data.tasks.filter((task) => !task.completed)
+
+  function viewLink(view: View) {
+    return browserReady
+      ? workspaceLink(base, scope, view)
+      : workspaceHref(base, view)
+  }
+
+  return (
+    <Box render={<nav />} aria-label="Workspace">
+      <Stack xstyle={styles.items}>
+        {navigation.map(({ view: item, name, icon: Icon }) => {
+          const count =
+            item === "inbox"
+              ? active.filter((task) => task.project_id === null).length
+              : item === "today"
+                ? active.filter(
+                    (task) => task.due_date && task.due_date <= today,
+                  ).length
+                : 0
+
+          return (
+            <Button
+              variant={item === view ? "secondary" : "ghost"}
+              xstyle={styles.item}
+              key={item}
+              aria-current={item === view ? "page" : undefined}
+              render={<Link href={viewLink(item)} preserveState />}
+              onClick={onNavigate}
+            >
+              <Icon size={17} {...stylex.props(styles.itemIcon)} />{" "}
+              <Box render={<span />} xstyle={styles.itemName}>
+                {name}
+              </Box>
+              {count > 0 && (
+                <small {...stylex.props(styles.count)}>{count}</small>
+              )}
+            </Button>
+          )
+        })}
+      </Stack>
+      <Box xstyle={[styles.items, styles.section]}>
+        <Box xstyle={styles.sectionHeader}>
+          <Text
+            role="heading"
+            aria-level={2}
+            size="small"
+            tone="muted"
+            variant="label"
+          >
+            My projects
+          </Text>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Add project"
+            onClick={() => onEntry({ kind: "project" })}
+          >
+            <Plus size={16} />
+          </Button>
+        </Box>
+        {data.projects.map((project) => (
+          <Button
+            variant={view === `project:${project.id}` ? "secondary" : "ghost"}
+            xstyle={styles.item}
+            key={project.id}
+            aria-current={view === `project:${project.id}` ? "page" : undefined}
+            render={
+              <Link href={viewLink(`project:${project.id}`)} preserveState />
+            }
+            onClick={onNavigate}
+          >
+            <Hash
+              size={16}
+              {...stylex.props(styles.itemIcon, styles.accent(project.color))}
+            />{" "}
+            <Box render={<span />} xstyle={styles.itemName}>
+              {project.name}
+            </Box>
+          </Button>
+        ))}
+        {data.projects.length === 0 && (
+          <Button
+            variant="ghost"
+            xstyle={styles.item}
+            onClick={() => onEntry({ kind: "project" })}
+          >
+            <Plus size={16} />
+            <Box render={<span />} xstyle={styles.itemName}>
+              New project
+            </Box>
+          </Button>
+        )}
+      </Box>
+      <Box xstyle={[styles.items, styles.section]}>
+        <Box xstyle={styles.sectionHeader}>
+          <Text
+            role="heading"
+            aria-level={2}
+            size="small"
+            tone="muted"
+            variant="label"
+          >
+            Filters
+          </Text>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Add filter"
+            onClick={onAddFilter}
+          >
+            <Plus size={16} />
+          </Button>
+        </Box>
+        <Button
+          variant={view === "priority" ? "secondary" : "ghost"}
+          xstyle={styles.item}
+          aria-current={view === "priority" ? "page" : undefined}
+          render={<Link href={viewLink("priority")} preserveState />}
+          onClick={onNavigate}
+        >
+          <Flag size={16} />
+          <Box render={<span />} xstyle={styles.itemName}>
+            Priority 1
+          </Box>
+        </Button>
+        <Button
+          variant={view === "undated" ? "secondary" : "ghost"}
+          xstyle={styles.item}
+          aria-current={view === "undated" ? "page" : undefined}
+          render={<Link href={viewLink("undated")} preserveState />}
+          onClick={onNavigate}
+        >
+          <CalendarX2 size={16} />
+          <Box render={<span />} xstyle={styles.itemName}>
+            No date
+          </Box>
+        </Button>
+        {filters.map((filter) => (
+          <Button
+            key={filter.id}
+            variant={view === filter.id ? "secondary" : "ghost"}
+            xstyle={styles.item}
+            aria-current={view === filter.id ? "page" : undefined}
+            render={<Link href={viewLink(filter.id)} preserveState />}
+            onClick={onNavigate}
+          >
+            <Filter size={16} />
+            <Box render={<span />} xstyle={styles.itemName}>
+              {filter.name}
+            </Box>
+          </Button>
+        ))}
+      </Box>
+      <Box xstyle={[styles.items, styles.section]}>
+        <Box xstyle={styles.sectionHeader}>
+          <Text
+            role="heading"
+            aria-level={2}
+            size="small"
+            tone="muted"
+            variant="label"
+          >
+            Labels
+          </Text>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Add label"
+            onClick={() => onEntry({ kind: "label" })}
+          >
+            <Plus size={16} />
+          </Button>
+        </Box>
+        {data.labels.map((label) => (
+          <Button
+            variant={view === `label:${label.id}` ? "secondary" : "ghost"}
+            xstyle={styles.item}
+            key={label.id}
+            aria-current={view === `label:${label.id}` ? "page" : undefined}
+            render={<Link href={viewLink(`label:${label.id}`)} preserveState />}
+            onClick={onNavigate}
+          >
+            <Tag
+              size={15}
+              {...stylex.props(styles.itemIcon, styles.accent(label.color))}
+            />
+            <Box render={<span />} xstyle={styles.itemName}>
+              {label.name}
+            </Box>
+          </Button>
+        ))}
+        {data.labels.length === 0 && (
+          <Button
+            variant="ghost"
+            xstyle={styles.item}
+            onClick={() => onEntry({ kind: "label" })}
+          >
+            <Plus size={16} />
+            <Box render={<span />} xstyle={styles.itemName}>
+              New label
+            </Box>
+          </Button>
+        )}
+      </Box>
+    </Box>
   )
 }
