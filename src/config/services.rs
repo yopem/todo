@@ -35,7 +35,13 @@ pub fn auth_enabled() -> bool {
 #[laravel::config::section]
 fn session(env: &Env) -> Session {
     let mut session = Session::from_env(env);
-    if YopemAccounts::from_env(env).enabled() {
+    let accounts = YopemAccounts::from_env(env);
+    // shortcut: Laravel treats blank aliases as unset; reject them when it can distinguish them.
+    assert!(
+        matches!(accounts.mode.as_deref(), None | Some("true" | "false" | "off")),
+        "AUTH_MODE must be true, false, or off"
+    );
+    if accounts.enabled() {
         // Keep sessions from the old password sign-in out of the OIDC guard.
         session.cookie = format!("__Host-{}_oidc", session.cookie);
         session.path = "/".into();

@@ -7,10 +7,6 @@ fn enabled() -> Application {
         .create()
 }
 
-fn uppercase() -> Application {
-    app::testing::configure().with_env("AUTH_MODE", "TRUE").create()
-}
-
 #[laravel::test(app = enabled)]
 async fn enabled_mode_gates_pages_and_direct_requests(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
@@ -84,9 +80,45 @@ async fn use_workspace_anonymously(app: Application) {
     app.post("/auth/logout").await.assert_not_found();
 }
 
-#[laravel::test(app = uppercase)]
-async fn uppercase_true_is_anonymous(app: Application) {
-    use_workspace_anonymously(app).await;
+#[test]
+fn unsupported_modes_stop_startup_without_exposing_the_value() {
+    for value in ["TRUE", "yes", "1", " true ", "invalid-secret-value"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_todo"))
+            .env("AUTH_MODE", value)
+            .arg("list")
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("AUTH_MODE"));
+        if value == "invalid-secret-value" {
+            assert!(!stderr.contains(value));
+            assert!(!String::from_utf8_lossy(&output.stdout).contains(value));
+        }
+    }
+}
+
+#[laravel::test]
+fn supported_modes_and_framework_blank_aliases_keep_their_meaning() {
+    use app::config::services::YopemAccounts;
+    use laravel::config::Env;
+
+    for (value, enabled) in [
+        ("true", true),
+        ("false", false),
+        ("off", false),
+        ("", false),
+        ("null", false),
+        ("empty", false),
+        ("(null)", false),
+        ("(empty)", false),
+        ("NULL", false),
+    ] {
+        let env = Env::from_iter([("AUTH_MODE", value)]);
+        assert_eq!(YopemAccounts::from_env(&env).enabled(), enabled);
+        app::testing::configure().with_env("AUTH_MODE", value).create();
+    }
+    assert!(!YopemAccounts::from_env(&Env::default()).enabled());
 }
 
 #[laravel::test(app = app::testing::create)]

@@ -34,7 +34,7 @@ New databases use NIDs for users and planner records from the first migration. I
 
 ## Sign in with Yopem Accounts
 
-Leave `AUTH_MODE` unset or set it to `false` for anonymous use. Only the exact value `true` requires sign-in. In anonymous mode, anyone who can reach Todo can read and change all workspaces. Keep this mode on a trusted network.
+Leave `AUTH_MODE` unset or set it to `off` or `false` for anonymous use. Set it to `true` to require sign-in. Todo stops at startup if the value is not supported. Laravel reads blank values as unset. In anonymous mode, anyone who can reach Todo can read and change all workspaces. Keep this mode on a trusted network.
 
 For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Yopem Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
 
