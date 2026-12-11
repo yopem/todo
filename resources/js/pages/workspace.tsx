@@ -13,7 +13,7 @@ import {
   Pencil,
   Plus,
 } from "lucide-react"
-import { useRef, useState, useSyncExternalStore } from "react"
+import { useRef, useState, useSyncExternalStore, type RefObject } from "react"
 import { flushSync } from "react-dom"
 
 import { Badge } from "@/components/ui/badge"
@@ -288,7 +288,7 @@ export function Workspace(data: WorkspaceProps) {
   )
 }
 
-function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
+function activeWorkspaceData(all: WorkspaceProps) {
   const projectIds = new Set(
     all.projects
       .filter(({ status }) => status === "active")
@@ -297,7 +297,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
 
   const activeTaskIds = new Set(all.activeTaskIds)
 
-  const data = {
+  return {
     ...all,
     projects: all.projects.filter(({ id }) => projectIds.has(id)),
     sections: all.sections.filter(
@@ -307,6 +307,69 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     labels: all.labels.filter(({ status }) => status === "active"),
     tasks: all.tasks.filter(({ id }) => activeTaskIds.has(id)),
   }
+}
+
+function workspacePresentation(
+  data: WorkspaceProps,
+  view: View,
+  filters: SavedFilter[],
+  today: string,
+) {
+  const project = data.projects.find(
+    (item) => item.id === viewId(view, "project"),
+  )
+
+  const label = data.labels.find((item) => item.id === viewId(view, "label"))
+
+  const filter = filters.find((item) => item.id === view)
+  const name = project?.name ?? label?.name ?? filter?.name ?? names[view]
+  const unavailable = name === undefined
+  const title = name ?? "View unavailable"
+
+  const subtitle =
+    view === "today"
+      ? formatDate(fromDateKey(today), {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        })
+      : (filter?.query ??
+        subtitles[view] ??
+        (project
+          ? "Organize your tasks into sections."
+          : "Tasks with this label."))
+
+  const description = unavailable
+    ? view.startsWith("filter:")
+      ? "This saved filter is not available in this browser."
+      : "This project or label does not exist."
+    : subtitle
+
+  return { project, label, filter, title, unavailable, description }
+}
+
+function workspaceTaskSummary(
+  data: WorkspaceProps,
+  view: View,
+  project: WorkspaceData["projects"][number] | undefined,
+  filter: SavedFilter | undefined,
+  unavailable: boolean,
+  requestedLayout: Layout,
+  today: string,
+) {
+  const layout = unavailable ? "list" : requestedLayout
+  const groups = taskGroups(data, view, project?.id ?? null, today, filter)
+  const done = view === "completed"
+  const lifecycleView = view === "drafts" || view === "trash"
+  const showAdd = !done && !filter && !unavailable && view !== "trash"
+  const count = groups.reduce((total, group) => total + group.tasks.length, 0)
+  const empty = count === 0 && !project && view !== "upcoming"
+
+  return { layout, groups, done, lifecycleView, showAdd, count, empty }
+}
+
+function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
+  const data = activeWorkspaceData(all)
 
   const base = `/workspaces/${data.workspaceId}`
   const scope = `${data.accountId ?? "anonymous"}:${data.workspaceId}`
@@ -330,7 +393,6 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
 
   const mobileOpen = navigationOpen && isMobileNavigation
   const sidebarExpanded = isMobileNavigation ? mobileOpen : !sidebarCollapsed
-  const SidebarToggleIcon = sidebarExpanded ? PanelLeftClose : PanelLeftOpen
   const navigationTrigger = useRef<HTMLButtonElement>(null)
   const [entry, setEntry] = useState<EntryEditor>()
   const [editor, setEditor] = useState<{ draft: TaskDraft; task?: Task }>()
@@ -338,43 +400,19 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const [busy, setBusy] = useState(false)
   const [mutationError, setMutationError] = useState(false)
 
-  const project = data.projects.find(
-    (item) => item.id === viewId(view, "project"),
-  )
+  const { project, label, filter, title, unavailable, description } =
+    workspacePresentation(data, view, filters, today)
 
-  const label = data.labels.find((item) => item.id === viewId(view, "label"))
-
-  const filter = filters.find((item) => item.id === view)
-  const name = project?.name ?? label?.name ?? filter?.name ?? names[view]
-  const unavailable = name === undefined
-  const title = name ?? "View unavailable"
-
-  const layout = unavailable ? "list" : location.layout
-  const groups = taskGroups(data, view, project?.id ?? null, today, filter)
-  const done = view === "completed"
-  const lifecycleView = view === "drafts" || view === "trash"
-  const showAdd = !done && !filter && !unavailable && view !== "trash"
-  const count = groups.reduce((total, group) => total + group.tasks.length, 0)
-  const empty = count === 0 && !project && view !== "upcoming"
-
-  const subtitle =
-    view === "today"
-      ? formatDate(fromDateKey(today), {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-        })
-      : (filter?.query ??
-        subtitles[view] ??
-        (project
-          ? "Organize your tasks into sections."
-          : "Tasks with this label."))
-
-  const description = unavailable
-    ? view.startsWith("filter:")
-      ? "This saved filter is not available in this browser."
-      : "This project or label does not exist."
-    : subtitle
+  const { layout, groups, done, lifecycleView, showAdd, count, empty } =
+    workspaceTaskSummary(
+      data,
+      view,
+      project,
+      filter,
+      unavailable,
+      location.layout,
+      today,
+    )
 
   function closeNavigation() {
     if (!mobileOpen) return
@@ -526,213 +564,276 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         id="workspace-content"
         inert={mobileOpen}
       >
-        <Box render={<header />} xstyle={styles.toolbar}>
-          <Container xstyle={[styles.gutter, styles.bar]}>
-            <Box xstyle={styles.location}>
-              <Button
-                size="icon"
-                variant="ghost"
-                xstyle={styles.sidebarToggle}
-                ref={navigationTrigger}
-                aria-label={
-                  sidebarExpanded ? "Collapse navigation" : "Open navigation"
+        <WorkspaceToolbar
+          data={data}
+          title={title}
+          project={project}
+          label={label}
+          sidebarExpanded={sidebarExpanded}
+          navigationTrigger={navigationTrigger}
+          authEnabled={props.authEnabled}
+          setEntry={setEntry}
+          setShowMembers={setShowMembers}
+          onToggleNavigation={() => {
+            if (isMobileNavigation) setMobileOpen(true)
+            else setSidebarCollapsed(!sidebarCollapsed)
+          }}
+        />
+        <WorkspaceTasks
+          base={base}
+          data={data}
+          all={all}
+          project={project}
+          filter={filter}
+          title={title}
+          description={description}
+          showAdd={showAdd}
+          view={view}
+          layout={layout}
+          groups={groups}
+          count={count}
+          browserReady={browserReady}
+          lifecycleView={lifecycleView}
+          unavailable={unavailable}
+          date={date}
+          period={period}
+          today={today}
+          scope={scope}
+          calendarTasks={calendarTasks}
+          busy={busy}
+          mutationError={mutationError}
+          done={done}
+          empty={empty}
+          content={content}
+          setEntry={setEntry}
+          setFilterEditor={setFilterEditor}
+          addTask={addTask}
+          editTask={editTask}
+          editSection={editSection}
+          updateTask={updateTask}
+          changeView={changeView}
+          openDay={openDay}
+        />
+      </Box>
+      <WorkspaceDialogs
+        showMembers={showMembers}
+        base={base}
+        data={data}
+        setShowMembers={setShowMembers}
+        entry={entry}
+        setEntry={setEntry}
+        filterEditor={filterEditor}
+        saveFilter={saveFilter}
+        deleteFilter={deleteFilter}
+        setFilterEditor={setFilterEditor}
+        editor={editor}
+        all={all}
+        setEditor={setEditor}
+        editTask={editTask}
+        addTask={addTask}
+        search={search}
+        setSearch={setSearch}
+      />
+    </Box>
+  )
+}
+
+function WorkspaceTasks({
+  base,
+  data,
+  all,
+  project,
+  filter,
+  title,
+  description,
+  showAdd,
+  view,
+  layout,
+  groups,
+  count,
+  browserReady,
+  lifecycleView,
+  unavailable,
+  date,
+  period,
+  today,
+  scope,
+  calendarTasks,
+  busy,
+  mutationError,
+  done,
+  empty,
+  content,
+  setEntry,
+  setFilterEditor,
+  addTask,
+  editTask,
+  editSection,
+  updateTask,
+  changeView,
+  openDay,
+}: {
+  base: string
+  data: WorkspaceProps
+  all: WorkspaceProps
+  project: WorkspaceData["projects"][number] | undefined
+  filter: SavedFilter | undefined
+  title: string
+  description: string
+  showAdd: boolean
+  view: View
+  layout: Layout
+  groups: Group[]
+  count: number
+  browserReady: boolean
+  lifecycleView: boolean
+  unavailable: boolean
+  date: string | undefined
+  period: CalendarPeriod | undefined
+  today: string
+  scope: string
+  calendarTasks: Task[]
+  busy: boolean
+  mutationError: boolean
+  done: boolean
+  empty: boolean
+  content: TaskContent
+  setEntry: (entry: EntryEditor) => void
+  setFilterEditor: (editor: { filter?: SavedFilter }) => void
+  addTask: (change?: Partial<TaskDraft>) => void
+  editTask: (task: Task) => void
+  editSection: (id: string) => void
+  updateTask: (
+    task: Task,
+    changes: Partial<Pick<TaskDraft, "completed" | "due_date">>,
+  ) => void
+  changeView: (
+    view: View,
+    layout?: Layout,
+    date?: string,
+    period?: CalendarPeriod,
+  ) => void
+  openDay: (key: string) => void
+}) {
+  return (
+    <Container xstyle={[styles.gutter, styles.content]}>
+      <WorkspaceHeading
+        project={project}
+        filter={filter}
+        title={title}
+        description={description}
+        showAdd={showAdd}
+        view={view}
+        layout={layout}
+        setEntry={setEntry}
+        setFilterEditor={setFilterEditor}
+        addTask={addTask}
+        changeView={changeView}
+      />
+      {mutationError && (
+        <Text role="alert" xstyle={styles.errors}>
+          Could not update the task. Try again.
+        </Text>
+      )}
+      {browserReady &&
+        !lifecycleView &&
+        !unavailable &&
+        data.tasks.some(
+          (task) => !task.completed && task.reminder_minutes != null,
+        ) && (
+          <TaskReminders scope={scope} tasks={data.tasks} onEdit={editTask} />
+        )}
+      {(view === "drafts" || view === "trash") && (
+        <ResourceLifecycle
+          base={base}
+          data={all}
+          view={view}
+          onEditTask={editTask}
+          onEditEntry={setEntry}
+          onEditSection={editSection}
+        />
+      )}
+      {!lifecycleView && !unavailable && (
+        <Box xstyle={[styles.body, view === "today" && styles.todayBody]}>
+          <Box>
+            {layout === "calendar" ? (
+              <CalendarView
+                date={date ?? today}
+                period={period}
+                onNavigate={(date, period) =>
+                  changeView(view, "calendar", date, period)
                 }
-                aria-controls="workspace-sidebar"
-                aria-expanded={sidebarExpanded}
-                onClick={() => {
-                  if (isMobileNavigation) setMobileOpen(true)
-                  else setSidebarCollapsed(!sidebarCollapsed)
-                }}
-              >
-                <SidebarToggleIcon size={18} />
-              </Button>
-              <Box render={<span />} xstyle={styles.locationHint}>
-                {data.workspaceName}
-              </Box>
-              <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
-              <strong {...stylex.props(styles.locationName)}>{title}</strong>
-            </Box>
-            <Box xstyle={styles.tools}>
-              {project && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Edit project"
-                  onClick={() => setEntry({ kind: "project", ...project })}
-                >
-                  <Ellipsis size={19} />
-                </Button>
-              )}
-              {label && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Edit label"
-                  onClick={() => setEntry({ kind: "label", ...label })}
-                >
-                  <Ellipsis size={19} />
-                </Button>
-              )}
-              <UserMenu
-                accountName={data.accountName}
-                workspaceName={data.workspaceName}
-                authEnabled={props.authEnabled}
-                onMembers={
-                  data.role === "owner" ? () => setShowMembers(true) : undefined
-                }
-              />
-            </Box>
-          </Container>
-        </Box>
-        <Container xstyle={[styles.gutter, styles.content]}>
-          <HStack xstyle={styles.headingRow}>
-            <Box>
-              <Heading render={<h1 />} xstyle={styles.title}>
-                {project && (
-                  <Hash
-                    aria-hidden
-                    size={30}
-                    {...stylex.props(
-                      styles.titleIcon,
-                      styles.accent(project.color),
-                    )}
-                  />
-                )}
-                {title}
-              </Heading>
-              <Text tone="muted" size="small" xstyle={styles.subtitle}>
-                {description}
-              </Text>
-            </Box>
-            <Box xstyle={styles.actions}>
-              {project && (
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    setEntry({ kind: "section", projectId: project.id })
-                  }
-                >
-                  <Plus size={16} /> Section
-                </Button>
-              )}
-              {filter && (
-                <Button
-                  variant="outline"
-                  onClick={() => setFilterEditor({ filter })}
-                >
-                  <Pencil size={16} /> Edit filter
-                </Button>
-              )}
-              {showAdd && (
-                <Button onClick={() => addTask()}>
-                  <Plus size={16} /> Add task
-                </Button>
-              )}
-            </Box>
-          </HStack>
-          {(project !== undefined || view === "upcoming") && (
-            <Box xstyle={styles.layoutSwitch} role="group" aria-label="Layout">
-              {layouts.map(({ value, name, icon: Icon }) =>
-                !project && value === "board" ? null : (
-                  <Button
-                    variant={layout === value ? "outline" : "ghost"}
-                    size="sm"
-                    key={value}
-                    aria-pressed={layout === value}
-                    onClick={() => changeView(view, value)}
-                  >
-                    <Icon size={16} {...stylex.props(styles.layoutIcon)} />
-                    <Box render={<span />}>{name}</Box>
-                  </Button>
-                ),
-              )}
-            </Box>
-          )}
-          {mutationError && (
-            <Text role="alert" xstyle={styles.errors}>
-              Could not update the task. Try again.
-            </Text>
-          )}
-          {browserReady &&
-            !lifecycleView &&
-            !unavailable &&
-            data.tasks.some(
-              (task) => !task.completed && task.reminder_minutes != null,
-            ) && (
-              <TaskReminders
-                scope={scope}
-                tasks={data.tasks}
+                today={today}
+                tasks={calendarTasks}
+                onAdd={addTask}
                 onEdit={editTask}
+                onReschedule={updateTask}
+                busy={busy}
+              />
+            ) : (
+              <WorkspaceTaskList
+                project={project}
+                view={view}
+                done={done}
+                count={count}
+                empty={empty}
+                showAdd={showAdd}
+                addTask={addTask}
+                groups={groups}
+                content={content}
+                layout={layout}
+                editSection={editSection}
               />
             )}
-          {lifecycleView && (
-            <ResourceLifecycle
-              base={base}
-              data={all}
-              view={view}
-              onEditTask={editTask}
-              onEditEntry={setEntry}
-              onEditSection={editSection}
-            />
+          </Box>
+          {view === "today" && (
+            <WeekPreview today={today} data={data} onDay={openDay} />
           )}
-          {!lifecycleView && !unavailable && (
-            <Box xstyle={[styles.body, view === "today" && styles.todayBody]}>
-              <Box>
-                {layout === "calendar" ? (
-                  <CalendarView
-                    date={date ?? today}
-                    period={period}
-                    onNavigate={(date, period) =>
-                      changeView(view, "calendar", date, period)
-                    }
-                    today={today}
-                    tasks={calendarTasks}
-                    onAdd={addTask}
-                    onEdit={editTask}
-                    onReschedule={updateTask}
-                    busy={busy}
-                  />
-                ) : (
-                  <>
-                    {!project && view !== "upcoming" && (
-                      <Box xstyle={styles.summary}>
-                        <Box xstyle={styles.summaryRow}>
-                          <CheckCircle2 size={16} />
-                          <strong {...stylex.props(styles.summaryTitle)}>
-                            {done ? "Completed tasks" : "Tasks"}
-                          </strong>
-                        </Box>
-                        <Badge variant="secondary">{count}</Badge>
-                      </Box>
-                    )}
-                    {empty ? (
-                      <EmptyTasks
-                        kind={
-                          view === "today" || view === "inbox" || done
-                            ? view
-                            : "other"
-                        }
-                        onAdd={showAdd ? () => addTask() : undefined}
-                      />
-                    ) : (
-                      <TaskGroups
-                        groups={groups}
-                        content={content}
-                        board={layout === "board"}
-                        showAdd={showAdd}
-                        onEditSection={project ? editSection : undefined}
-                      />
-                    )}
-                  </>
-                )}
-              </Box>
-              {view === "today" && (
-                <WeekPreview today={today} data={data} onDay={openDay} />
-              )}
-            </Box>
-          )}
-        </Container>
-      </Box>
+        </Box>
+      )}
+    </Container>
+  )
+}
+
+function WorkspaceDialogs({
+  showMembers,
+  base,
+  data,
+  setShowMembers,
+  entry,
+  setEntry,
+  filterEditor,
+  saveFilter,
+  deleteFilter,
+  setFilterEditor,
+  editor,
+  all,
+  setEditor,
+  editTask,
+  addTask,
+  search,
+  setSearch,
+}: {
+  showMembers: boolean
+  base: string
+  data: WorkspaceProps
+  setShowMembers: (show: boolean) => void
+  entry: EntryEditor | undefined
+  setEntry: (entry: EntryEditor | undefined) => void
+  filterEditor: { filter?: SavedFilter } | undefined
+  saveFilter: (filter: SavedFilter) => boolean
+  deleteFilter: (filter: SavedFilter) => boolean
+  setFilterEditor: (editor: { filter?: SavedFilter } | undefined) => void
+  editor: { draft: TaskDraft; task?: Task } | undefined
+  all: WorkspaceProps
+  setEditor: (editor: { draft: TaskDraft; task?: Task } | undefined) => void
+  editTask: (task: Task) => void
+  addTask: (change?: Partial<TaskDraft>) => void
+  search: boolean
+  setSearch: (search: boolean) => void
+}) {
+  return (
+    <>
       {showMembers && (
         <WorkspaceMembers
           base={base}
@@ -781,6 +882,254 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           onEdit={editTask}
         />
       )}
+    </>
+  )
+}
+
+function WorkspaceHeading({
+  project,
+  filter,
+  title,
+  description,
+  showAdd,
+  view,
+  layout,
+  setEntry,
+  setFilterEditor,
+  addTask,
+  changeView,
+}: {
+  project: WorkspaceData["projects"][number] | undefined
+  filter: SavedFilter | undefined
+  title: string
+  description: string
+  showAdd: boolean
+  view: View
+  layout: Layout
+  setEntry: (entry: EntryEditor) => void
+  setFilterEditor: (editor: { filter?: SavedFilter }) => void
+  addTask: (change?: Partial<TaskDraft>) => void
+  changeView: (
+    view: View,
+    layout?: Layout,
+    date?: string,
+    period?: CalendarPeriod,
+  ) => void
+}) {
+  return (
+    <>
+      <HStack xstyle={styles.headingRow}>
+        <Box>
+          <Heading
+            render={
+              <h1>
+                {project && (
+                  <Hash
+                    aria-hidden
+                    size={30}
+                    {...stylex.props(
+                      styles.titleIcon,
+                      styles.accent(project.color),
+                    )}
+                  />
+                )}
+                {title}
+              </h1>
+            }
+            xstyle={styles.title}
+          />
+          <Text tone="muted" size="small" xstyle={styles.subtitle}>
+            {description}
+          </Text>
+        </Box>
+        <Box xstyle={styles.actions}>
+          {project && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                setEntry({ kind: "section", projectId: project.id })
+              }
+            >
+              <Plus size={16} /> Section
+            </Button>
+          )}
+          {filter && (
+            <Button
+              variant="outline"
+              onClick={() => setFilterEditor({ filter })}
+            >
+              <Pencil size={16} /> Edit filter
+            </Button>
+          )}
+          {showAdd && (
+            <Button onClick={() => addTask()}>
+              <Plus size={16} /> Add task
+            </Button>
+          )}
+        </Box>
+      </HStack>
+      {(project !== undefined || view === "upcoming") && (
+        <Box xstyle={styles.layoutSwitch} role="group" aria-label="Layout">
+          {layouts.map(({ value, name, icon: Icon }) =>
+            !project && value === "board" ? null : (
+              <Button
+                variant={layout === value ? "outline" : "ghost"}
+                size="sm"
+                key={value}
+                aria-pressed={layout === value}
+                onClick={() => changeView(view, value)}
+              >
+                <Icon size={16} {...stylex.props(styles.layoutIcon)} />
+                <Box render={<span />}>{name}</Box>
+              </Button>
+            ),
+          )}
+        </Box>
+      )}
+    </>
+  )
+}
+
+function WorkspaceToolbar({
+  data,
+  title,
+  project,
+  label,
+  sidebarExpanded,
+  navigationTrigger,
+  authEnabled,
+  setEntry,
+  setShowMembers,
+  onToggleNavigation,
+}: {
+  data: WorkspaceProps
+  title: string
+  project: WorkspaceData["projects"][number] | undefined
+  label: WorkspaceData["labels"][number] | undefined
+  sidebarExpanded: boolean
+  navigationTrigger: RefObject<HTMLButtonElement | null>
+  authEnabled: boolean
+  setEntry: (entry: EntryEditor) => void
+  setShowMembers: (show: boolean) => void
+  onToggleNavigation: () => void
+}) {
+  const SidebarToggleIcon = sidebarExpanded ? PanelLeftClose : PanelLeftOpen
+
+  return (
+    <Box render={<header />} xstyle={styles.toolbar}>
+      <Container xstyle={[styles.gutter, styles.bar]}>
+        <Box xstyle={styles.location}>
+          <Button
+            size="icon"
+            variant="ghost"
+            xstyle={styles.sidebarToggle}
+            ref={navigationTrigger}
+            aria-label={
+              sidebarExpanded ? "Collapse navigation" : "Open navigation"
+            }
+            aria-controls="workspace-sidebar"
+            aria-expanded={sidebarExpanded}
+            onClick={onToggleNavigation}
+          >
+            <SidebarToggleIcon size={18} />
+          </Button>
+          <Box render={<span />} xstyle={styles.locationHint}>
+            {data.workspaceName}
+          </Box>
+          <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
+          <strong {...stylex.props(styles.locationName)}>{title}</strong>
+        </Box>
+        <Box xstyle={styles.tools}>
+          {project && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Edit project"
+              onClick={() => setEntry({ kind: "project", ...project })}
+            >
+              <Ellipsis size={19} />
+            </Button>
+          )}
+          {label && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Edit label"
+              onClick={() => setEntry({ kind: "label", ...label })}
+            >
+              <Ellipsis size={19} />
+            </Button>
+          )}
+          <UserMenu
+            accountName={data.accountName}
+            workspaceName={data.workspaceName}
+            authEnabled={authEnabled}
+            onMembers={
+              data.role === "owner" ? () => setShowMembers(true) : undefined
+            }
+          />
+        </Box>
+      </Container>
     </Box>
+  )
+}
+
+function WorkspaceTaskList({
+  project,
+  view,
+  done,
+  count,
+  empty,
+  showAdd,
+  addTask,
+  groups,
+  content,
+  layout,
+  editSection,
+}: {
+  project: WorkspaceData["projects"][number] | undefined
+  view: View
+  done: boolean
+  count: number
+  empty: boolean
+  showAdd: boolean
+  addTask: (change?: Partial<TaskDraft>) => void
+  groups: Group[]
+  content: TaskContent
+  layout: Layout
+  editSection: (id: string) => void
+}) {
+  return (
+    <>
+      {!project && view !== "upcoming" && (
+        <Box xstyle={styles.summary}>
+          <Box xstyle={styles.summaryRow}>
+            <CheckCircle2 size={16} />
+            <strong {...stylex.props(styles.summaryTitle)}>
+              {done ? "Completed tasks" : "Tasks"}
+            </strong>
+          </Box>
+          <Badge variant="secondary">{count}</Badge>
+        </Box>
+      )}
+      {empty ? (
+        <EmptyTasks
+          kind={
+            view === "today" || view === "inbox" || view === "completed"
+              ? view
+              : "other"
+          }
+          onAdd={showAdd ? () => addTask() : undefined}
+        />
+      ) : (
+        <TaskGroups
+          groups={groups}
+          content={content}
+          board={layout === "board"}
+          showAdd={showAdd}
+          onEditSection={project ? editSection : undefined}
+        />
+      )}
+    </>
   )
 }
