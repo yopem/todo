@@ -93,13 +93,13 @@ function FieldErrors({
 }: {
   errors: Record<string, string | undefined>
 }) {
-  const messages = Object.values(errors).filter(Boolean)
+  const messages = Object.entries(errors).filter(([, message]) => message)
 
   return (
     messages.length > 0 && (
       <Box render={<ul />} role="alert" xstyle={styles.errors}>
-        {messages.map((message, index) => (
-          <Box render={<li />} key={`${index}:${message}`}>
+        {messages.map(([field, message]) => (
+          <Box render={<li />} key={field}>
             {message}
           </Box>
         ))}
