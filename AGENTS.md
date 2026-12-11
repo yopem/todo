@@ -104,9 +104,9 @@
 
 ### Runtime and application layers
 
-- Pin compatible Rust, `laravel-rust`, React, Inertia v3, and Vite Plus versions.
-  Use Laravel for routing, request validation, database access, sessions,
-  queues, and response assembly. Read the docs bundled with the installed
+- Use compatible versions of Rust, `laravel-rust`, React, Inertia v3, and
+  Vite Plus. Use Laravel for routing, request validation, database access,
+  sessions, queues, and response assembly. Read the docs bundled with the installed
   crate; do not infer APIs from Laravel PHP or other Rust frameworks.
 - Use Vite Plus with pnpm. Pin Node.js and pnpm, set `packageManager` to
   `pnpm@<version>` in the root `package.json`, and commit one `pnpm-lock.yaml`.
@@ -163,6 +163,11 @@
 
 ## Tooling and configuration
 
+- Use caret ranges (for example, `^1.2.3`) for registry dependencies in
+  `package.json`. Do not pin them to exact versions.
+  Commit lockfiles to record exact resolved versions for reproducible builds.
+- Use caret ranges for crate dependencies in `Cargo.toml` too.
+
 ### Configuration ownership
 
 - Put frontend `package.json`, `tsconfig.json`, `vite.config.ts`, and `ui.json`
@@ -175,7 +180,7 @@
 
 ### Shared presets and rule support
 
-- Pin compatible shared configs, `@yopem-ui/oxlint-plugin`, React Doctor rules,
+- Use compatible shared configs, `@yopem-ui/oxlint-plugin`, React Doctor rules,
   and React Compiler tooling. Verify type-aware lint, plugin registration,
   and overrides with accepted and rejected examples. Report missing support.
 - Prohibit `useEffect`, `useCallback`, and `useMemo`. Check that the configured
@@ -318,8 +323,7 @@ app at the repository root.
 
 - Keep routes, models, migrations, Inertia pages, builds, and public assets
   together in the repository root. Do not split them into an API app and a frontend app.
-- Do not add `apps/`, `packages/`, or a second workspace to this profile. See
-  [[Laravel Rust Monorepo]] for a repository with more than one app.
+- Do not add `apps/`, `packages/`, or a second workspace to this profile.
 
 ### Domain modules
 
@@ -550,9 +554,9 @@ Page response:     Laravel handler → Inertia props → React page
   authorization tests for cross-tenant reads and writes.
 - Keep CORS closed by default. Allow only known origins, methods, and headers.
   Do not combine wildcard origins with credentials.
-- Keep dependencies pinned and commit the lockfiles. Run supported audits
-  in CI. Review new dependencies, install scripts, and licenses. Do not add
-  a package to solve a problem that platform APIs cover.
+- Commit the lockfiles. Run supported audits in CI. Review new dependencies,
+  install scripts, and licenses. Do not add a package to solve a problem that
+  platform APIs cover.
 - Rotate secrets on a schedule and after exposure. Use separate values for
   development, preview, and production. Store them in the platform secret
   store. Never send secrets to the client, logs, analytics, or error reports.
@@ -973,7 +977,7 @@ contract before implementation.
 
 ## Git hooks
 
-- Install a pinned Lefthook version and keep its configuration in the root
+- Install a compatible Lefthook version and keep its configuration in the root
   `lefthook.yml`. Use Lefthook as the Git hook manager. Preserve existing hook
   behavior when migrating it.
 - On `pre-commit`, lint and check formatting for every applicable staged file.
@@ -1022,9 +1026,9 @@ contract before implementation.
 
 ### React Doctor
 
-- Pin `react-doctor` as an app development dependency. From the repository root,
-  run `pnpm exec react-doctor . --scope full --verbose`. Run this check in
-  CI and after changes to `resources/js/` or its tooling.
+- Add `react-doctor` as an app development dependency.
+  From the repository root, run `pnpm exec react-doctor . --scope full --verbose`.
+  Run this check in CI and after changes to `resources/js/` or its tooling.
 - Include all supported source files in `resources/js/`. Do not use a
   changed-files scan in place of the full scan. Require a project score
   of `100/100` and no findings in `resources/js/`.
