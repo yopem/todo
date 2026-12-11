@@ -113,6 +113,8 @@ The command does not delete data on either side. If both sides changed, or if a 
 
 ## Checks
 
+After you install frontend dependencies, run `pnpm exec lefthook install` to enable Git checks. The hooks check a temporary copy of the staged files or commits sent to `origin`. They do not change your files.
+
 Use a separate database for tests. The test harness can reset its database.
 
 ```sh
