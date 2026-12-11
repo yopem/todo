@@ -22,9 +22,9 @@ This is a Laravel for Rust application with Inertia, React, TypeScript, and Yope
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
 - Lint Rust: `cargo clippy --all-targets`
 - Format Rust: `cargo fmt`
-- Typecheck frontend: `npm run types:check`
-- Lint/format frontend: `npm run check` / `npm run check:fix`
-- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+- Typecheck frontend: `vp run types:check`
+- Lint/format frontend: `vp check` / `vp check --fix`
+- Build frontend assets: `vp run build` (or `vp run build:ssr` for SSR)
 
 ## Conventions
 

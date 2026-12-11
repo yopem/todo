@@ -4,7 +4,7 @@ Todo is a local task planner. It uses Laravel for Rust, React with Inertia, Post
 
 ## Run locally
 
-Install Rust, Node.js, npm, and Podman. Create the database container once:
+Install Rust, [Vite+](https://viteplus.dev/), and Podman. Vite+ sets up Node.js and pnpm. Create the database container once:
 
 ```sh
 podman volume create todo-workspace-postgres
@@ -20,13 +20,13 @@ On later runs, use `podman start todo-workspace-postgres` if the container is st
 ```sh
 cp -n .env.example .env
 cargo run -- key:generate      # Skip if .env already has an APP_KEY.
-npm ci
-npm run build:ssr
+vp install --frozen-lockfile
+vp run build:ssr
 cargo run -- migrate
 cargo run -- serve
 ```
 
-In a second terminal, run `npm run ssr` to render public pages on the server. This includes workspace pages when sign-in is off. When sign-in is on, workspace pages render in the browser.
+In a second terminal, run `vp run ssr` to render public pages on the server. This includes workspace pages when sign-in is off. When sign-in is on, workspace pages render in the browser.
 
 Open <http://127.0.0.1:8000> and create a workspace. `vp run dev` and `cargo run -- serve` both read `APP_PORT` from `.env`. If you change `APP_PORT`, set `APP_URL` to the same port. Keep the app and database on loopback for local development.
 
@@ -120,9 +120,9 @@ DATABASE_URL=postgres://todo:todo@127.0.0.1:35432/todo_test \
 cargo fmt --check
 cargo clippy --all-targets
 cargo test --test calendar-event --test calendar-transport
-npm run check
-npm run types:check
-npm run build:ssr
+vp check
+vp run types:check
+vp run build:ssr
 ```
 
 ## Search and sharing
