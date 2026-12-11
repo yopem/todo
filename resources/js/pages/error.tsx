@@ -79,11 +79,9 @@ export function ErrorPage({ error }: { error: { status: number } }) {
         <Box render={<div {...stylex.props(styles.text)} />}>
           <Heading
             id="error-title"
-            render={<h1 />}
+            render={<h1>{title}</h1>}
             xstyle={standaloneStyles.title}
-          >
-            {title}
-          </Heading>
+          />
           <Text tone="muted" size="small" xstyle={styles.detail}>
             {detail}
           </Text>
