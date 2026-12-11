@@ -5,7 +5,8 @@
 !src/
 !database/
 !package.json
-!package-lock.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
 !vite.config.ts
 !tsconfig.json
 !resources/

@@ -1,0 +1,12 @@
+autoInstallPeers: false
+
+overrides:
+  "@yopem/oxlint-config>@yopem/eslint-plugin": ^0.1.0
+  "@yopem/oxlint-config>eslint-plugin-oxfmt": ^0.35.0
+  vite: $vite
+
+# Keep the lint plugin's formatter separate from the shared format config.
+packageExtensions:
+  "@yopem/oxlint-config@0.9.0":
+    dependencies:
+      oxfmt: 0.81.0

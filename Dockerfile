@@ -1,12 +1,12 @@
 FROM docker.io/library/node:24-bookworm-slim AS frontend
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack enable && pnpm install --frozen-lockfile
 COPY . .
-RUN npm run build:ssr \
+RUN pnpm run build:ssr \
     && test -s public/build/manifest.json \
     && test -s bootstrap/ssr/app.js \
-    && npm prune --omit=dev
+    && pnpm prune --prod
 
 FROM docker.io/library/rust:1.100.1-bookworm AS rust-build
 WORKDIR /app

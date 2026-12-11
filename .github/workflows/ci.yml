@@ -59,19 +59,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
+      - uses: voidzero-dev/setup-vp@v1.9.0
         with:
-          node-version: 24
-          cache: npm
+          node-version: "24"
+          cache: true
+          run-install: false
 
       - name: Install dependencies
-        run: npm ci
+        run: vp install --frozen-lockfile
 
       - name: Typecheck
-        run: npm run types:check
+        run: vp run types:check
 
       - name: Lint and format
-        run: npm run check
+        run: vp check
 
       - name: Build client and SSR assets
-        run: npm run build:ssr
+        run: vp run build:ssr
