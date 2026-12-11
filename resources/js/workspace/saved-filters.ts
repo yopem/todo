@@ -12,6 +12,7 @@ export function compileSavedFilter(query: string): SavedFilterResult {
   const tokens = /\s*("[^"]*"|[^\s"]+)(?=\s|$)/gy
   const words: string[] = []
   const filters: SavedFilterPredicate[] = []
+  const labels: string[] = []
   let status: "open" | "completed" | undefined
 
   while (tokens.lastIndex < source.length) {
@@ -91,11 +92,8 @@ export function compileSavedFilter(query: string): SavedFilterResult {
           return { ok: false, error: `Use a 21-character ID for ${field}.` }
         }
 
-        filters.push(
-          field === "project"
-            ? (task) => task.project_id === id
-            : (task) => task.labels.includes(id),
-        )
+        if (field === "project") filters.push((task) => task.project_id === id)
+        else labels.push(id)
         break
       }
 
@@ -131,6 +129,12 @@ export function compileSavedFilter(query: string): SavedFilterResult {
         !filters.every((filter) => filter(task, today))
       )
         return false
+
+      if (labels.length > 0) {
+        const taskLabels = new Set(task.labels)
+
+        if (!labels.every((label) => taskLabels.has(label))) return false
+      }
 
       if (words.length === 0) return true
 

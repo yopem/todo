@@ -96,6 +96,7 @@ export function TaskRow({
   childrenCount: number
 }) {
   const project = projects.find((candidate) => candidate.id === task.project_id)
+  const taskLabels = new Set(task.labels)
 
   return (
     <Box xstyle={styles.row}>
@@ -152,7 +153,7 @@ export function TaskRow({
             </Box>
           )}
           {labels
-            .filter((label) => task.labels.includes(label.id))
+            .filter((label) => taskLabels.has(label.id))
             .map((label) => (
               <Box render={<span />} key={label.id} xstyle={styles.metaItem}>
                 <Tag
@@ -330,6 +331,12 @@ export function CalendarTaskText({ task }: { task: Task }) {
   )
 }
 
+const calendarRangeFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+})
+
 const calendarPeriods = [
   { key: "month", label: "Month", region: "Monthly calendar" },
   { key: "week", label: "Week", region: "Weekly calendar" },
@@ -386,11 +393,7 @@ export function CalendarView({
 
   const title = month
     ? formatDate(first, { month: "long", year: "numeric" })
-    : new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
+    : calendarRangeFormatter
         .formatRange(start, addDays(start, columns - 1))
         // Node and browsers can use different spaces in the same date range.
         .replaceAll(/[\u00A0\u2009\u202F]/g, " ")
