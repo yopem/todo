@@ -7,7 +7,7 @@ settings:
 overrides:
   '@yopem/oxlint-config>@yopem/eslint-plugin': ^0.1.0
   '@yopem/oxlint-config>eslint-plugin-oxfmt': ^0.35.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite: npm:@voidzero-dev/vite-plus-core@^8.3.8001
 
 packageExtensionsChecksum: sha256-7z4tto+4AY+OBjui+XMSiruebVRqm66A2kf1v5ilaeo=
 
@@ -61,7 +61,7 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
       vite:
-        specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
+        specifier: npm:@voidzero-dev/vite-plus-core@^8.3.8001
         version: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.4)(typescript@5.9.3)(yaml@2.9.1)'
     devDependencies:
       '@babel/core':
