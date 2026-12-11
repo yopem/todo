@@ -10,7 +10,7 @@
     "build:ssr": "vp build && vp build --ssr",
     "ssr": "node bootstrap/ssr/app.js",
     "types:check": "tsc --noEmit",
-    "react:check": "react-doctor . --scope full --verbose --blocking warning",
+    "react:check": "react-doctor . --scope full --verbose --blocking warning --yes",
     "check": "vp check",
     "check:fix": "vp check --fix"
   },

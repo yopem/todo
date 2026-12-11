@@ -76,5 +76,8 @@ jobs:
       - name: Lint and format
         run: vp check
 
+      - name: Scan React source
+        run: vp run react:check
+
       - name: Build client and SSR assets
         run: vp run build:ssr
