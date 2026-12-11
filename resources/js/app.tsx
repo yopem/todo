@@ -3,10 +3,13 @@ import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
 import { createInertiaApp, router } from "@inertiajs/react"
 
+import { registerPwa } from "./lib/register-pwa"
 import { ErrorPage } from "./pages/error"
 import { Workspace } from "./pages/workspace"
 import { Workspaces } from "./pages/workspaces"
 import { ThemeProvider } from "./themes/theme-provider"
+
+registerPwa()
 
 void createInertiaApp({
   withApp: (app) => (

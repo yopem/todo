@@ -6,6 +6,7 @@ import oxlintConfig from "@yopem/oxlint-config"
 import laravel from "laravel-vite-plugin"
 import { createRequire as yopemCreateRequire } from "node:module"
 import { fileURLToPath as yopemFileURLToPath } from "node:url"
+import { VitePWA } from "vite-plugin-pwa"
 import { defineConfig } from "vite-plus"
 
 const yopemSource = yopemFileURLToPath(
@@ -47,6 +48,9 @@ const componentSources = [
 ]
 
 export default defineConfig({
+  define: {
+    __PWA_ENABLED__: JSON.stringify(process.env.NODE_ENV === "production"),
+  },
   lint: {
     ...oxlintConfig,
     jsPlugins: [
@@ -107,6 +111,30 @@ export default defineConfig({
     }),
     inertia({ ssr: { host: "127.0.0.1" } }),
     react(),
+    VitePWA({
+      outDir: "public",
+      manifest: false,
+      injectRegister: false,
+      workbox: {
+        inlineWorkboxRuntime: true,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        globPatterns: ["build/assets/**/*.{js,css,woff2}", "offline.html"],
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url, sameOrigin }) =>
+              sameOrigin &&
+              request.mode === "navigate" &&
+              !request.headers.has("X-Inertia") &&
+              !/^\/(?:api|auth)(?:\/|$)/.test(url.pathname) &&
+              !url.pathname.endsWith(".ics"),
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/offline.html" } },
+          },
+        ],
+      },
+    }),
   ],
   server: {
     host: "localhost",
