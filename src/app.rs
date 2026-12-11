@@ -3,7 +3,7 @@ use std::num::NonZeroU16;
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, browser_security_headers};
 use crate::models::User;
 use crate::routes;
 
@@ -30,9 +30,8 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+            middleware.append(browser_security_headers).web(|web| {
+                web.append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }
