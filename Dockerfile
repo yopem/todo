@@ -1,9 +1,10 @@
-FROM docker.io/library/node:24-bookworm-slim AS frontend
+ARG NODE_VERSION=24.24.0
+FROM docker.io/library/node:${NODE_VERSION}-bookworm-slim AS frontend
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm run build:ssr \
+RUN pnpm exec vp run build:ssr \
     && test -s public/build/manifest.json \
     && test -s bootstrap/ssr/app.js \
     && pnpm prune --prod
@@ -24,7 +25,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/app/target,sharing=locked \
     cargo build --locked --release --bin todo && install -D target/release/todo /out/todo
 
-FROM docker.io/library/node:24-bookworm-slim AS runtime
+FROM docker.io/library/node:${NODE_VERSION}-bookworm-slim AS runtime
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
