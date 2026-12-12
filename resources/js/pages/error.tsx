@@ -57,6 +57,10 @@ const fallback = {
   detail: "Todo couldn't open this page. Try again or go to Workspaces.",
 }
 
+function retryPage() {
+  window.location.reload()
+}
+
 export function ErrorPage({ error }: { error: { status: number } }) {
   const { status } = error
   const { title, detail } = errorCopy.get(status) ?? fallback
@@ -82,13 +86,7 @@ export function ErrorPage({ error }: { error: { status: number } }) {
           </Text>
         </Box>
         <Box render={<div {...stylex.props(styles.actions)} />}>
-          {canRetry && (
-            <Button
-              onClick={() => window.location.assign(window.location.href)}
-            >
-              Try again
-            </Button>
-          )}
+          {canRetry && <Button onClick={retryPage}>Try again</Button>}
           <Button
             variant={canRetry ? "outline" : "default"}
             render={<Link href="/workspaces" />}
