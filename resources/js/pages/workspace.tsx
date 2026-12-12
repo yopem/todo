@@ -1,17 +1,19 @@
+import type { MouseEvent } from "react"
+
 import { Head, router, usePage } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  Columns3,
-  Ellipsis,
-  Hash,
-  List,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pencil,
-  Plus,
+  CalendarDaysIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  Columns3Icon,
+  EllipsisIcon,
+  HashIcon,
+  ListIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PencilIcon,
+  PlusIcon,
 } from "lucide-react"
 import { useRef, useState, useSyncExternalStore, type RefObject } from "react"
 import { flushSync } from "react-dom"
@@ -24,6 +26,7 @@ import { Heading } from "@/components/ui/heading"
 import { HStack } from "@/components/ui/hstack"
 import { Text } from "@/components/ui/text"
 import { useBrowserReady } from "@/hooks/use-browser-ready"
+import { useEventCallback } from "@/hooks/use-event-callback"
 import { trackEvent } from "@/lib/analytics"
 import { styles } from "@/workspace/app.styles"
 import {
@@ -75,6 +78,8 @@ import { WorkspaceMembers, type Member } from "@/workspace/workspace-members"
 
 const mobileNavigation = "(max-width: 720px)"
 
+const emptyFilters: SavedFilter[] = []
+
 let previousWorkspacePath: string | undefined
 
 function focusWorkspaceHeading(heading: HTMLHeadingElement, url: string) {
@@ -125,9 +130,9 @@ const subtitles: Partial<Record<View, string>> = {
 }
 
 const layouts = [
-  { value: "list", name: "List", icon: List },
-  { value: "board", name: "Board", icon: Columns3 },
-  { value: "calendar", name: "Calendar", icon: CalendarDays },
+  { value: "list", name: "List", icon: ListIcon },
+  { value: "board", name: "Board", icon: Columns3Icon },
+  { value: "calendar", name: "Calendar", icon: CalendarDaysIcon },
 ] as const
 
 function taskGroups(
@@ -207,7 +212,7 @@ function taskGroups(
   return [{ id: null, name: "", tasks }]
 }
 
-function WeekPreview({
+export function WeekPreview({
   today,
   data,
   onDay,
@@ -223,10 +228,17 @@ function WeekPreview({
     .filter((task) => !task.completed && task.due_date && task.due_date > today)
     .sort((a, b) => (a.due_date ?? "").localeCompare(b.due_date ?? ""))[0]
 
+  const openDate = useEventCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const { value } = event.currentTarget
+    onDay(value)
+  })
+
+  const openNext = useEventCallback(() => onDay(next?.due_date ?? today))
+
   return (
     <Box render={<aside />} xstyle={styles.week} aria-label="Week at a glance">
       <Box xstyle={styles.weekHeader}>
-        <CalendarDays size={17} />
+        <CalendarDaysIcon size={17} />
         <Heading xstyle={styles.weekTitle}>Week at a glance</Heading>
       </Box>
       <Box xstyle={styles.weekDays}>
@@ -246,7 +258,8 @@ function WeekPreview({
               size="sm"
               xstyle={styles.weekDay}
               aria-current={key === today ? "date" : undefined}
-              onClick={() => onDay(key)}
+              value={key}
+              onClick={openDate}
             >
               <Box render={<span />}>
                 {formatDate(date, { weekday: "short" })}
@@ -274,9 +287,9 @@ function WeekPreview({
           variant="ghost"
           size="icon"
           aria-label="Open Upcoming calendar"
-          onClick={() => onDay(next?.due_date ?? today)}
+          onClick={openNext}
         >
-          <ChevronRight size={17} />
+          <ChevronRightIcon size={17} />
         </Button>
       </Box>
     </Box>
@@ -379,10 +392,25 @@ function workspaceTaskSummary(
   const count = groups.reduce((total, group) => total + group.tasks.length, 0)
   const empty = count === 0 && !project && view !== "upcoming"
 
-  return { layout, groups, done, lifecycleView, showAdd, count, empty }
+  const calendarTasks = data.tasks.filter((task) =>
+    view === "upcoming"
+      ? !task.completed && task.due_date
+      : matchesView(task, view, today),
+  )
+
+  return {
+    layout,
+    calendarTasks,
+    groups,
+    done,
+    lifecycleView,
+    showAdd,
+    count,
+    empty,
+  }
 }
 
-function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
+export function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const data = activeWorkspaceData(all)
 
   const base = `/workspaces/${data.workspaceId}`
@@ -390,9 +418,18 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const [showMembers, setShowMembers] = useState(false)
   const browserReady = useBrowserReady()
   const { url, props } = usePage<{ authEnabled: boolean; renderDate: string }>()
-  const today = browserReady ? dateKey(new Date()) : props.renderDate
+
+  const today = useSyncExternalStore(
+    subscribeToDay,
+    localDay,
+    () => props.renderDate,
+  )
+
   const [savedFilters, setFilters] = useState<SavedFilter[]>()
-  const filters = savedFilters ?? (browserReady ? readSavedFilters(scope) : [])
+
+  const filters =
+    savedFilters ?? (browserReady ? readSavedFilters(scope) : emptyFilters)
+
   const location = workspaceLocation(base, url)
   const { view, date, period } = location
   const [filterEditor, setFilterEditor] = useState<{ filter?: SavedFilter }>()
@@ -417,40 +454,45 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   const { project, label, filter, title, unavailable, description } =
     workspacePresentation(data, view, filters, today)
 
-  const { layout, groups, done, lifecycleView, showAdd, count, empty } =
-    workspaceTaskSummary(
-      data,
-      view,
-      project,
-      filter,
-      unavailable,
-      location.layout,
-      today,
-    )
+  const {
+    layout,
+    calendarTasks,
+    groups,
+    done,
+    lifecycleView,
+    showAdd,
+    count,
+    empty,
+  } = workspaceTaskSummary(
+    data,
+    view,
+    project,
+    filter,
+    unavailable,
+    location.layout,
+    today,
+  )
 
-  function closeNavigation() {
+  const closeNavigation = useEventCallback(() => {
     if (!mobileOpen) return
     flushSync(() => setMobileOpen(false))
     navigationTrigger.current?.focus()
-  }
+  })
 
-  function changeView(
-    next: View,
-    layout?: Layout,
-    date?: string,
-    period?: CalendarPeriod,
-  ) {
-    const href = workspaceHref(base, next, { layout, date, period })
+  const changeView = useEventCallback(
+    (next: View, layout?: Layout, date?: string, period?: CalendarPeriod) => {
+      const href = workspaceHref(base, next, { layout, date, period })
 
-    if (layout) rememberLayout(scope, next, layout)
-    closeNavigation()
-    setMutationError(false)
+      if (layout) rememberLayout(scope, next, layout)
+      closeNavigation()
+      setMutationError(false)
 
-    if (href !== url)
-      router.push({ url: href, preserveState: true, preserveScroll: true })
-  }
+      if (href !== url)
+        router.push({ url: href, preserveState: true, preserveScroll: true })
+    },
+  )
 
-  function saveFilter(next: SavedFilter) {
+  const saveFilter = useEventCallback((next: SavedFilter) => {
     const updated = filters.some((item) => item.id === next.id)
       ? filters.map((item) => (item.id === next.id ? next : item))
       : [...filters, next]
@@ -461,9 +503,9 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     changeView(next.id)
 
     return true
-  }
+  })
 
-  function deleteFilter(removed: SavedFilter) {
+  const deleteFilter = useEventCallback((removed: SavedFilter) => {
     const remaining = filters.filter((item) => item.id !== removed.id)
 
     if (!storeSavedFilters(scope, remaining)) return false
@@ -472,47 +514,49 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     changeView("today")
 
     return true
-  }
+  })
 
-  function addTask(change?: Partial<TaskDraft>) {
+  const addTask = useEventCallback((change?: Partial<TaskDraft>) => {
     setMobileOpen(false)
     setEditor({
       draft: makeDraft(done || unavailable ? "inbox" : view, today, change),
     })
-  }
+  })
 
-  function editTask(task: Task) {
+  const editTask = useEventCallback((task: Task) => {
     if (task.status === "in_trash") return
 
     setSearch(false)
     const { id: _id, status, ...draft } = task
     setEditor({ task, draft: { ...draft, status } })
-  }
+  })
 
-  function updateTask(
-    task: Task,
-    changes: Partial<Pick<TaskDraft, "completed" | "due_date">>,
-  ) {
-    if (busy) return
-    setMutationError(false)
-    router.patch(`${base}/tasks/${task.id}`, changes, {
-      preserveScroll: true,
-      onStart: () => setBusy(true),
-      onSuccess: () => {
-        if (!task.completed && changes.completed === true) {
-          trackEvent("task_completed")
-        }
-      },
-      onError: () => setMutationError(true),
-      onFinish: () => setBusy(false),
-    })
-  }
+  const updateTask = useEventCallback(
+    (
+      task: Task,
+      changes: Partial<Pick<TaskDraft, "completed" | "due_date">>,
+    ) => {
+      if (busy) return
+      setMutationError(false)
+      router.patch(`${base}/tasks/${task.id}`, changes, {
+        preserveScroll: true,
+        onStart: () => setBusy(true),
+        onSuccess: () => {
+          if (!task.completed && changes.completed === true) {
+            trackEvent("task_completed")
+          }
+        },
+        onError: () => setMutationError(true),
+        onFinish: () => setBusy(false),
+      })
+    },
+  )
 
-  function openDay(key: string) {
+  const openDay = useEventCallback((key: string) => {
     changeView("upcoming", "calendar", key)
-  }
+  })
 
-  function editSection(id: string) {
+  const editSection = useEventCallback((id: string) => {
     const section = all.sections.find((item) => item.id === id)
 
     if (section)
@@ -523,24 +567,27 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         name: section.name,
         status: section.status,
       })
-  }
+  })
 
-  const content: TaskContent = {
-    tasks: data.tasks,
-    projects: data.projects,
-    labels: data.labels,
-    today,
-    onToggle: (task) => updateTask(task, { completed: !task.completed }),
-    onEdit: editTask,
-    onAdd: addTask,
-    busy,
-  }
+  const showSearch = useEventCallback(() => {
+    setSearch(true)
+    setMobileOpen(false)
+  })
 
-  const calendarTasks = data.tasks.filter((task) =>
-    view === "upcoming"
-      ? !task.completed && task.due_date
-      : matchesView(task, view, today),
-  )
+  const addFilter = useEventCallback(() => {
+    setMobileOpen(false)
+    setFilterEditor({})
+  })
+
+  const openEntry = useEventCallback((item: EntryEditor) => {
+    setEntry(item)
+    setMobileOpen(false)
+  })
+
+  const toggleNavigation = useEventCallback(() => {
+    if (isMobileNavigation) setMobileOpen(true)
+    else setSidebarCollapsed(!sidebarCollapsed)
+  })
 
   return (
     <Box xstyle={[styles.shell, sidebarCollapsed && styles.shellCollapsed]}>
@@ -562,20 +609,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         desktopCollapsed={sidebarCollapsed}
         onHide={closeNavigation}
         onNavigate={closeNavigation}
-        onSearch={() => {
-          setSearch(true)
-          setMobileOpen(false)
-        }}
+        onSearch={showSearch}
         onAdd={addTask}
         filters={filters}
-        onAddFilter={() => {
-          setMobileOpen(false)
-          setFilterEditor({})
-        }}
-        onEntry={(item) => {
-          setEntry(item)
-          setMobileOpen(false)
-        }}
+        onAddFilter={addFilter}
+        onEntry={openEntry}
       />
       <Box
         render={<main />}
@@ -594,10 +632,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           authEnabled={props.authEnabled}
           setEntry={setEntry}
           setShowMembers={setShowMembers}
-          onToggleNavigation={() => {
-            if (isMobileNavigation) setMobileOpen(true)
-            else setSidebarCollapsed(!sidebarCollapsed)
-          }}
+          onToggleNavigation={toggleNavigation}
         />
         <WorkspaceTasks
           base={base}
@@ -624,7 +659,6 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           mutationError={mutationError}
           done={done}
           empty={empty}
-          content={content}
           setEntry={setEntry}
           setFilterEditor={setFilterEditor}
           addTask={addTask}
@@ -658,7 +692,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
   )
 }
 
-function WorkspaceTasks({
+export function WorkspaceTasks({
   base,
   data,
   all,
@@ -683,7 +717,6 @@ function WorkspaceTasks({
   mutationError,
   done,
   empty,
-  content,
   setEntry,
   setFilterEditor,
   addTask,
@@ -717,7 +750,6 @@ function WorkspaceTasks({
   mutationError: boolean
   done: boolean
   empty: boolean
-  content: TaskContent
   setEntry: (entry: EntryEditor) => void
   setFilterEditor: (editor: { filter?: SavedFilter }) => void
   addTask: (change?: Partial<TaskDraft>) => void
@@ -735,6 +767,15 @@ function WorkspaceTasks({
   ) => void
   openDay: (key: string) => void
 }) {
+  const toggleTask = useEventCallback((task: Task) =>
+    updateTask(task, { completed: !task.completed }),
+  )
+
+  const navigateCalendar = useEventCallback(
+    (date: string, period: CalendarPeriod) =>
+      changeView(view, "calendar", date, period),
+  )
+
   return (
     <Container xstyle={[styles.gutter, styles.content]}>
       <WorkspaceHeading
@@ -780,9 +821,7 @@ function WorkspaceTasks({
               <CalendarView
                 date={date ?? today}
                 period={period}
-                onNavigate={(date, period) =>
-                  changeView(view, "calendar", date, period)
-                }
+                onNavigate={navigateCalendar}
                 today={today}
                 tasks={calendarTasks}
                 onAdd={addTask}
@@ -800,7 +839,11 @@ function WorkspaceTasks({
                 showAdd={showAdd}
                 addTask={addTask}
                 groups={groups}
-                content={content}
+                data={data}
+                today={today}
+                busy={busy}
+                onEdit={editTask}
+                onToggle={toggleTask}
                 layout={layout}
                 editSection={editSection}
               />
@@ -815,7 +858,7 @@ function WorkspaceTasks({
   )
 }
 
-function WorkspaceDialogs({
+export function WorkspaceDialogs({
   showMembers,
   base,
   data,
@@ -852,13 +895,31 @@ function WorkspaceDialogs({
   search: boolean
   setSearch: (search: boolean) => void
 }) {
+  const closeMembers = useEventCallback(() => setShowMembers(false))
+
+  const closeEntry = useEventCallback(() => setEntry(undefined))
+
+  const closeFilter = useEventCallback(() => setFilterEditor(undefined))
+
+  const closeEditor = useEventCallback(() => setEditor(undefined))
+
+  const addChild = useEventCallback((parent: Task) =>
+    addTask({
+      parent_id: parent.id,
+      project_id: parent.project_id,
+      section_id: parent.section_id,
+    }),
+  )
+
+  const closeSearch = useEventCallback(() => setSearch(false))
+
   return (
     <>
       {showMembers && (
         <WorkspaceMembers
           base={base}
           members={data.members}
-          onClose={() => setShowMembers(false)}
+          onClose={closeMembers}
         />
       )}
       {entry && (
@@ -866,7 +927,7 @@ function WorkspaceDialogs({
           base={base}
           key={`${entry.kind}:${entry.id ?? "new"}`}
           entry={entry}
-          onClose={() => setEntry(undefined)}
+          onClose={closeEntry}
         />
       )}
       {filterEditor && (
@@ -874,7 +935,7 @@ function WorkspaceDialogs({
           filter={filterEditor.filter}
           onSave={saveFilter}
           onDelete={deleteFilter}
-          onClose={() => setFilterEditor(undefined)}
+          onClose={closeFilter}
         />
       )}
       {editor && (
@@ -884,21 +945,15 @@ function WorkspaceDialogs({
           task={editor.task}
           draft={editor.draft}
           data={all}
-          onClose={() => setEditor(undefined)}
+          onClose={closeEditor}
           onEditTask={editTask}
-          onAddChild={(parent) =>
-            addTask({
-              parent_id: parent.id,
-              project_id: parent.project_id,
-              section_id: parent.section_id,
-            })
-          }
+          onAddChild={addChild}
         />
       )}
       {search && (
         <SearchDialog
           tasks={data.tasks}
-          onClose={() => setSearch(false)}
+          onClose={closeSearch}
           onEdit={editTask}
         />
       )}
@@ -906,7 +961,7 @@ function WorkspaceDialogs({
   )
 }
 
-function WorkspaceHeading({
+export function WorkspaceHeading({
   project,
   filter,
   title,
@@ -938,20 +993,41 @@ function WorkspaceHeading({
 }) {
   const { url } = usePage()
 
+  const focusHeading = useEventCallback(
+    (element: HTMLHeadingElement | null) => {
+      if (element) focusWorkspaceHeading(element, url)
+    },
+  )
+
+  const addSection = useEventCallback(() => {
+    if (project) setEntry({ kind: "section", projectId: project.id })
+  })
+
+  const editFilter = useEventCallback(() => {
+    if (filter) setFilterEditor({ filter })
+  })
+
+  const createTask = useEventCallback(() => addTask())
+
+  const selectLayout = useEventCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { value } = event.currentTarget
+      const selected = layouts.find((item) => item.value === value)
+
+      if (selected) changeView(view, selected.value)
+    },
+  )
+
   return (
     <>
       <HStack xstyle={styles.headingRow}>
         <Box>
           <Heading
+            key={url}
             render={
-              <h1
-                tabIndex={-1}
-                ref={(element) => {
-                  if (element) focusWorkspaceHeading(element, url)
-                }}
-              >
+              <h1 tabIndex={-1} ref={focusHeading}>
                 {project && (
-                  <Hash
+                  <HashIcon
                     aria-hidden
                     size={30}
                     {...stylex.props(
@@ -971,32 +1047,28 @@ function WorkspaceHeading({
         </Box>
         <Box xstyle={styles.actions}>
           {project && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                setEntry({ kind: "section", projectId: project.id })
-              }
-            >
-              <Plus size={16} /> Section
+            <Button variant="outline" onClick={addSection}>
+              <PlusIcon size={16} /> Section
             </Button>
           )}
           {filter && (
-            <Button
-              variant="outline"
-              onClick={() => setFilterEditor({ filter })}
-            >
-              <Pencil size={16} /> Edit filter
+            <Button variant="outline" onClick={editFilter}>
+              <PencilIcon size={16} /> Edit filter
             </Button>
           )}
           {showAdd && (
-            <Button onClick={() => addTask()}>
-              <Plus size={16} /> Add task
+            <Button onClick={createTask}>
+              <PlusIcon size={16} /> Add task
             </Button>
           )}
         </Box>
       </HStack>
       {(project !== undefined || view === "upcoming") && (
-        <Box xstyle={styles.layoutSwitch} role="group" aria-label="Layout">
+        <Box
+          xstyle={styles.layoutSwitch}
+          render={<fieldset />}
+          aria-label="Layout"
+        >
           {layouts.map(({ value, name, icon: Icon }) =>
             !project && value === "board" ? null : (
               <Button
@@ -1004,7 +1076,8 @@ function WorkspaceHeading({
                 size="sm"
                 key={value}
                 aria-pressed={layout === value}
-                onClick={() => changeView(view, value)}
+                value={value}
+                onClick={selectLayout}
               >
                 <Icon size={16} {...stylex.props(styles.layoutIcon)} />
                 <Box render={<span />}>{name}</Box>
@@ -1017,7 +1090,7 @@ function WorkspaceHeading({
   )
 }
 
-function WorkspaceToolbar({
+export function WorkspaceToolbar({
   data,
   title,
   project,
@@ -1040,7 +1113,19 @@ function WorkspaceToolbar({
   setShowMembers: (show: boolean) => void
   onToggleNavigation: () => void
 }) {
-  const SidebarToggleIcon = sidebarExpanded ? PanelLeftClose : PanelLeftOpen
+  const SidebarToggleIcon = sidebarExpanded
+    ? PanelLeftCloseIcon
+    : PanelLeftOpenIcon
+
+  const editProject = useEventCallback(() => {
+    if (project) setEntry({ kind: "project", ...project })
+  })
+
+  const editLabel = useEventCallback(() => {
+    if (label) setEntry({ kind: "label", ...label })
+  })
+
+  const openMembers = useEventCallback(() => setShowMembers(true))
 
   return (
     <Box render={<header />} xstyle={styles.toolbar}>
@@ -1063,7 +1148,7 @@ function WorkspaceToolbar({
           <Box render={<span />} xstyle={styles.locationHint}>
             {data.workspaceName}
           </Box>
-          <ChevronRight size={15} {...stylex.props(styles.locationIcon)} />
+          <ChevronRightIcon size={15} {...stylex.props(styles.locationIcon)} />
           <strong {...stylex.props(styles.locationName)}>{title}</strong>
         </Box>
         <Box xstyle={styles.tools}>
@@ -1072,9 +1157,9 @@ function WorkspaceToolbar({
               variant="ghost"
               size="icon"
               aria-label="Edit project"
-              onClick={() => setEntry({ kind: "project", ...project })}
+              onClick={editProject}
             >
-              <Ellipsis size={19} />
+              <EllipsisIcon size={19} />
             </Button>
           )}
           {label && (
@@ -1082,18 +1167,16 @@ function WorkspaceToolbar({
               variant="ghost"
               size="icon"
               aria-label="Edit label"
-              onClick={() => setEntry({ kind: "label", ...label })}
+              onClick={editLabel}
             >
-              <Ellipsis size={19} />
+              <EllipsisIcon size={19} />
             </Button>
           )}
           <UserMenu
             accountName={data.accountName}
             workspaceName={data.workspaceName}
             authEnabled={authEnabled}
-            onMembers={
-              data.role === "owner" ? () => setShowMembers(true) : undefined
-            }
+            onMembers={data.role === "owner" ? openMembers : undefined}
           />
         </Box>
       </Container>
@@ -1101,7 +1184,7 @@ function WorkspaceToolbar({
   )
 }
 
-function WorkspaceTaskList({
+export function WorkspaceTaskList({
   project,
   view,
   done,
@@ -1110,7 +1193,11 @@ function WorkspaceTaskList({
   showAdd,
   addTask,
   groups,
-  content,
+  data,
+  today,
+  busy,
+  onEdit,
+  onToggle,
   layout,
   editSection,
 }: {
@@ -1122,16 +1209,22 @@ function WorkspaceTaskList({
   showAdd: boolean
   addTask: (change?: Partial<TaskDraft>) => void
   groups: Group[]
-  content: TaskContent
+  data: WorkspaceData
+  today: string
+  busy: boolean
+  onEdit: TaskContent["onEdit"]
+  onToggle: TaskContent["onToggle"]
   layout: Layout
   editSection: (id: string) => void
 }) {
+  const createTask = useEventCallback(() => addTask())
+
   return (
     <>
       {!project && view !== "upcoming" && (
         <Box xstyle={styles.summary}>
           <Box xstyle={styles.summaryRow}>
-            <CheckCircle2 size={16} />
+            <CheckCircle2Icon size={16} />
             <strong {...stylex.props(styles.summaryTitle)}>
               {done ? "Completed tasks" : "Tasks"}
             </strong>
@@ -1146,12 +1239,17 @@ function WorkspaceTaskList({
               ? view
               : "other"
           }
-          onAdd={showAdd ? () => addTask() : undefined}
+          onAdd={showAdd ? createTask : undefined}
         />
       ) : (
         <TaskGroups
           groups={groups}
-          content={content}
+          data={data}
+          today={today}
+          busy={busy}
+          onEdit={onEdit}
+          onToggle={onToggle}
+          onAdd={addTask}
           board={layout === "board"}
           showAdd={showAdd}
           onEditSection={project ? editSection : undefined}
@@ -1159,4 +1257,18 @@ function WorkspaceTaskList({
       )}
     </>
   )
+}
+
+function localDay() {
+  return dateKey(new Date())
+}
+
+function subscribeToDay(notify: () => void) {
+  window.addEventListener("focus", notify)
+  const timer = window.setInterval(notify, 60000)
+
+  return () => {
+    window.removeEventListener("focus", notify)
+    window.clearInterval(timer)
+  }
 }
