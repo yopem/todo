@@ -31,6 +31,7 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .routes(|route| {
                     route.get("/ready", readiness::show);
+                    route.view("/offline.html", "offline");
                 })
                 .health("/up");
         })

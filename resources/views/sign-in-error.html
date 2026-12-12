@@ -1,6 +1,4 @@
-{% extends "auth-status" %}
+{% extends "status" %}
 {% block title %}Sign in failed{% endblock %}
-{% block message %}
-    <p>Could not sign in with Yopem Accounts.</p>
-    <p><a href="/auth/login">Try again</a></p>
-{% endblock %}
+{% block detail %}Could not sign in with Yopem Accounts.{% endblock %}
+{% block action %}<p><a id="status-action" href="/auth/login">Try again</a></p>{% endblock %}

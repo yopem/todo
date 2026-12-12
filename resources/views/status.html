@@ -7,15 +7,16 @@
         <meta name="robots" content="noindex, nofollow">
         <title>{% block title %}{% endblock %} — Todo</title>
         {% include "icons" %}
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/pages/status.tsx") }}
     </head>
     <body>
-        <header>
-            <img src="/icons/favicon.svg" width="28" height="28" alt="">
-            <strong>Todo</strong>
-        </header>
-        <main aria-labelledby="auth-status-title">
-            <h1 id="auth-status-title">{{ self.title() }}</h1>
-            {% block message %}{% endblock %}
-        </main>
+        <div id="status-page">
+            <main aria-labelledby="status-title">
+                <h1 id="status-title">{{ self.title() }}</h1>
+                <p id="status-detail">{% block detail %}{% endblock %}</p>
+                {% block action %}{% endblock %}
+            </main>
+        </div>
     </body>
 </html>

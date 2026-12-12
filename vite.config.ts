@@ -4,6 +4,8 @@ import react from "@vitejs/plugin-react"
 import oxfmtConfig from "@yopem/oxfmt-config/config"
 import oxlintConfig from "@yopem/oxlint-config"
 import laravel from "laravel-vite-plugin"
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { createRequire as yopemCreateRequire } from "node:module"
 import { fileURLToPath as yopemFileURLToPath } from "node:url"
 import { VitePWA } from "vite-plugin-pwa"
@@ -46,6 +48,8 @@ const componentSources = [
   "@registry/providers/ark-ui/components/ui/",
   "@yopem-ui/ui",
 ]
+
+const offlineFallback = "offline.html"
 
 const config = defineConfig({
   define: {
@@ -104,7 +108,7 @@ const config = defineConfig({
     babel({ plugins: yopemBabelPlugins }),
 
     laravel({
-      input: "resources/js/app.tsx",
+      input: ["resources/js/app.tsx", "resources/js/pages/status.tsx"],
       refresh: ["resources/views/**"],
       // The Rust server uses HTTP by default.
       detectTls: false,
@@ -121,8 +125,34 @@ const config = defineConfig({
         clientsClaim: true,
         globPatterns: [
           "build/assets/**/*.{js,css,woff2}",
-          "offline.html",
-          "offline.css",
+          "build/manifest.json",
+          "icons/favicon.svg",
+        ],
+        manifestTransforms: [
+          (entries) => {
+            const views = createHash("sha256")
+            for (const name of [offlineFallback, "status.html", "icons.html"]) {
+              views.update(
+                readFileSync(
+                  new URL(`./resources/views/${name}`, import.meta.url),
+                ),
+              )
+            }
+            const viewRevision = views.digest("hex")
+
+            // Laravel adds asset URLs to the view. Track both inputs in its revision.
+            return {
+              manifest: entries.map((entry) =>
+                entry.url === "build/manifest.json"
+                  ? {
+                      ...entry,
+                      url: offlineFallback,
+                      revision: `${entry.revision}-${viewRevision}`,
+                    }
+                  : entry,
+              ),
+            }
+          },
         ],
         navigateFallback: null,
         runtimeCaching: [
@@ -134,7 +164,9 @@ const config = defineConfig({
               !/^\/(?:api|auth)(?:\/|$)/.test(url.pathname) &&
               !url.pathname.endsWith(".ics"),
             handler: "NetworkOnly",
-            options: { precacheFallback: { fallbackURL: "/offline.html" } },
+            options: {
+              precacheFallback: { fallbackURL: `/${offlineFallback}` },
+            },
           },
         ],
       },

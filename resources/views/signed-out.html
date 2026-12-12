@@ -1,6 +1,4 @@
-{% extends "auth-status" %}
+{% extends "status" %}
 {% block title %}Signed out{% endblock %}
-{% block message %}
-    <p>You can close this page or open Todo to sign in again.</p>
-    <p><a href="/">Open Todo</a></p>
-{% endblock %}
+{% block detail %}You can close this page or open Todo to sign in again.{% endblock %}
+{% block action %}<p><a id="status-action" href="/">Open Todo</a></p>{% endblock %}
