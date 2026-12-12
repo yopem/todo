@@ -1,4 +1,5 @@
 import { Form } from "@inertiajs/react"
+import { useRef, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Box } from "@/components/ui/box"
@@ -27,9 +28,17 @@ export function WorkspaceMembers({
   members: Member[]
   onClose: () => void
 }) {
+  const [removalError, setRemovalError] = useState("")
+  const emailInput = useRef<HTMLInputElement>(null)
+
   return (
     <WorkspaceDialog title="Members" onClose={onClose}>
       <DialogPanel xstyle={styles.fields}>
+        {removalError && (
+          <Text role="alert" xstyle={styles.errors}>
+            {removalError}
+          </Text>
+        )}
         <Box
           render={<ul />}
           aria-label="Workspace members"
@@ -57,6 +66,26 @@ export function WorkspaceMembers({
                   action={`${base}/members/${member.userId}`}
                   method="delete"
                   options={{ preserveScroll: true }}
+                  onStart={() => setRemovalError("")}
+                  onError={() =>
+                    setRemovalError(
+                      `Could not remove ${member.email}. Try again.`,
+                    )
+                  }
+                  onHttpException={() => {
+                    setRemovalError(
+                      `Could not remove ${member.email}. Try again.`,
+                    )
+
+                    return false
+                  }}
+                  onNetworkError={() => {
+                    setRemovalError(
+                      `Could not remove ${member.email}. Try again.`,
+                    )
+
+                    return false
+                  }}
                 >
                   {({ processing }) => (
                     <Button
@@ -92,6 +121,7 @@ export function WorkspaceMembers({
             action={`${base}/members`}
             method="post"
             options={{ preserveScroll: true }}
+            onError={() => emailInput.current?.focus()}
             resetOnSuccess
           >
             {({ errors, processing }) => (
@@ -101,6 +131,7 @@ export function WorkspaceMembers({
                     <Label htmlFor="member-email">Member email</Label>
                     <Input
                       id="member-email"
+                      ref={emailInput}
                       name="email"
                       type="email"
                       aria-invalid={errors.email ? true : undefined}

@@ -41,6 +41,7 @@ export function ResourceLifecycle({
   onEditEntry: (entry: EntryEditor) => void
   onEditSection: (id: string) => void
 }) {
+  const [error, setError] = useState("")
   const [selected, setSelected] = useState<LifecycleItem>()
   const form = useForm()
   const status = view === "drafts" ? "draft" : "in_trash"
@@ -81,14 +82,37 @@ export function ResourceLifecycle({
   ]
 
   function remove(item: LifecycleItem, action: "trash" | "permanent") {
+    setError("")
+
+    const message =
+      action === "trash"
+        ? "Could not restore this item. Try again."
+        : "Could not delete this item. Try again."
+
     form.delete(`${base}/${item.kind}s/${item.id}/${action}`, {
       preserveScroll: true,
+      onError: () => setError(message),
+      onHttpException: () => {
+        setError(message)
+
+        return false
+      },
+      onNetworkError: () => {
+        setError(message)
+
+        return false
+      },
       onSuccess: () => setSelected(undefined),
     })
   }
 
   return (
     <>
+      {!selected && error && (
+        <Text role="alert" tone="destructive">
+          {error}
+        </Text>
+      )}
       {items.length === 0 && (
         <Text tone="muted" size="small">
           {view === "trash" ? "Trash is empty." : "No drafts yet."}
@@ -132,7 +156,10 @@ export function ResourceLifecycle({
                   variant="ghost"
                   size="sm"
                   disabled={form.processing}
-                  onClick={() => setSelected(item)}
+                  onClick={() => {
+                    setError("")
+                    setSelected(item)
+                  }}
                   aria-label={`Delete permanently: ${item.title}`}
                 >
                   Delete permanently
@@ -148,6 +175,11 @@ export function ResourceLifecycle({
           description={deleteDescriptions[selected.kind]}
           onClose={() => setSelected(undefined)}
         >
+          {error && (
+            <Text role="alert" tone="destructive">
+              {error}
+            </Text>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(undefined)}>
               Cancel
