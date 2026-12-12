@@ -1,6 +1,7 @@
 pub mod calendar_feed;
 pub mod labels;
 pub mod projects;
+pub mod readiness;
 pub mod robots;
 pub mod sections;
 pub mod session;

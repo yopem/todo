@@ -6,6 +6,7 @@ use crate::http::handlers::{
 };
 
 pub fn routes(route: &mut Router) {
+    route.get("/ready", crate::http::handlers::readiness::show);
     route
         .get("/auth/login", session::create)
         .middleware(Throttle::per_minute(15).bucket("oidc-start"));

@@ -20,8 +20,8 @@ services:
         - node
         - -e
         - >-
-          Promise.all(['http://127.0.0.1:8000/up',
-          'http://127.0.0.1:13714/health'].map(url => fetch(url))) .then(results
+          Promise.all(['http://127.0.0.1:8000/ready',
+          'http://127.0.0.1:13714/health'].map(url => fetch(url, { redirect: 'manual' }))) .then(results
           => { if (results.some(result => !result.ok)) process.exit(1) })
           .catch(() => process.exit(1))
       interval: 5s
