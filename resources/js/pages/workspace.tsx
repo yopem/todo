@@ -73,6 +73,16 @@ import { UserMenu } from "@/workspace/user-menu"
 import { WorkspaceMembers, type Member } from "@/workspace/workspace-members"
 
 const mobileNavigation = "(max-width: 720px)"
+let previousWorkspacePath: string | undefined
+
+function focusWorkspaceHeading(heading: HTMLHeadingElement, url: string) {
+  const path = new URL(url, window.location.origin).pathname
+  const changed =
+    previousWorkspacePath !== undefined && previousWorkspacePath !== path
+  previousWorkspacePath = path
+
+  if (changed) heading.focus()
+}
 
 function subscribeToMobileNavigation(onChange: () => void) {
   const media = matchMedia(mobileNavigation)
@@ -916,13 +926,20 @@ function WorkspaceHeading({
     period?: CalendarPeriod,
   ) => void
 }) {
+  const { url } = usePage()
+
   return (
     <>
       <HStack xstyle={styles.headingRow}>
         <Box>
           <Heading
             render={
-              <h1>
+              <h1
+                tabIndex={-1}
+                ref={(element) => {
+                  if (element) focusWorkspaceHeading(element, url)
+                }}
+              >
                 {project && (
                   <Hash
                     aria-hidden
