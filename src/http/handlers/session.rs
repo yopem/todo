@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
 use crate::config::services::{YopemAccounts, auth_enabled};
+use crate::http::oidc::{Callback, failure, private};
 use crate::models::{User, Workspace, new_id};
 
 const INTENDED: &str = "oidc_intended";
@@ -43,13 +44,6 @@ struct Attempt {
     destination: String,
     replay_id: String,
     issued_at: i64,
-}
-
-#[laravel::query]
-struct Callback {
-    code: Option<String>,
-    state: Option<String>,
-    error: Option<String>,
 }
 
 #[middleware]
@@ -140,7 +134,7 @@ pub async fn store(
         return Ok(failure(400));
     };
     let age = laravel::now().timestamp().as_second() - attempt.issued_at;
-    if callback.state.map(CsrfToken::new).as_ref() != Some(&attempt.state) || !(0..LIFETIME).contains(&age) {
+    if !callback.matches_state(&attempt.state) || !(0..LIFETIME).contains(&age) {
         return Ok(failure(400));
     }
     session.forget(PENDING);
@@ -154,10 +148,7 @@ pub async fn store(
         Ok(false) => return Ok(failure(400)),
         Err(_) => return Ok(failure(503)),
     }
-    let Some(code) = callback
-        .code
-        .filter(|code| callback.error.is_none() && !code.is_empty())
-    else {
+    let Some(code) = callback.authorization_code() else {
         return Ok(failure(400));
     };
     let Some(settings) = settings(&config) else {
@@ -407,20 +398,4 @@ fn local_path(path: &str) -> Option<&str> {
         && !path.contains('\\')
         && !path.bytes().any(|byte| byte.is_ascii_control()))
     .then_some(path)
-}
-
-fn failure(status: u16) -> Response {
-    let mut response = view("sign-in-error", ()).into_response();
-    *response.status_mut() = laravel::http::StatusCode::from_u16(status).expect("valid OIDC error status");
-    private(response)
-}
-
-fn private(mut response: Response) -> Response {
-    response
-        .headers_mut()
-        .insert("cache-control", "no-store".parse().expect("valid cache directive"));
-    response
-        .headers_mut()
-        .insert("referrer-policy", "no-referrer".parse().expect("valid referrer policy"));
-    response
 }
