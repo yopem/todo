@@ -20,8 +20,7 @@ async function startServiceWorker() {
     function offerUpdate() {
       const waiting = registration.waiting
       if (!waiting || !navigator.serviceWorker.controller) return
-      if (!window.confirm("A new version is ready. Reload now?"))
-        return
+      if (!window.confirm("A new version is ready. Reload now?")) return
 
       navigator.serviceWorker.addEventListener(
         "controllerchange",
