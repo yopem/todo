@@ -7,7 +7,7 @@ import laravel from "laravel-vite-plugin"
 import { createRequire as yopemCreateRequire } from "node:module"
 import { fileURLToPath as yopemFileURLToPath } from "node:url"
 import { VitePWA } from "vite-plugin-pwa"
-import { defineConfig } from "vite-plus"
+import { defineConfig, loadEnv } from "vite-plus"
 
 const yopemSource = yopemFileURLToPath(
   new URL("./resources/js", import.meta.url),
@@ -47,7 +47,7 @@ const componentSources = [
   "@yopem-ui/ui",
 ]
 
-export default defineConfig({
+const config = defineConfig({
   define: {
     __PWA_ENABLED__: JSON.stringify(process.env.NODE_ENV === "production"),
   },
@@ -158,4 +158,22 @@ export default defineConfig({
   },
   resolve: { alias: { "@": yopemSource } },
   css: { postcss: { plugins: [yopemPostcssPlugin] } },
+})
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "PUBLIC_")
+
+  return {
+    ...config,
+    envPrefix: "PUBLIC_",
+    define: {
+      ...config.define,
+      __ANALYTICS_CONFIG__: JSON.stringify({
+        enabled: env.PUBLIC_ANALYTICS_ENABLED ?? "",
+        privacyUrl: env.PUBLIC_ANALYTICS_PRIVACY_URL ?? "",
+        gaId: env.PUBLIC_GA_MEASUREMENT_ID ?? "",
+        umamiId: env.PUBLIC_UMAMI_WEBSITE_ID ?? "",
+      }),
+    },
+  }
 })
