@@ -213,6 +213,10 @@ const config = defineConfig({
               name: "react-runtime",
               test: /node_modules\/(react|react-dom|scheduler)\//,
             },
+            {
+              name: "inertia",
+              test: /node_modules\/@inertiajs\//,
+            },
           ],
         },
       },
