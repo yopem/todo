@@ -44,13 +44,6 @@ const errorCopy = new Map([
     },
   ],
   [
-    419,
-    {
-      title: "Page expired",
-      detail: "Open the page again before you continue.",
-    },
-  ],
-  [
     429,
     {
       title: "Too many requests",
@@ -67,19 +60,21 @@ const fallback = {
 export function ErrorPage({ error }: { error: { status: number } }) {
   const { status } = error
   const { title, detail } = errorCopy.get(status) ?? fallback
-  const canRetry = status === 419 || status === 429 || status >= 500
+  const canRetry = status === 429 || status >= 500
 
   return (
-    <StandalonePage titleId="error-title">
-      <Head title={`${title} · Todo`} />
+    <StandalonePage titleId="page-heading">
+      <Head title={`${title} · Todo`}>
+        <meta name="robots" content="noindex, nofollow" />
+      </Head>
       <Stack>
         <Box>
           <Badge variant="secondary">Error {status}</Badge>
         </Box>
         <Box render={<div {...stylex.props(styles.text)} />}>
           <Heading
-            id="error-title"
-            render={<h1>{title}</h1>}
+            id="page-heading"
+            render={<h1 tabIndex={-1}>{title}</h1>}
             xstyle={standaloneStyles.title}
           />
           <Text tone="muted" size="small" xstyle={styles.detail}>
