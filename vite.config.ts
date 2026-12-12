@@ -119,7 +119,11 @@ const config = defineConfig({
         inlineWorkboxRuntime: true,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        globPatterns: ["build/assets/**/*.{js,css,woff2}", "offline.html"],
+        globPatterns: [
+          "build/assets/**/*.{js,css,woff2}",
+          "offline.html",
+          "offline.css",
+        ],
         navigateFallback: null,
         runtimeCaching: [
           {
