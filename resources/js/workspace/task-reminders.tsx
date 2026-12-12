@@ -6,7 +6,7 @@ import type { Task } from "@/workspace/domain"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { HStack } from "@/components/ui/hstack"
-import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 
 import { styles } from "./views.styles"
 
@@ -73,6 +73,14 @@ export function TaskReminders({
       (entry) => entry && entry.trigger <= time && !dismissed.has(entry.key),
     )
 
+  const openReminder = useEventCallback(() => {
+    if (current) onEdit(current.task)
+  })
+
+  const dismissReminder = useEventCallback(() => {
+    if (current) dismiss(current.key)
+  })
+
   if (!current) return null
 
   function dismiss(key: string) {
@@ -94,30 +102,17 @@ export function TaskReminders({
       xstyle={styles.reminder}
     >
       <HStack xstyle={styles.utilityRow}>
-        <Text
-          role="status"
-          tone="muted"
-          size="small"
-          xstyle={styles.utilityCopy}
-        >
+        <output {...stylex.props(styles.status, styles.utilityCopy)}>
           Reminder:{" "}
           <strong {...stylex.props(styles.utilityTitle, styles.reminderTitle)}>
             {current.task.title}
           </strong>
-        </Text>
+        </output>
         <HStack xstyle={styles.utilityActions}>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onEdit(current.task)}
-          >
+          <Button variant="outline" size="sm" onClick={openReminder}>
             Open task
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => dismiss(current.key)}
-          >
+          <Button variant="ghost" size="sm" onClick={dismissReminder}>
             Dismiss reminder
           </Button>
         </HStack>
