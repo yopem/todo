@@ -1,6 +1,7 @@
 import "./styles/styles.css"
 import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
+import { CSPProvider } from "@base-ui/react/csp-provider"
 import { createInertiaApp, router } from "@inertiajs/react"
 
 import { AnalyticsConsent } from "./components/analytics-consent"
@@ -15,15 +16,19 @@ registerPwa()
 
 registerAnalytics()
 
+const nonce = globalThis.document?.querySelector<HTMLMetaElement>(
+  'meta[property="csp-nonce"]',
+)?.nonce
+
 void createInertiaApp({
-  nonce: globalThis.document?.querySelector<HTMLMetaElement>(
-    'meta[property="csp-nonce"]',
-  )?.nonce,
+  nonce,
   withApp: (app) => (
-    <ThemeProvider storageKey="todo-theme">
-      {app}
-      <AnalyticsConsent />
-    </ThemeProvider>
+    <CSPProvider nonce={nonce} disableStyleElements>
+      <ThemeProvider storageKey="todo-theme">
+        {app}
+        <AnalyticsConsent />
+      </ThemeProvider>
+    </CSPProvider>
   ),
   resolve(name) {
     if (name === "workspace") return Workspace
