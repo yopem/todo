@@ -545,6 +545,14 @@ export function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
           if (!task.completed && changes.completed === true) {
             trackEvent("task_completed")
           }
+
+          if (changes.completed !== undefined) {
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) {
+                document.getElementById("workspace-content")?.focus()
+              }
+            })
+          }
         },
         onError: () => setMutationError(true),
         onFinish: () => setBusy(false),
