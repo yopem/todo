@@ -2,8 +2,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    analytics, calendar_feed, labels, projects, resource_trash, robots, sections, session, tasks, workspace,
-    workspace_members,
+    analytics, calendar_feed, labels, projects, resource_trash, robots, sections, session, site_index, tasks,
+    workspace, workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
@@ -16,6 +16,7 @@ pub fn routes(route: &mut Router) {
     route.post("/auth/logout", session::destroy);
     route.view("/signed-out", "signed-out");
     route.get("/robots.txt", robots::show);
+    route.get("/sitemap.xml", site_index::sitemap);
 
     route.middleware(session::require_account).group(|route| {
         route

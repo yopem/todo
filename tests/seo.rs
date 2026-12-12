@@ -2,19 +2,24 @@ use app::models::{User, Workspace};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn private_pages_are_not_indexed_and_have_no_public_sitemap(app: Application) {
+async fn private_pages_are_not_indexed_or_listed_in_the_sitemap(app: Application) {
     let user = User::factory().create().await.unwrap();
     let workspace = Workspace::create_with_owner("Test workspace", &user.id).await.unwrap();
     let path = format!("/workspaces/{}", workspace.id);
     app.get("/about").await.assert_not_found();
-    app.get("/sitemap.xml").await.assert_not_found();
+    app.get("/sitemap.xml")
+        .await
+        .assert_ok()
+        .assert_header("content-type", "application/xml; charset=utf-8")
+        .assert_see("<urlset")
+        .assert_dont_see("<loc>");
 
     let robots = app.get("/robots.txt").await;
     robots
         .assert_ok()
         .assert_header("content-type", "text/plain; charset=utf-8");
     assert!(robots.text().contains("Disallow: /api/"));
-    assert!(!robots.text().contains("Sitemap:"));
+    assert!(robots.text().contains("/sitemap.xml"));
 
     app.get("/signed-out")
         .await
@@ -45,6 +50,8 @@ async fn missing_pages_keep_the_http_status_and_response_format(app: Application
     let page = response.assert_inertia();
     assert_eq!(page.page().component, "error");
     assert_eq!(page.page().props["error"]["status"], 404);
+
+    app.post("/not-a-page").await.assert_not_found();
 
     app.get("/not-a-page")
         .header("Accept", "application/json")

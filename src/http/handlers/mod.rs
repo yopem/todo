@@ -6,6 +6,7 @@ pub mod readiness;
 pub mod robots;
 pub mod sections;
 pub mod session;
+pub mod site_index;
 pub mod tasks;
 pub mod workspace;
 #[path = "workspace-members.rs"]
