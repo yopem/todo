@@ -10,8 +10,44 @@ import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { fileURLToPath } from "node:url"
+import { diff } from "node:util"
 import { VitePWA } from "vite-plugin-pwa"
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus"
+import { RolldownMagicString } from "vite/rolldown"
+
+function inertiaWithSourceMaps() {
+  const plugin = inertia({ ssr: { host: "127.0.0.1" } })
+  const transform = plugin.transform
+  if (typeof transform !== "function") return plugin
+
+  // Inertia 3.8 inserts the page resolver and SSR bootstrap without a map.
+  plugin.transform = async function (code, id, options) {
+    const result = await transform.call(this, code, id, options)
+    if (typeof result !== "string") return result
+
+    const source = new RolldownMagicString(code)
+    let offset = 0
+    const boundary = /\b|(?<=\n)/
+    for (const [change, text] of diff(
+      result.split(boundary),
+      code.split(boundary),
+    )) {
+      if (change === 1) {
+        source.appendLeft(offset, text)
+      } else {
+        if (change === -1) source.remove(offset, offset + text.length)
+        offset += text.length
+      }
+    }
+    const map = source.generateMap({
+      source: id,
+      hires: true,
+      includeContent: true,
+    })
+    return { code: result, map: map.toString() }
+  }
+  return plugin
+}
 
 const offlineFallback = "offline.html"
 const source = fileURLToPath(new URL("./resources/js", import.meta.url))
@@ -103,7 +139,7 @@ const config = defineConfig({
       // The Rust server uses HTTP by default.
       detectTls: false,
     }),
-    inertia({ ssr: { host: "127.0.0.1" } }),
+    inertiaWithSourceMaps(),
     react(),
     VitePWA({
       outDir: "public",
