@@ -12,6 +12,9 @@ import { ThemeProvider } from "./themes/theme-provider"
 registerPwa()
 
 void createInertiaApp({
+  nonce: globalThis.document?.querySelector<HTMLMetaElement>(
+    'meta[property="csp-nonce"]',
+  )?.nonce,
   withApp: (app) => (
     <ThemeProvider storageKey="todo-theme">{app}</ThemeProvider>
   ),
