@@ -14,7 +14,7 @@ fn database_at(url: &str) -> Application {
         .with_envs([
             ("APP_ENV", "testing"),
             ("AUTH_MODE", "true"),
-            ("SESSION_DRIVER", "memory"),
+            ("SESSION_DRIVER", "database"),
             ("DATABASE_URL", url),
         ])
         .create()
@@ -22,7 +22,11 @@ fn database_at(url: &str) -> Application {
 
 #[laravel::test(app = authenticated)]
 async fn readiness_and_liveness_allow_guests_when_database_is_available(app: Application) {
-    app.get("/ready").await.assert_ok().assert_header_missing("location");
+    app.get("/ready")
+        .await
+        .assert_ok()
+        .assert_header_missing("location")
+        .assert_header_missing("set-cookie");
     app.get("/up").await.assert_ok().assert_header_missing("location");
 }
 
@@ -34,6 +38,7 @@ async fn readiness_fails_safely_without_database_and_liveness_stays_up(app: Appl
     response
         .assert_status(503)
         .assert_header_missing("location")
+        .assert_header_missing("set-cookie")
         .assert_dont_see("private-secret")
         .assert_dont_see("127.0.0.1");
     app.get("/up").await.assert_ok().assert_header_missing("location");

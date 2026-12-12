@@ -4,6 +4,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::Throttle;
 use laravel::{Application, inertia, model};
 
+use crate::http::handlers::readiness;
 use crate::http::middleware::{HandleInertiaRequests, browser_security_headers};
 use crate::models::User;
 use crate::routes;
@@ -28,6 +29,9 @@ pub fn configure() -> ApplicationBuilder {
                 .web(routes::web::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
+                .routes(|route| {
+                    route.get("/ready", readiness::show);
+                })
                 .health("/up");
         })
         .with_middleware(|middleware, _| {

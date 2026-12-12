@@ -8,4 +8,6 @@ pub async fn show() -> Response {
         Ok(Ok(Some(_))) => "Ready".into_response(),
         _ => "Database unavailable".with_status(StatusCode::SERVICE_UNAVAILABLE),
     }
+    .with_header("cache-control", "no-store")
+    .with_header("x-robots-tag", "noindex")
 }
