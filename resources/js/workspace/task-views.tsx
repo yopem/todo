@@ -297,6 +297,9 @@ export function TaskGroups({
                 size="sm"
                 xstyle={styles.add}
                 value={group.date ?? group.id ?? "main"}
+                aria-label={
+                  group.name ? `Add task to ${group.name}` : "Add task to list"
+                }
                 onClick={addToGroup}
               >
                 <PlusIcon size={16} /> Add task
