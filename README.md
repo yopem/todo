@@ -2,6 +2,13 @@
 
 Todo is a local task planner. It uses Laravel for Rust, React with Inertia, PostgreSQL, and the [Yopem UI design system](https://ui.yopem.com/llms.txt). The app's styles use StyleX; Yopem supplies the base stylesheet for its reset and StyleX output.
 
+## Shared starter
+
+Todo uses the Ledger `starter-v1` baseline. Follow the update steps in the
+Ledger README for shared changes. Keep workspace access, identity enrollment,
+calendar sync, task events, and database migrations in Todo. Do not replace
+Todo with a Ledger export.
+
 ## Run locally
 
 Install Rust, [Vite+](https://viteplus.dev/), and Podman. Vite+ sets up Node.js and pnpm. Create the database container once:
@@ -21,6 +28,7 @@ On later runs, use `podman start todo-workspace-postgres` if the container is st
 cp -n .env.example .env
 cargo run -- key:generate      # Skip if .env already has an APP_KEY.
 vp install --frozen-lockfile
+pnpm exec lefthook install
 vp run build:ssr
 cargo run -- migrate
 cargo run -- serve
