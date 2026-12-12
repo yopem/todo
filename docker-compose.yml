@@ -11,6 +11,7 @@ services:
     env_file: .env
     environment:
       APP_ENV: ${APP_ENV:-local}
+      APP_PORT: 8000
       DATABASE_URL:
         postgresql://todo:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in
         .env}@db:5432/todo
