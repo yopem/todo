@@ -87,7 +87,7 @@ export const styles = stylex.create({
     paddingInline: tokens["--spacing"],
   },
   check: {
-    border: "1px solid currentColor",
+    borderColor: "currentColor",
     marginTop: "2px",
     inlineSize: "20px",
     blockSize: "20px",
