@@ -3,6 +3,14 @@ import * as stylex from "@stylexjs/stylex"
 import { themeMarker, tokens } from "@/styles/tokens.stylex"
 
 export const styles = stylex.create({
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: 600,
+    lineHeight: 1.5,
+    letterSpacing: "normal",
+    color: tokens["--muted-foreground"],
+  },
+
   accent: (color: string) => ({ color }),
   root: {
     position: {

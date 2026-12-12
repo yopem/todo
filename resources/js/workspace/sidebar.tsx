@@ -1,28 +1,31 @@
+import type { KeyboardEvent } from "react"
+
 import { Link } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
-  CalendarDays,
-  CalendarRange,
-  CircleCheck,
-  FilePenLine,
-  Trash2,
-  Flag,
-  Filter,
-  Hash,
-  Inbox,
-  PanelLeftClose,
-  Plus,
-  Search,
-  Tag,
-  CalendarX2,
+  CalendarDaysIcon,
+  CalendarRangeIcon,
+  CircleCheckIcon,
+  FilePenLineIcon,
+  Trash2Icon,
+  FlagIcon,
+  FilterIcon,
+  HashIcon,
+  InboxIcon,
+  PanelLeftCloseIcon,
+  PlusIcon,
+  SearchIcon,
+  TagIcon,
+  CalendarX2Icon,
 } from "lucide-react"
 
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
+import { Heading } from "@/components/ui/heading"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Stack } from "@/components/ui/stack"
-import { Text } from "@/components/ui/text"
 import { useBrowserReady } from "@/hooks/use-browser-ready"
+import { useEventCallback } from "@/hooks/use-event-callback"
 
 import type { View, WorkspaceData } from "./domain"
 import type { EntryEditor } from "./editors"
@@ -32,12 +35,12 @@ import { workspaceHref, workspaceLink } from "./navigation"
 import { styles } from "./sidebar.styles"
 
 const navigation = [
-  { view: "inbox", name: "Inbox", icon: Inbox },
-  { view: "today", name: "Today", icon: CalendarDays },
-  { view: "upcoming", name: "Upcoming", icon: CalendarRange },
-  { view: "completed", name: "Completed", icon: CircleCheck },
-  { view: "drafts", name: "Drafts", icon: FilePenLine },
-  { view: "trash", name: "Trash", icon: Trash2 },
+  { view: "inbox", name: "Inbox", icon: InboxIcon },
+  { view: "today", name: "Today", icon: CalendarDaysIcon },
+  { view: "upcoming", name: "Upcoming", icon: CalendarRangeIcon },
+  { view: "completed", name: "Completed", icon: CircleCheckIcon },
+  { view: "drafts", name: "Drafts", icon: FilePenLineIcon },
+  { view: "trash", name: "Trash", icon: Trash2Icon },
 ] as const
 
 interface SidebarProps {
@@ -73,6 +76,17 @@ export function Sidebar({
   filters,
   onAddFilter,
 }: SidebarProps) {
+  const handleKeyDown = useEventCallback(
+    (event: KeyboardEvent<HTMLElement>) => {
+      if (mobileOpen && event.key === "Escape") {
+        event.preventDefault()
+        onHide()
+      }
+    },
+  )
+
+  const addTask = useEventCallback(() => onAdd())
+
   return (
     <>
       {mobileOpen && (
@@ -93,12 +107,7 @@ export function Sidebar({
           mobileOpen && styles.open,
         ]}
         data-mobile-open={mobileOpen}
-        onKeyDown={(event) => {
-          if (mobileOpen && event.key === "Escape") {
-            event.preventDefault()
-            onHide()
-          }
-        }}
+        onKeyDown={handleKeyDown}
       >
         <ScrollArea aria-label="Sidebar" overscrollContain>
           <Box xstyle={styles.content}>
@@ -119,15 +128,9 @@ export function Sidebar({
                   variant="ghost"
                   aria-label="Hide navigation"
                   onClick={onHide}
-                  ref={
-                    mobileOpen
-                      ? (node) => {
-                          node?.focus()
-                        }
-                      : undefined
-                  }
+                  ref={mobileOpen ? focusCloseButton : undefined}
                 >
-                  <PanelLeftClose size={18} />
+                  <PanelLeftCloseIcon size={18} />
                 </Button>
               </Box>
             </Box>
@@ -135,12 +138,12 @@ export function Sidebar({
               <Button
                 variant="outline"
                 xstyle={styles.addTask}
-                onClick={() => onAdd()}
+                onClick={addTask}
               >
-                <Plus size={18} /> Add task
+                <PlusIcon size={18} /> Add task
               </Button>
               <Button variant="ghost" xstyle={styles.search} onClick={onSearch}>
-                <Search size={17} /> Search tasks
+                <SearchIcon size={17} /> Search tasks
               </Button>
             </Box>
             <SidebarNavigation
@@ -161,7 +164,7 @@ export function Sidebar({
   )
 }
 
-function SidebarNavigation({
+export function SidebarNavigation({
   data,
   base,
   scope,
@@ -191,6 +194,10 @@ function SidebarNavigation({
       ? workspaceLink(base, scope, view)
       : workspaceHref(base, view)
   }
+
+  const addProject = useEventCallback(() => onEntry({ kind: "project" }))
+
+  const addLabel = useEventCallback(() => onEntry({ kind: "label" }))
 
   return (
     <Box render={<nav />} aria-label="Workspace">
@@ -227,22 +234,14 @@ function SidebarNavigation({
       </Stack>
       <Box xstyle={[styles.items, styles.section]}>
         <Box xstyle={styles.sectionHeader}>
-          <Text
-            role="heading"
-            aria-level={2}
-            size="small"
-            tone="muted"
-            variant="label"
-          >
-            My projects
-          </Text>
+          <Heading render={<h2>My projects</h2>} xstyle={styles.sectionLabel} />
           <Button
             size="icon"
             variant="ghost"
             aria-label="Add project"
-            onClick={() => onEntry({ kind: "project" })}
+            onClick={addProject}
           >
-            <Plus size={16} />
+            <PlusIcon size={16} />
           </Button>
         </Box>
         {data.projects.map((project) => (
@@ -256,7 +255,7 @@ function SidebarNavigation({
             }
             onClick={onNavigate}
           >
-            <Hash
+            <HashIcon
               size={16}
               {...stylex.props(styles.itemIcon, styles.accent(project.color))}
             />{" "}
@@ -266,12 +265,8 @@ function SidebarNavigation({
           </Button>
         ))}
         {data.projects.length === 0 && (
-          <Button
-            variant="ghost"
-            xstyle={styles.item}
-            onClick={() => onEntry({ kind: "project" })}
-          >
-            <Plus size={16} />
+          <Button variant="ghost" xstyle={styles.item} onClick={addProject}>
+            <PlusIcon size={16} />
             <Box render={<span />} xstyle={styles.itemName}>
               New project
             </Box>
@@ -280,22 +275,14 @@ function SidebarNavigation({
       </Box>
       <Box xstyle={[styles.items, styles.section]}>
         <Box xstyle={styles.sectionHeader}>
-          <Text
-            role="heading"
-            aria-level={2}
-            size="small"
-            tone="muted"
-            variant="label"
-          >
-            Filters
-          </Text>
+          <Heading render={<h2>Filters</h2>} xstyle={styles.sectionLabel} />
           <Button
             size="icon"
             variant="ghost"
             aria-label="Add filter"
             onClick={onAddFilter}
           >
-            <Plus size={16} />
+            <PlusIcon size={16} />
           </Button>
         </Box>
         <Button
@@ -305,7 +292,7 @@ function SidebarNavigation({
           render={<Link href={viewLink("priority")} preserveState />}
           onClick={onNavigate}
         >
-          <Flag size={16} />
+          <FlagIcon size={16} />
           <Box render={<span />} xstyle={styles.itemName}>
             Priority 1
           </Box>
@@ -317,7 +304,7 @@ function SidebarNavigation({
           render={<Link href={viewLink("undated")} preserveState />}
           onClick={onNavigate}
         >
-          <CalendarX2 size={16} />
+          <CalendarX2Icon size={16} />
           <Box render={<span />} xstyle={styles.itemName}>
             No date
           </Box>
@@ -331,7 +318,7 @@ function SidebarNavigation({
             render={<Link href={viewLink(filter.id)} preserveState />}
             onClick={onNavigate}
           >
-            <Filter size={16} />
+            <FilterIcon size={16} />
             <Box render={<span />} xstyle={styles.itemName}>
               {filter.name}
             </Box>
@@ -340,22 +327,14 @@ function SidebarNavigation({
       </Box>
       <Box xstyle={[styles.items, styles.section]}>
         <Box xstyle={styles.sectionHeader}>
-          <Text
-            role="heading"
-            aria-level={2}
-            size="small"
-            tone="muted"
-            variant="label"
-          >
-            Labels
-          </Text>
+          <Heading render={<h2>Labels</h2>} xstyle={styles.sectionLabel} />
           <Button
             size="icon"
             variant="ghost"
             aria-label="Add label"
-            onClick={() => onEntry({ kind: "label" })}
+            onClick={addLabel}
           >
-            <Plus size={16} />
+            <PlusIcon size={16} />
           </Button>
         </Box>
         {data.labels.map((label) => (
@@ -367,7 +346,7 @@ function SidebarNavigation({
             render={<Link href={viewLink(`label:${label.id}`)} preserveState />}
             onClick={onNavigate}
           >
-            <Tag
+            <TagIcon
               size={15}
               {...stylex.props(styles.itemIcon, styles.accent(label.color))}
             />
@@ -377,12 +356,8 @@ function SidebarNavigation({
           </Button>
         ))}
         {data.labels.length === 0 && (
-          <Button
-            variant="ghost"
-            xstyle={styles.item}
-            onClick={() => onEntry({ kind: "label" })}
-          >
-            <Plus size={16} />
+          <Button variant="ghost" xstyle={styles.item} onClick={addLabel}>
+            <PlusIcon size={16} />
             <Box render={<span />} xstyle={styles.itemName}>
               New label
             </Box>
@@ -391,4 +366,8 @@ function SidebarNavigation({
       </Box>
     </Box>
   )
+}
+
+function focusCloseButton(node: HTMLElement | null) {
+  node?.focus()
 }
