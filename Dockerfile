@@ -8,6 +8,7 @@ ARG PUBLIC_ANALYTICS_ENABLED
 ARG PUBLIC_ANALYTICS_PRIVACY_URL
 ARG PUBLIC_GA_MEASUREMENT_ID
 ARG PUBLIC_UMAMI_WEBSITE_ID
+ARG PUBLIC_UMAMI_SCRIPT_URL
 RUN pnpm exec vp run build:ssr \
     && test -s public/build/manifest.json \
     && test -s bootstrap/ssr/app.js \

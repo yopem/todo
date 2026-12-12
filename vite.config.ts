@@ -199,6 +199,7 @@ export default defineConfig(({ command, mode }) => {
         privacyUrl: env.PUBLIC_ANALYTICS_PRIVACY_URL ?? "",
         gaId: env.PUBLIC_GA_MEASUREMENT_ID ?? "",
         umamiId: env.PUBLIC_UMAMI_WEBSITE_ID ?? "",
+        umamiScript: env.PUBLIC_UMAMI_SCRIPT_URL ?? "",
       }),
     },
   }

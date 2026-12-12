@@ -5,6 +5,7 @@ declare const __ANALYTICS_CONFIG__: {
   privacyUrl: string
   gaId: string
   umamiId: string
+  umamiScript: string
 }
 
 type Screen =
@@ -52,9 +53,10 @@ export const analyticsEnabled =
   __ANALYTICS_CONFIG__.enabled === "true" &&
   Boolean(analyticsPrivacyUrl) &&
   (/^G-[A-Z0-9]+$/.test(__ANALYTICS_CONFIG__.gaId) ||
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      __ANALYTICS_CONFIG__.umamiId,
-    ))
+    (__ANALYTICS_CONFIG__.umamiScript === "https://cloud.umami.is/script.js" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        __ANALYTICS_CONFIG__.umamiId,
+      )))
 
 export function analyticsChoice(): Choice {
   if (storageFailed) return "undecided"
