@@ -13,6 +13,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  rust-audit:
+    name: Rust dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install --no-self-update
+
+      - name: Install cargo-audit
+        run:
+          cargo install cargo-audit --version 0.23.0 --locked
+          --no-default-features --root "$RUNNER_TEMP/cargo-audit"
+
+      - name: Audit dependencies
+        # Todo verifies RSA signatures with public keys. It does not use RSA private keys.
+        # Remove this exception when OpenID Connect uses a patched RSA release.
+        run: '"$RUNNER_TEMP/cargo-audit/bin/cargo-audit" audit --ignore RUSTSEC-2023-0071'
+
   rust:
     name: Rust
     runs-on: ubuntu-latest
