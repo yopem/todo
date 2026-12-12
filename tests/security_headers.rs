@@ -53,6 +53,12 @@ async fn csp_nonce_matches_html_and_changes_per_request(app: Application) {
     assert!(first_nonce.len() >= 32);
     assert!(
         first
+            .header("content-security-policy")
+            .unwrap()
+            .contains(&format!("style-src-elem 'self' 'nonce-{first_nonce}'"))
+    );
+    assert!(
+        first
             .text()
             .contains(&format!("<meta property=\"csp-nonce\" nonce=\"{first_nonce}\">"))
     );

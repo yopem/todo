@@ -11,9 +11,11 @@ pub async fn browser_security_headers(request: Request, next: Next) -> Response 
     let nonce = laravel::str::random(32);
     laravel::view::use_csp_nonce(&nonce);
     let asset_policy = if laravel::config().app.env.is_local() {
-        ""
+        String::new()
     } else {
-        "; connect-src 'self'; font-src 'self'; frame-src 'self'; img-src 'self' data:; manifest-src 'self'"
+        format!(
+            "; connect-src 'self'; font-src 'self'; frame-src 'self'; img-src 'self' data:; manifest-src 'self'; style-src-elem 'self' 'nonce-{nonce}'"
+        )
     };
     let response = next
         .run(request)
