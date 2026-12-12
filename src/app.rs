@@ -1,7 +1,6 @@
 use std::num::NonZeroU16;
 
 use laravel::foundation::ApplicationBuilder;
-use laravel::http::middleware::Throttle;
 use laravel::{Application, inertia, model};
 
 use crate::http::handlers::readiness;
@@ -36,14 +35,9 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
-            middleware
-                .append(browser_security_headers)
-                .web(|web| {
-                    web.append(inertia::middleware(HandleInertiaRequests));
-                })
-                .api(|api| {
-                    api.append(Throttle::per_minute(60).bucket("public-api"));
-                });
+            middleware.append(browser_security_headers).web(|web| {
+                web.append(inertia::middleware(HandleInertiaRequests));
+            });
         })
 }
 
