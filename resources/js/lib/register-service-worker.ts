@@ -1,5 +1,8 @@
+declare const __PWA_ENABLED__: boolean
+
 export function registerServiceWorker() {
-  if (!import.meta.env.PROD || typeof window === "undefined") return
+  if (!__PWA_ENABLED__ || typeof window === "undefined") return
+
   if (!("serviceWorker" in navigator)) return
 
   if (document.readyState === "complete") {
@@ -19,7 +22,9 @@ async function startServiceWorker() {
 
     function offerUpdate() {
       const waiting = registration.waiting
+
       if (!waiting || !navigator.serviceWorker.controller) return
+
       if (!window.confirm("A new version is ready. Reload now?")) return
 
       navigator.serviceWorker.addEventListener(

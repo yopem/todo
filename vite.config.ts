@@ -193,13 +193,14 @@ const config = defineConfig({
   css: { postcss: { plugins: [yopemPostcssPlugin] } },
 })
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "PUBLIC_")
 
   return {
     ...config,
     envPrefix: "PUBLIC_",
     define: {
+      __PWA_ENABLED__: command === "build" && mode !== "test",
       __ANALYTICS_CONFIG__: JSON.stringify({
         enabled: env.PUBLIC_ANALYTICS_ENABLED ?? "",
         privacyUrl: env.PUBLIC_ANALYTICS_PRIVACY_URL ?? "",
