@@ -102,3 +102,12 @@ jobs:
 
       - name: Build client and SSR assets
         run: vp run build:ssr
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test entrypoint
+        run: bash tests/docker-entrypoint.sh
+      - name: Build production image
+        run: docker build --target production -t todo:ci .
