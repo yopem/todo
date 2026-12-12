@@ -125,3 +125,42 @@ fn supported_modes_and_framework_blank_aliases_keep_their_meaning() {
 async fn missing_mode_is_anonymous(app: Application) {
     use_workspace_anonymously(app).await;
 }
+
+#[laravel::test]
+fn only_oidc_sessions_override_unsafe_cookie_settings() {
+    use laravel::config::session::Driver;
+    use laravel_core::cookie::same_site::SameSite;
+
+    for mode in ["true", "off", "false"] {
+        let app = app::testing::configure()
+            .with_envs([
+                ("AUTH_MODE", mode),
+                ("SESSION_DRIVER", "cookie"),
+                ("SESSION_COOKIE", "custom"),
+                ("SESSION_DOMAIN", "example.test"),
+                ("SESSION_PATH", "/custom"),
+                ("SESSION_SECURE_COOKIE", "false"),
+                ("SESSION_HTTP_ONLY", "false"),
+                ("SESSION_SAME_SITE", "strict"),
+            ])
+            .create();
+        let session = &app.config().session;
+        if mode == "true" {
+            assert_eq!(session.driver, Driver::Database);
+            assert_eq!(session.cookie, "__Host-custom_oidc");
+            assert_eq!(session.path, "/");
+            assert!(session.domain.is_none());
+            assert_eq!(session.secure, Some(true));
+            assert!(session.http_only);
+            assert_eq!(session.same_site, SameSite::Lax);
+        } else {
+            assert_eq!(session.driver, Driver::Cookie);
+            assert_eq!(session.cookie, "custom");
+            assert_eq!(session.path, "/custom");
+            assert_eq!(session.domain.as_deref(), Some("example.test"));
+            assert_eq!(session.secure, Some(false));
+            assert!(!session.http_only);
+            assert_eq!(session.same_site, SameSite::Strict);
+        }
+    }
+}
