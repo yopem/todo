@@ -6,13 +6,13 @@ import { createInertiaApp, router } from "@inertiajs/react"
 
 import { AnalyticsConsent } from "./components/analytics-consent"
 import { registerAnalytics } from "./lib/analytics"
-import { registerPwa } from "./lib/register-pwa"
+import { registerServiceWorker } from "./lib/register-service-worker"
 import { ErrorPage } from "./pages/error"
 import { Workspace } from "./pages/workspace"
 import { Workspaces } from "./pages/workspaces"
 import { ThemeProvider } from "./themes/theme-provider"
 
-registerPwa()
+registerServiceWorker()
 
 registerAnalytics()
 

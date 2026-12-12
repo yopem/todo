@@ -52,9 +52,6 @@ const componentSources = [
 const offlineFallback = "offline.html"
 
 const config = defineConfig({
-  define: {
-    __PWA_ENABLED__: JSON.stringify(process.env.NODE_ENV === "production"),
-  },
   lint: {
     ...oxlintConfig,
     jsPlugins: [
@@ -203,7 +200,6 @@ export default defineConfig(({ mode }) => {
     ...config,
     envPrefix: "PUBLIC_",
     define: {
-      ...config.define,
       __ANALYTICS_CONFIG__: JSON.stringify({
         enabled: env.PUBLIC_ANALYTICS_ENABLED ?? "",
         privacyUrl: env.PUBLIC_ANALYTICS_PRIVACY_URL ?? "",
