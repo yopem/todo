@@ -1,6 +1,6 @@
 import { Form, Head, Link } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
-import { ChevronRight, Layers, Plus } from "lucide-react"
+import { ChevronRightIcon, LayersIcon, PlusIcon } from "lucide-react"
 import { useRef } from "react"
 
 import { StandalonePage, standaloneStyles } from "@/components/standalone-page"
@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 import { tokens } from "@/styles/tokens.stylex"
 
 const styles = stylex.create({
@@ -89,9 +90,11 @@ export function Workspaces({
 
   const createTrigger = (
     <DialogTrigger render={<Button />}>
-      <Plus size={16} aria-hidden="true" /> New workspace
+      <PlusIcon size={16} aria-hidden="true" /> New workspace
     </DialogTrigger>
   )
+
+  const focusName = useEventCallback(() => nameInput.current?.focus())
 
   return (
     <StandalonePage
@@ -140,14 +143,14 @@ export function Workspaces({
                       {...stylex.props(styles.workspaceLink)}
                     >
                       <HStack>
-                        <Layers
+                        <LayersIcon
                           size={16}
                           aria-hidden="true"
                           {...stylex.props(styles.workspaceIcon)}
                         />
                         <Box render={<span />}>{workspace.name}</Box>
                       </HStack>
-                      <ChevronRight
+                      <ChevronRightIcon
                         size={16}
                         aria-hidden="true"
                         {...stylex.props(styles.workspaceIcon)}
@@ -161,7 +164,7 @@ export function Workspaces({
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon" aria-hidden="true">
-                  <Layers size={18} />
+                  <LayersIcon size={18} />
                 </EmptyMedia>
                 <Heading>No workspaces yet</Heading>
                 <EmptyDescription>
@@ -185,7 +188,7 @@ export function Workspaces({
             method="post"
             action="/workspaces"
             resetOnSuccess
-            onError={() => nameInput.current?.focus()}
+            onError={focusName}
           >
             {({ errors, processing }) => (
               <>
