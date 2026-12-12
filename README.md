@@ -123,6 +123,12 @@ The command does not delete data on either side. If both sides changed, or if a 
 
 ## Checks
 
+Run `bash scripts/check-starter.sh ../ledger` to compare the shared files
+at both local `HEAD` commits. Exit code 1 means the files differ. Review the
+paths in the diff. The check ignores uncommitted edits and does not copy
+files. Keep the shared path list in the script in sync across projects.
+Review app-specific settings, dependencies, and routes separately.
+
 After you install frontend dependencies, run `pnpm exec lefthook install` to enable Git checks. The hooks check a temporary copy of the staged files or commits sent to `origin`. They do not change your files.
 
 Use a separate database for tests. The test harness can reset its database.
