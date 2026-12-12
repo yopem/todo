@@ -17,11 +17,10 @@ pub async fn browser_security_headers(request: Request, next: Next) -> Response 
             "; connect-src 'self'; font-src 'self'; frame-src 'self'; img-src 'self' data:; manifest-src 'self'; style-src-elem 'self' 'nonce-{nonce}'"
         )
     };
-    let response = next
+    let mut response = next
         .run(request)
         .await
         .with_header("x-frame-options", "DENY")
-        .with_header("referrer-policy", "strict-origin-when-cross-origin")
         .with_header(
             "permissions-policy",
             "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
@@ -32,6 +31,10 @@ pub async fn browser_security_headers(request: Request, next: Next) -> Response 
                 "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'nonce-{nonce}' 'strict-dynamic'; worker-src 'self'{asset_policy}"
             ),
         );
+
+    if !response.headers().contains_key("referrer-policy") {
+        response = response.with_header("referrer-policy", "strict-origin-when-cross-origin");
+    }
 
     if is_service_worker {
         return response
