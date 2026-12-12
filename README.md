@@ -131,6 +131,17 @@ vp run types:check
 vp run build:ssr
 ```
 
+## Optional analytics
+
+Analytics is off by default. To enable it, set `PUBLIC_ANALYTICS_ENABLED=true`, set `PUBLIC_ANALYTICS_PRIVACY_URL` to your HTTPS privacy notice, and configure at least one provider:
+
+- **GA4:** Set `PUBLIC_GA_MEASUREMENT_ID` and the server-only `GA_MEASUREMENT_PROTOCOL_SECRET` from the same GA4 web stream.
+- **Umami Cloud:** Set `PUBLIC_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js` and `PUBLIC_UMAMI_WEBSITE_ID`. Todo uses the URL to select Umami Cloud. It does not load the script. Umami receives a server user agent and IP address, so use event counts, not visitor counts.
+
+Rebuild the frontend after you change a public analytics setting. With Compose, run `docker compose build app` and use the update steps above. Keep the GA4 secret in the server environment, not in build arguments.
+
+Users can allow or reject analytics and withdraw consent in **Analytics preferences**. Todo sends fixed screen names and counts successful task creation and completion. It does not send workspace IDs, task text, account details, raw URLs, or referrers. No provider script runs in the browser. Withdrawal stops new events; it does not erase events already sent. Your privacy notice must describe the enabled providers and their retention.
+
 ## Search and sharing
 
 `/robots.txt` asks crawlers not to crawl `/api/`. The workspace, calendar subscription, and sign-out confirmation use `noindex`. These rules do not control access. Keep the Todo server on loopback or behind access controls.
