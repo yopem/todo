@@ -3,6 +3,18 @@ import * as stylex from "@stylexjs/stylex"
 import { tokens } from "@/styles/tokens.stylex"
 
 export const styles = stylex.create({
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: 600,
+    lineHeight: 1.5,
+    letterSpacing: "normal",
+  },
+  status: {
+    color: tokens["--muted-foreground"],
+    fontSize: 14,
+    lineHeight: 1.5,
+  },
+
   dialogTitle: {
     fontWeight: 500,
   },

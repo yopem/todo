@@ -1,6 +1,8 @@
+import type { ChangeEvent, MouseEvent } from "react"
+
 import { useForm, type InertiaFormProps } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
-import { Plus, Trash2 } from "lucide-react"
+import { PlusIcon, Trash2Icon } from "lucide-react"
 import {
   useRef,
   useState,
@@ -22,6 +24,7 @@ import {
   DialogPopup,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Heading } from "@/components/ui/heading"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -33,6 +36,7 @@ import {
 } from "@/components/ui/select"
 import { Text } from "@/components/ui/text"
 import { Textarea } from "@/components/ui/textarea"
+import { useEventCallback } from "@/hooks/use-event-callback"
 import { trackEvent } from "@/lib/analytics"
 
 import {
@@ -67,13 +71,12 @@ export function WorkspaceDialog({
   onClose: () => void
   children: ReactNode
 }) {
+  const changeOpen = useEventCallback((open: boolean) => {
+    if (!open) onClose()
+  })
+
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
+    <Dialog open onOpenChange={changeOpen}>
       <DialogPopup initialFocus={initialFocus}>
         <DialogHeader>
           <DialogTitle xstyle={styles.dialogTitle}>{title}</DialogTitle>
@@ -89,7 +92,7 @@ export function WorkspaceDialog({
   )
 }
 
-function FieldErrors({
+export function FieldErrors({
   errors,
 }: {
   errors: Record<string, string | undefined>
@@ -141,7 +144,7 @@ function focusError(
   else document.getElementById("editor-errors")?.focus()
 }
 
-function DeleteAction({
+export function DeleteAction({
   noun,
   onDelete,
   busy,
@@ -152,22 +155,24 @@ function DeleteAction({
 }) {
   const [confirm, setConfirm] = useState(false)
 
+  const requestConfirmation = useEventCallback(() => setConfirm(true))
+
   return (
     <Box xstyle={styles.dangerAction}>
       <Button
         type="button"
         variant={confirm ? "destructive" : "ghost"}
-        onClick={confirm ? onDelete : () => setConfirm(true)}
+        onClick={confirm ? onDelete : requestConfirmation}
         disabled={busy}
       >
-        {!confirm && <Trash2 size={15} aria-hidden="true" />}
+        {!confirm && <Trash2Icon size={15} aria-hidden="true" />}
         {confirm ? `Confirm move ${noun} to trash` : `Move ${noun} to trash`}
       </Button>
     </Box>
   )
 }
 
-function StatusField({
+export function StatusField({
   value,
   onChange,
   error,
@@ -176,6 +181,10 @@ function StatusField({
   value: EditableStatus
   onChange: (status: EditableStatus) => void
 }) {
+  const changeStatus = useEventCallback((status: string) =>
+    onChange(status === "draft" ? "draft" : "active"),
+  )
+
   return (
     <Box xstyle={styles.field}>
       <Label htmlFor="resource-status">Status</Label>
@@ -183,11 +192,8 @@ function StatusField({
         id="resource-status"
         error={error}
         value={value}
-        onChange={(status) => onChange(status === "draft" ? "draft" : "active")}
-        options={[
-          { value: "active", label: "Active" },
-          { value: "draft", label: "Draft" },
-        ]}
+        onChange={changeStatus}
+        options={statusOptions}
       />
     </Box>
   )
@@ -200,7 +206,7 @@ const recurrenceOptions = [
   { value: "monthly", label: "Monthly" },
 ] as const
 
-function Choice({
+export function Choice({
   id,
   value,
   onChange,
@@ -213,16 +219,14 @@ function Choice({
   onChange: (value: string) => void
   options: readonly { value: string; label: string }[]
 }) {
-  return (
-    <Select
-      items={options}
-      value={value}
-      onValueChange={(next) => {
-        const selected = options.find((option) => option.value === next)
+  const selectOption = useEventCallback((next: string | null) => {
+    const selected = options.find((option) => option.value === next)
 
-        if (selected) onChange(selected.value)
-      }}
-    >
+    if (selected) onChange(selected.value)
+  })
+
+  return (
+    <Select items={options} value={value} onValueChange={selectOption}>
       <SelectTrigger
         id={id}
         {...errorProps({ field: error }, "field")}
@@ -252,9 +256,19 @@ export function TaskLabels({
   selected: string[]
   onChange: (labels: string[]) => void
 }) {
-  if (labels.length === 0) return null
-
   const selectedIds = new Set(selected)
+
+  const visible = labels.filter(
+    (label) => label.status !== "in_trash" || selectedIds.has(label.id),
+  )
+
+  const toggleLabel = useEventCallback((id: string, checked: boolean) =>
+    onChange(
+      checked ? [...selected, id] : selected.filter((value) => value !== id),
+    ),
+  )
+
+  if (visible.length === 0) return null
 
   return (
     <fieldset
@@ -266,20 +280,13 @@ export function TaskLabels({
     >
       <legend>Labels</legend>
       <Box xstyle={styles.checks}>
-        {labels.map((label) => (
-          <Label key={label.id} xstyle={styles.wrap}>
-            <Checkbox
-              checked={selectedIds.has(label.id)}
-              onCheckedChange={(checked) =>
-                onChange(
-                  checked
-                    ? [...selected, label.id]
-                    : selected.filter((id) => id !== label.id),
-                )
-              }
-            />
-            {label.name}
-          </Label>
+        {visible.map((label) => (
+          <TaskLabel
+            key={label.id}
+            label={label}
+            checked={selectedIds.has(label.id)}
+            onToggle={toggleLabel}
+          />
         ))}
       </Box>
     </fieldset>
@@ -287,29 +294,40 @@ export function TaskLabels({
 }
 
 export function Subtasks({
-  tasks,
+  tasks: allTasks,
+  parentId,
   onEdit,
   onAdd,
 }: {
   tasks: Task[]
+  parentId: string
   onEdit: (task: Task) => void
   onAdd: () => void
 }) {
+  const tasks = allTasks.filter(
+    (child) => child.parent_id === parentId && child.status !== "in_trash",
+  )
+
+  const editSubtask = useEventCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { value } = event.currentTarget
+      const task = tasks.find((item) => item.id === value)
+
+      if (task) onEdit(task)
+    },
+  )
+
   return (
     <Box
       render={<section />}
       aria-labelledby="task-subtasks"
       xstyle={styles.section}
     >
-      <Text
+      <Heading
         id="task-subtasks"
-        role="heading"
-        aria-level={3}
-        size="small"
-        variant="label"
-      >
-        Subtasks
-      </Text>
+        render={<h3>Subtasks</h3>}
+        xstyle={styles.sectionLabel}
+      />
       {tasks.length > 0 && (
         <Box render={<ul />} xstyle={styles.results}>
           {tasks.map((task) => (
@@ -319,7 +337,8 @@ export function Subtasks({
                 variant="ghost"
                 size="sm"
                 xstyle={styles.result}
-                onClick={() => onEdit(task)}
+                value={task.id}
+                onClick={editSubtask}
               >
                 <Box render={<span />}>
                   {task.completed ? "✓ " : ""}
@@ -332,15 +351,69 @@ export function Subtasks({
       )}
       <Box>
         <Button type="button" variant="outline" size="sm" onClick={onAdd}>
-          <Plus size={15} aria-hidden="true" /> Add subtask
+          <PlusIcon size={15} aria-hidden="true" /> Add subtask
         </Button>
       </Box>
     </Box>
   )
 }
 
-function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
+export function TaskScheduleFields({
+  form,
+}: {
+  form: InertiaFormProps<TaskDraft>
+}) {
   const fields = form.data
+
+  const changeDate = useEventCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const date = event.target.value || null
+      form.setData({
+        ...fields,
+        due_date: date,
+        due_time: date ? fields.due_time : null,
+        duration_minutes: date ? fields.duration_minutes : null,
+        reminder_minutes: date ? fields.reminder_minutes : null,
+        recurrence: date ? fields.recurrence : null,
+      })
+    },
+  )
+
+  const changeTime = useEventCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const time = event.target.value || null
+
+      form.setData({
+        ...fields,
+        due_time: time,
+        duration_minutes: time ? fields.duration_minutes : null,
+        reminder_minutes: time ? fields.reminder_minutes : null,
+      })
+    },
+  )
+
+  const changeDuration = useEventCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      form.setData(
+        "duration_minutes",
+        event.target.value ? event.target.valueAsNumber : null,
+      ),
+  )
+
+  const changeReminder = useEventCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      form.setData(
+        "reminder_minutes",
+        event.target.value ? event.target.valueAsNumber : null,
+      ),
+  )
+
+  const changeRecurrence = useEventCallback((value: string) => {
+    const option = recurrenceOptions.find((item) => item.value === value)
+
+    if (option)
+      form.setData("recurrence", option.value === "none" ? null : option.value)
+  })
 
   return (
     <Box
@@ -348,15 +421,11 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
       aria-labelledby="task-schedule"
       xstyle={styles.section}
     >
-      <Text
+      <Heading
         id="task-schedule"
-        role="heading"
-        aria-level={3}
-        size="small"
-        variant="label"
-      >
-        Schedule
-      </Text>
+        render={<h3>Schedule</h3>}
+        xstyle={styles.sectionLabel}
+      />
       <Box xstyle={styles.pair}>
         <Box xstyle={styles.field}>
           <Label htmlFor="task-date">Date</Label>
@@ -365,17 +434,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
             {...errorProps(form.errors, "due_date")}
             type="date"
             value={fields.due_date ?? ""}
-            onChange={(event) => {
-              const date = event.target.value || null
-              form.setData({
-                ...fields,
-                due_date: date,
-                due_time: date ? fields.due_time : null,
-                duration_minutes: date ? fields.duration_minutes : null,
-                reminder_minutes: date ? fields.reminder_minutes : null,
-                recurrence: date ? fields.recurrence : null,
-              })
-            }}
+            onChange={changeDate}
           />
         </Box>
         <Box xstyle={styles.field}>
@@ -386,16 +445,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
             type="time"
             disabled={!fields.due_date}
             value={fields.due_time?.slice(0, 5) ?? ""}
-            onChange={(event) => {
-              const time = event.target.value || null
-
-              form.setData({
-                ...fields,
-                due_time: time,
-                duration_minutes: time ? fields.duration_minutes : null,
-                reminder_minutes: time ? fields.reminder_minutes : null,
-              })
-            }}
+            onChange={changeTime}
           />
         </Box>
       </Box>
@@ -411,12 +461,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
               max={1440}
               step={1}
               value={fields.duration_minutes ?? ""}
-              onChange={(event) =>
-                form.setData(
-                  "duration_minutes",
-                  event.target.value ? event.target.valueAsNumber : null,
-                )
-              }
+              onChange={changeDuration}
             />
           </Box>
           <Box xstyle={styles.field}>
@@ -432,12 +477,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
               step={1}
               value={fields.reminder_minutes ?? ""}
               placeholder="No reminder"
-              onChange={(event) =>
-                form.setData(
-                  "reminder_minutes",
-                  event.target.value ? event.target.valueAsNumber : null,
-                )
-              }
+              onChange={changeReminder}
             />
           </Box>
         </Box>
@@ -449,17 +489,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
             id="task-recurrence"
             error={form.errors.recurrence ? "recurrence" : undefined}
             value={fields.recurrence ?? "none"}
-            onChange={(value) => {
-              const option = recurrenceOptions.find(
-                (item) => item.value === value,
-              )
-
-              if (option)
-                form.setData(
-                  "recurrence",
-                  option.value === "none" ? null : option.value,
-                )
-            }}
+            onChange={changeRecurrence}
             options={recurrenceOptions}
           />
         </Box>
@@ -501,7 +531,7 @@ function taskChoices(data: WorkspaceData, fields: TaskDraft) {
   return { projectOptions, sectionOptions, priorities }
 }
 
-function TaskOrganizationFields({
+export function TaskOrganizationFields({
   form,
   data,
   parent,
@@ -513,7 +543,6 @@ function TaskOrganizationFields({
   task: Task | undefined
 }) {
   const fields = form.data
-  const selectedLabels = new Set(fields.labels)
 
   const labelsError = Object.keys(form.errors).find(
     (field) => field === "labels" || field.startsWith("labels."),
@@ -524,21 +553,45 @@ function TaskOrganizationFields({
     fields,
   )
 
+  const changeProject = useEventCallback((value: string) =>
+    form.setData({
+      ...fields,
+      project_id: value === "none" ? null : value,
+      section_id: null,
+    }),
+  )
+
+  const changeSection = useEventCallback((value: string) =>
+    form.setData("section_id", value === "none" ? null : value),
+  )
+
+  const changeStatus = useEventCallback((status: EditableStatus) =>
+    form.setData("status", status),
+  )
+
+  const changePriority = useEventCallback((value: string) =>
+    form.setData("priority", Number(value)),
+  )
+
+  const changeLabels = useEventCallback((labels: string[]) =>
+    form.setData("labels", labels),
+  )
+
+  const changeCompleted = useEventCallback((checked: boolean) =>
+    form.setData("completed", checked === true),
+  )
+
   return (
     <Box
       render={<section />}
       aria-labelledby="task-details"
       xstyle={styles.section}
     >
-      <Text
+      <Heading
         id="task-details"
-        role="heading"
-        aria-level={3}
-        size="small"
-        variant="label"
-      >
-        Organization
-      </Text>
+        render={<h3>Organization</h3>}
+        xstyle={styles.sectionLabel}
+      />
       {!parent && (
         <Box xstyle={styles.pair}>
           <Box xstyle={styles.field}>
@@ -547,13 +600,7 @@ function TaskOrganizationFields({
               id="task-project"
               error={form.errors.project_id ? "project_id" : undefined}
               value={String(fields.project_id ?? "none")}
-              onChange={(value) =>
-                form.setData({
-                  ...fields,
-                  project_id: value === "none" ? null : value,
-                  section_id: null,
-                })
-              }
+              onChange={changeProject}
               options={projectOptions}
             />
           </Box>
@@ -563,9 +610,7 @@ function TaskOrganizationFields({
               id="task-section"
               error={form.errors.section_id ? "section_id" : undefined}
               value={String(fields.section_id ?? "none")}
-              onChange={(value) =>
-                form.setData("section_id", value === "none" ? null : value)
-              }
+              onChange={changeSection}
               options={sectionOptions}
             />
           </Box>
@@ -575,7 +620,7 @@ function TaskOrganizationFields({
         <StatusField
           error={form.errors.status ? "status" : undefined}
           value={form.data.status}
-          onChange={(status) => form.setData("status", status)}
+          onChange={changeStatus}
         />
         <Box xstyle={styles.field}>
           <Label htmlFor="task-priority">Priority</Label>
@@ -583,27 +628,22 @@ function TaskOrganizationFields({
             id="task-priority"
             error={form.errors.priority ? "priority" : undefined}
             value={String(fields.priority)}
-            onChange={(value) => form.setData("priority", Number(value))}
+            onChange={changePriority}
             options={priorities}
           />
         </Box>
       </Box>
       <TaskLabels
         error={labelsError}
-        labels={data.labels.filter(
-          (label) =>
-            label.status !== "in_trash" || selectedLabels.has(label.id),
-        )}
+        labels={data.labels}
         selected={fields.labels}
-        onChange={(labels) => form.setData("labels", labels)}
+        onChange={changeLabels}
       />
       {task && (
         <Label>
           <Checkbox
             checked={fields.completed}
-            onCheckedChange={(checked) =>
-              form.setData("completed", checked === true)
-            }
+            onCheckedChange={changeCompleted}
           />{" "}
           Completed
         </Label>
@@ -633,12 +673,6 @@ export function TaskEditor({
   const form = useForm<TaskDraft>(draft)
   const fields = form.data
 
-  const children = task
-    ? data.tasks.filter(
-        (child) => child.parent_id === task.id && child.status !== "in_trash",
-      )
-    : []
-
   const parent = data.tasks.find(
     (candidate) =>
       candidate.id === fields.parent_id && candidate.status !== "in_trash",
@@ -667,7 +701,7 @@ export function TaskEditor({
     onSuccess: () => (parent ? onEditTask(parent) : onClose()),
   }
 
-  function save(event: SubmitEvent<HTMLFormElement>) {
+  const save = useEventCallback((event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (task) {
@@ -681,7 +715,24 @@ export function TaskEditor({
         },
       })
     }
-  }
+  })
+
+  const changeTitle = useEventCallback((event: ChangeEvent<HTMLInputElement>) =>
+    form.setData("title", event.target.value),
+  )
+
+  const changeDescription = useEventCallback(
+    (event: ChangeEvent<HTMLTextAreaElement>) =>
+      form.setData("description", event.target.value || null),
+  )
+
+  const addChild = useEventCallback(() => {
+    if (task) onAddChild(task)
+  })
+
+  const deleteTask = useEventCallback(() => {
+    if (task) form.delete(`${base}/tasks/${task.id}`, options)
+  })
 
   return (
     <WorkspaceDialog
@@ -703,7 +754,7 @@ export function TaskEditor({
               required
               maxLength={255}
               placeholder="What needs to get done?"
-              onChange={(event) => form.setData("title", event.target.value)}
+              onChange={changeTitle}
             />
           </Box>
           <Box xstyle={styles.field}>
@@ -713,9 +764,7 @@ export function TaskEditor({
               {...errorProps(form.errors, "description")}
               value={fields.description ?? ""}
               placeholder="Add details"
-              onChange={(event) =>
-                form.setData("description", event.target.value || null)
-              }
+              onChange={changeDescription}
             />
           </Box>
           <TaskOrganizationFields
@@ -727,9 +776,10 @@ export function TaskEditor({
           <TaskScheduleFields form={form} />
           {task && !parent && (
             <Subtasks
-              tasks={children}
+              tasks={data.tasks}
+              parentId={task.id}
               onEdit={onEditTask}
-              onAdd={() => onAddChild(task)}
+              onAdd={addChild}
             />
           )}
         </DialogPanel>
@@ -738,7 +788,7 @@ export function TaskEditor({
             <DeleteAction
               noun="task"
               busy={form.processing}
-              onDelete={() => form.delete(`${base}/tasks/${task.id}`, options)}
+              onDelete={deleteTask}
             />
           )}
           <Button type="button" variant="outline" onClick={onClose}>
@@ -806,12 +856,28 @@ export function NameEditor({
 
   const title = `${id ? "Edit" : "Add"} ${kind}`
 
-  function save(event: SubmitEvent<HTMLFormElement>) {
+  const save = useEventCallback((event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (id) form.patch(`${url}/${id}`, options)
     else form.post(url, options)
-  }
+  })
+
+  const changeName = useEventCallback((event: ChangeEvent<HTMLInputElement>) =>
+    form.setData("name", event.target.value),
+  )
+
+  const changeColor = useEventCallback((color: string) =>
+    form.setData("color", color),
+  )
+
+  const changeStatus = useEventCallback((status: EditableStatus) =>
+    form.setData("status", status),
+  )
+
+  const deleteEntry = useEventCallback(() =>
+    form.delete(`${url}/${id}`, options),
+  )
 
   return (
     <WorkspaceDialog title={title} initialFocus={nameInput} onClose={onClose}>
@@ -827,7 +893,7 @@ export function NameEditor({
               value={form.data.name}
               required
               maxLength={100}
-              onChange={(event) => form.setData("name", event.target.value)}
+              onChange={changeName}
             />
           </Box>
           <Box xstyle={hasColor ? styles.pair : styles.field}>
@@ -838,15 +904,15 @@ export function NameEditor({
                   id="entry-color"
                   error={form.errors.color ? "color" : undefined}
                   value={form.data.color ?? colors[0][0]}
-                  onChange={(color) => form.setData("color", color)}
-                  options={colors.map(([value, label]) => ({ value, label }))}
+                  onChange={changeColor}
+                  options={colorOptions}
                 />
               </Box>
             )}
             <StatusField
               error={form.errors.status ? "status" : undefined}
               value={form.data.status}
-              onChange={(status) => form.setData("status", status)}
+              onChange={changeStatus}
             />
           </Box>
           {id && trashNote && (
@@ -860,7 +926,7 @@ export function NameEditor({
             <DeleteAction
               noun={kind}
               busy={form.processing}
-              onDelete={() => form.delete(`${url}/${id}`, options)}
+              onDelete={deleteEntry}
             />
           )}
           <Button type="button" variant="outline" onClick={onClose}>
@@ -896,6 +962,19 @@ export function SearchDialog({
       )
     : []
 
+  const changeQuery = useEventCallback((event: ChangeEvent<HTMLInputElement>) =>
+    setQuery(event.target.value),
+  )
+
+  const editResult = useEventCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { value } = event.currentTarget
+      const task = results.find((item) => item.id === value)
+
+      if (task) onEdit(task)
+    },
+  )
+
   return (
     <WorkspaceDialog
       title="Search tasks"
@@ -907,21 +986,21 @@ export function SearchDialog({
           ref={queryInput}
           aria-label="Search tasks by name or description"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={changeQuery}
           placeholder="Search by name or description"
         />
-        <Text
-          role="status"
-          tone="muted"
-          size="small"
-          xstyle={results.length === 0 ? styles.emptyResults : undefined}
+        <output
+          {...stylex.props(
+            styles.status,
+            results.length === 0 ? styles.emptyResults : undefined,
+          )}
         >
           {!clean
             ? "Enter a task name or words from its description."
             : results.length === 0
               ? "No matching tasks."
               : `${results.length} ${results.length === 1 ? "task" : "tasks"} found`}
-        </Text>
+        </output>
         {results.length > 0 && (
           <Box
             render={<ul />}
@@ -935,7 +1014,8 @@ export function SearchDialog({
                   variant="ghost"
                   size="sm"
                   xstyle={styles.result}
-                  onClick={() => onEdit(task)}
+                  value={task.id}
+                  onClick={editResult}
                 >
                   <Box render={<span />} xstyle={styles.resultTitle}>
                     {task.title}
@@ -952,5 +1032,31 @@ export function SearchDialog({
         )}
       </DialogPanel>
     </WorkspaceDialog>
+  )
+}
+
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
+]
+
+const colorOptions = colors.map(([value, label]) => ({ value, label }))
+
+export function TaskLabel({
+  label,
+  checked,
+  onToggle,
+}: {
+  label: WorkspaceData["labels"][number]
+  checked: boolean
+  onToggle: (id: string, checked: boolean) => void
+}) {
+  const change = useEventCallback((next: boolean) => onToggle(label.id, next))
+
+  return (
+    <Label xstyle={styles.wrap}>
+      <Checkbox checked={checked} onCheckedChange={change} />
+      {label.name}
+    </Label>
   )
 }
