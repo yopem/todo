@@ -24,6 +24,7 @@ import { Heading } from "@/components/ui/heading"
 import { HStack } from "@/components/ui/hstack"
 import { Text } from "@/components/ui/text"
 import { useBrowserReady } from "@/hooks/use-browser-ready"
+import { trackEvent } from "@/lib/analytics"
 import { styles } from "@/workspace/app.styles"
 import {
   addDays,
@@ -497,6 +498,11 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
     router.patch(`${base}/tasks/${task.id}`, changes, {
       preserveScroll: true,
       onStart: () => setBusy(true),
+      onSuccess: () => {
+        if (!task.completed && changes.completed === true) {
+          trackEvent("task_completed")
+        }
+      },
       onError: () => setMutationError(true),
       onFinish: () => setBusy(false),
     })

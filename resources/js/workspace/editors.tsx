@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select"
 import { Text } from "@/components/ui/text"
 import { Textarea } from "@/components/ui/textarea"
+import { trackEvent } from "@/lib/analytics"
 
 import {
   colors,
@@ -669,8 +670,17 @@ export function TaskEditor({
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (task) form.patch(`${base}/tasks/${task.id}`, options)
-    else form.post(`${base}/tasks`, options)
+    if (task) {
+      form.patch(`${base}/tasks/${task.id}`, options)
+    } else {
+      form.post(`${base}/tasks`, {
+        ...options,
+        onSuccess: () => {
+          trackEvent("task_created")
+          options.onSuccess()
+        },
+      })
+    }
   }
 
   return (
