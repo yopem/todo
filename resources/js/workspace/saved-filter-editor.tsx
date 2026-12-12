@@ -29,13 +29,17 @@ export function SavedFilterEditor({
   const [name, setName] = useState(filter?.name ?? "")
   const [query, setQuery] = useState(filter?.query ?? "")
   const [error, setError] = useState("")
+  const [invalidField, setInvalidField] = useState<"name" | "query">()
+  const queryInput = useRef<HTMLInputElement>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (!name.trim()) {
+      setInvalidField("name")
       setError("Enter a name.")
+      nameInput.current?.focus()
 
       return
     }
@@ -43,10 +47,14 @@ export function SavedFilterEditor({
     const result = compileSavedFilter(query)
 
     if (!result.ok) {
+      setInvalidField("query")
       setError(result.error)
+      queryInput.current?.focus()
 
       return
     }
+
+    setInvalidField(undefined)
 
     const saved = onSave({
       id: filter?.id ?? `filter:${crypto.randomUUID()}`,
@@ -66,6 +74,8 @@ export function SavedFilterEditor({
       return
     }
 
+    setInvalidField(undefined)
+
     if (!onDelete(filter)) setError("Could not delete the filter.")
   }
 
@@ -78,7 +88,7 @@ export function SavedFilterEditor({
       <form onSubmit={save} {...stylex.props(styles.form)}>
         <DialogPanel xstyle={styles.fields}>
           {error && (
-            <Text role="alert" xstyle={styles.errors}>
+            <Text id="filter-error" role="alert" xstyle={styles.errors}>
               {error}
             </Text>
           )}
@@ -86,6 +96,10 @@ export function SavedFilterEditor({
             <Label htmlFor="filter-name">Name</Label>
             <Input
               id="filter-name"
+              aria-invalid={invalidField === "name" || undefined}
+              aria-describedby={
+                invalidField === "name" ? "filter-error" : undefined
+              }
               ref={nameInput}
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -97,7 +111,13 @@ export function SavedFilterEditor({
             <Label htmlFor="filter-query">Query</Label>
             <Input
               id="filter-query"
-              aria-describedby="filter-query-help filter-query-example"
+              ref={queryInput}
+              aria-invalid={invalidField === "query" || undefined}
+              aria-describedby={
+                invalidField === "query"
+                  ? "filter-query-help filter-query-example filter-error"
+                  : "filter-query-help filter-query-example"
+              }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               required
