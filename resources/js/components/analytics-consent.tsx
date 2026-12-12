@@ -38,32 +38,29 @@ export function AnalyticsConsent() {
             our <a href={analyticsPrivacyUrl}>privacy notice</a>.
           </Text>
           <HStack>
-            <Button onClick={() => setAnalyticsChoice("accepted")}>
-              Allow analytics
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setAnalyticsChoice("rejected")}
-            >
+            <Button onClick={acceptAnalytics}>Allow analytics</Button>
+            <Button variant="outline" onClick={rejectAnalytics}>
               Reject analytics
             </Button>
           </HStack>
         </>
       ) : choice === "accepted" ? (
-        <Button
-          variant="outline"
-          onClick={() => setAnalyticsChoice("rejected")}
-        >
+        <Button variant="outline" onClick={rejectAnalytics}>
           Withdraw analytics consent
         </Button>
       ) : (
-        <Button
-          variant="outline"
-          onClick={() => setAnalyticsChoice("accepted")}
-        >
+        <Button variant="outline" onClick={acceptAnalytics}>
           Allow analytics
         </Button>
       )}
     </Box>
   )
+}
+
+function acceptAnalytics() {
+  setAnalyticsChoice("accepted")
+}
+
+function rejectAnalytics() {
+  setAnalyticsChoice("rejected")
 }
