@@ -1,6 +1,12 @@
 import { Link, router } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
-import { LayoutGrid, LogOut, Monitor, UserRound, Users } from "lucide-react"
+import {
+  LayoutGridIcon,
+  LogOutIcon,
+  MonitorIcon,
+  UserRoundIcon,
+  UsersIcon,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -20,6 +26,7 @@ import {
   menuSlotStyles,
 } from "@/components/ui/menu"
 import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 import { useTheme } from "@/themes/theme-provider"
 
 const styles = stylex.create({
@@ -40,13 +47,19 @@ export function UserMenu({
   const { theme, setTheme } = useTheme()
   const { className: iconClassName } = stylex.props(menuSlotStyles.icon)
 
+  const selectSystem = useEventCallback(() => setTheme("system"))
+
+  const selectLight = useEventCallback(() => setTheme("light"))
+
+  const selectDark = useEventCallback(() => setTheme("dark"))
+
   return (
     <Menu>
       <MenuTrigger
         aria-label="User menu"
         render={<Button size="icon" variant="ghost" />}
       >
-        <UserRound size={16} aria-hidden="true" />
+        <UserRoundIcon size={16} aria-hidden="true" />
       </MenuTrigger>
       <MenuPopup align="end" sideOffset={4} xstyle={styles.panel}>
         <MenuGroup>
@@ -62,31 +75,28 @@ export function UserMenu({
           </MenuGroupLabel>
           <MenuSeparator />
           <MenuLinkItem render={<Link href="/workspaces" />}>
-            <LayoutGrid className={iconClassName} aria-hidden="true" />{" "}
+            <LayoutGridIcon className={iconClassName} aria-hidden="true" />{" "}
             Workspaces
           </MenuLinkItem>
           {onMembers && (
             <MenuItem onClick={onMembers}>
-              <Users className={iconClassName} aria-hidden="true" /> Members
+              <UsersIcon className={iconClassName} aria-hidden="true" /> Members
             </MenuItem>
           )}
           <MenuSub>
             <MenuSubTrigger>
-              <Monitor className={iconClassName} aria-hidden="true" />{" "}
+              <MonitorIcon className={iconClassName} aria-hidden="true" />{" "}
               Appearance
             </MenuSubTrigger>
             <MenuSubPopup>
               <MenuRadioGroup aria-label="Theme" value={theme}>
-                <MenuRadioItem
-                  value="system"
-                  onClick={() => setTheme("system")}
-                >
+                <MenuRadioItem value="system" onClick={selectSystem}>
                   System
                 </MenuRadioItem>
-                <MenuRadioItem value="light" onClick={() => setTheme("light")}>
+                <MenuRadioItem value="light" onClick={selectLight}>
                   Light
                 </MenuRadioItem>
-                <MenuRadioItem value="dark" onClick={() => setTheme("dark")}>
+                <MenuRadioItem value="dark" onClick={selectDark}>
                   Dark
                 </MenuRadioItem>
               </MenuRadioGroup>
@@ -96,12 +106,17 @@ export function UserMenu({
         {authEnabled && (
           <>
             <MenuSeparator />
-            <MenuItem onClick={() => router.post("/auth/logout")}>
-              <LogOut className={iconClassName} aria-hidden="true" /> Log out
+            <MenuItem onClick={signOut}>
+              <LogOutIcon className={iconClassName} aria-hidden="true" /> Log
+              out
             </MenuItem>
           </>
         )}
       </MenuPopup>
     </Menu>
   )
+}
+
+function signOut() {
+  router.post("/auth/logout")
 }
