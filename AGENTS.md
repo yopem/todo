@@ -90,6 +90,15 @@
   If none exists, propose one small existing workflow for review; do not
   refactor unrelated code to create an example.
 
+## Shared starter changes
+
+- Use Ledger as the source for common changes. Keep each shared change in
+  a separate commit. Test it in each app before you record the new base.
+- Keep app names, routes, access rules, event lists, and data migrations
+  local to each app. Do not copy a whole application over another one.
+- For a fix from another app, first remove its product-specific behavior.
+  Apply the common fix to Ledger, then review it in each consumer.
+
 ## General scope
 
 - These instructions define a reusable stack, not a product specification.
@@ -132,7 +141,7 @@
   Use the Rust `image` crate for requested image processing.
 - Keep AI and payments server-only. Verify provider SDKs or HTTP contracts
   before use. Use hosted checkout and never collect card data.
-- Use one client analytics module for Google Analytics 4 and Umami.
+- Send consented events to one same-origin analytics endpoint.
 
 ### Validation and build tools
 
@@ -166,7 +175,8 @@
 - Use caret ranges (for example, `^1.2.3`) for registry dependencies in
   `package.json`. Do not pin them to exact versions.
   Commit lockfiles to record exact resolved versions for reproducible builds.
-- Use caret ranges for crate dependencies in `Cargo.toml` too.
+- Use caret ranges for crates in `Cargo.toml`. Cargo uses caret ranges
+  by default. Keep exact versions for runtime tools and container images.
 
 ### Configuration ownership
 
@@ -793,28 +803,17 @@ Use the private [`yopem/resources`](https://github.com/yopem/resources) reposito
 
 ### Analytics
 
-- Use Google Analytics 4 and Umami through one analytics module in the web
-  app. Do not call `gtag` or `umami` from components.
-- Configure both providers through `.env` and the public client config:
-  `PUBLIC_ANALYTICS_ENABLED`, `PUBLIC_GA_MEASUREMENT_ID`,
-  `PUBLIC_UMAMI_SCRIPT_URL`, and `PUBLIC_UMAMI_WEBSITE_ID`. Configure Vite's
-  `envPrefix` as `PUBLIC_`. Expose only public values with this prefix. These
-  IDs are public, not secrets.
-- Load a provider only when its ID is present and analytics is enabled. Do not
-  fail the app when a value is absent. Disable analytics in tests and local
-  development unless explicitly enabled.
-- Set Google Analytics Consent Mode defaults to denied before loading the tag.
-  Load Google Analytics only after consent where law or policy requires it,
-  then update consent from the choice. Umami is cookieless by default, but
-  disclose it in the privacy policy.
-- Track a small, documented event taxonomy. Use stable names and a typed
-  `trackEvent` helper. Track page views from one Inertia navigation subscription, not from every
-  component.
-- Never send names, emails, user IDs, tokens, payment data, free-text input, or
-  URLs with query strings. Use opaque IDs only when necessary.
-- Allow approved analytics origins in the CSP. Do not cache analytics
-  scripts in the service worker. Keep analytics for web only unless the
-  project explicitly requests another target.
+- Keep analytics off by default. Send events to `/analytics/events` only
+  after consent. Let visitors reject or withdraw consent. Do not load
+  provider scripts in the browser.
+- Set `PUBLIC_ANALYTICS_ENABLED` and `PUBLIC_ANALYTICS_PRIVACY_URL` for the
+  build and server. Use an HTTPS privacy notice. Set `PUBLIC_GA_MEASUREMENT_ID`
+  for Google Analytics 4. For Umami Cloud, set `PUBLIC_UMAMI_SCRIPT_URL` and
+  `PUBLIC_UMAMI_WEBSITE_ID`. Keep `GA_MEASUREMENT_PROTOCOL_SECRET` on the
+  server. Never put it in a build argument or a browser bundle.
+- Validate event names and fields on the server. Use a fixed list for each
+  app. Do not send personal data, free text, query strings, or referrers.
+  Keep provider requests on the server. Do not cache analytics requests.
 
 ## Payments
 
