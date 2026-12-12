@@ -97,15 +97,47 @@ function FieldErrors({
 
   return (
     messages.length > 0 && (
-      <Box render={<ul />} role="alert" xstyle={styles.errors}>
+      <Box
+        render={<ul />}
+        role="alert"
+        tabIndex={-1}
+        id="editor-errors"
+        xstyle={styles.errors}
+      >
         {messages.map(([field, message]) => (
-          <Box render={<li />} key={field}>
+          <Box render={<li />} key={field} id={`editor-error-${field}`}>
             {message}
           </Box>
         ))}
       </Box>
     )
   )
+}
+
+function errorProps(errors: Record<string, string | undefined>, field: string) {
+  return errors[field]
+    ? {
+        "aria-invalid": true as const,
+        "aria-describedby": `editor-error-${field}`,
+      }
+    : {}
+}
+
+function focusError(
+  errors: Record<string, string | undefined>,
+  fields: Record<string, string>,
+) {
+  const first = Object.keys(fields).find((field) =>
+    Object.keys(errors).some(
+      (key) => key === field || key.startsWith(`${field}.`),
+    ),
+  )
+
+  const target = first ? document.getElementById(fields[first]) : null
+
+  if (target instanceof HTMLElement && !target.matches(":disabled"))
+    target.focus()
+  else document.getElementById("editor-errors")?.focus()
 }
 
 function DeleteAction({
@@ -137,7 +169,9 @@ function DeleteAction({
 function StatusField({
   value,
   onChange,
+  error,
 }: {
+  error?: string
   value: EditableStatus
   onChange: (status: EditableStatus) => void
 }) {
@@ -146,6 +180,7 @@ function StatusField({
       <Label htmlFor="resource-status">Status</Label>
       <Choice
         id="resource-status"
+        error={error}
         value={value}
         onChange={(status) => onChange(status === "draft" ? "draft" : "active")}
         options={[
@@ -169,8 +204,10 @@ function Choice({
   value,
   onChange,
   options,
+  error,
 }: {
   id: string
+  error?: string
   value: string
   onChange: (value: string) => void
   options: readonly { value: string; label: string }[]
@@ -185,7 +222,11 @@ function Choice({
         if (selected) onChange(selected.value)
       }}
     >
-      <SelectTrigger id={id}>
+      <SelectTrigger
+        id={id}
+        {...errorProps({ field: error }, "field")}
+        aria-describedby={error ? `editor-error-${error}` : undefined}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectPopup>
@@ -203,7 +244,9 @@ export function TaskLabels({
   labels,
   selected,
   onChange,
+  error,
 }: {
+  error?: string
   labels: WorkspaceData["labels"]
   selected: string[]
   onChange: (labels: string[]) => void
@@ -213,7 +256,13 @@ export function TaskLabels({
   const selectedIds = new Set(selected)
 
   return (
-    <fieldset {...stylex.props(styles.labels)}>
+    <fieldset
+      id="task-labels"
+      tabIndex={-1}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={error ? `editor-error-${error}` : undefined}
+      {...stylex.props(styles.labels)}
+    >
       <legend>Labels</legend>
       <Box xstyle={styles.checks}>
         {labels.map((label) => (
@@ -312,6 +361,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
           <Label htmlFor="task-date">Date</Label>
           <Input
             id="task-date"
+            {...errorProps(form.errors, "due_date")}
             type="date"
             value={fields.due_date ?? ""}
             onChange={(event) => {
@@ -331,6 +381,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
           <Label htmlFor="task-time">Time</Label>
           <Input
             id="task-time"
+            {...errorProps(form.errors, "due_time")}
             type="time"
             disabled={!fields.due_date}
             value={fields.due_time?.slice(0, 5) ?? ""}
@@ -353,6 +404,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
             <Label htmlFor="task-duration">Duration (minutes)</Label>
             <Input
               id="task-duration"
+              {...errorProps(form.errors, "duration_minutes")}
               type="number"
               min={1}
               max={1440}
@@ -372,6 +424,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
             </Label>
             <Input
               id="task-reminder"
+              {...errorProps(form.errors, "reminder_minutes")}
               type="number"
               min={0}
               max={10080}
@@ -393,6 +446,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
           <Label htmlFor="task-recurrence">Repeat</Label>
           <Choice
             id="task-recurrence"
+            error={form.errors.recurrence ? "recurrence" : undefined}
             value={fields.recurrence ?? "none"}
             onChange={(value) => {
               const option = recurrenceOptions.find(
@@ -413,39 +467,7 @@ function TaskScheduleFields({ form }: { form: InertiaFormProps<TaskDraft> }) {
   )
 }
 
-export function TaskEditor({
-  base,
-  task,
-  draft,
-  data,
-  onClose,
-  onAddChild,
-  onEditTask,
-}: {
-  base: string
-  task?: Task
-  draft: TaskDraft
-  data: WorkspaceData
-  onClose: () => void
-  onAddChild: (parent: Task) => void
-  onEditTask: (task: Task) => void
-}) {
-  const titleInput = useRef<HTMLInputElement>(null)
-  const form = useForm<TaskDraft>(draft)
-  const fields = form.data
-  const selectedLabels = new Set(fields.labels)
-
-  const children = task
-    ? data.tasks.filter(
-        (child) => child.parent_id === task.id && child.status !== "in_trash",
-      )
-    : []
-
-  const parent = data.tasks.find(
-    (candidate) =>
-      candidate.id === fields.parent_id && candidate.status !== "in_trash",
-  )
-
+function taskChoices(data: WorkspaceData, fields: TaskDraft) {
   const projectOptions = [
     { value: "none", label: "Inbox" },
     ...data.projects
@@ -475,8 +497,172 @@ export function TaskEditor({
     label: priority === 4 ? "P4 · Normal" : `P${priority}`,
   }))
 
+  return { projectOptions, sectionOptions, priorities }
+}
+
+function TaskOrganizationFields({
+  form,
+  data,
+  parent,
+  task,
+}: {
+  form: InertiaFormProps<TaskDraft>
+  data: WorkspaceData
+  parent: Task | undefined
+  task: Task | undefined
+}) {
+  const fields = form.data
+  const selectedLabels = new Set(fields.labels)
+
+  const labelsError = Object.keys(form.errors).find(
+    (field) => field === "labels" || field.startsWith("labels."),
+  )
+
+  const { projectOptions, sectionOptions, priorities } = taskChoices(
+    data,
+    fields,
+  )
+
+  return (
+    <Box
+      render={<section />}
+      aria-labelledby="task-details"
+      xstyle={styles.section}
+    >
+      <Text
+        id="task-details"
+        role="heading"
+        aria-level={3}
+        size="small"
+        variant="label"
+      >
+        Organization
+      </Text>
+      {!parent && (
+        <Box xstyle={styles.pair}>
+          <Box xstyle={styles.field}>
+            <Label htmlFor="task-project">Project</Label>
+            <Choice
+              id="task-project"
+              error={form.errors.project_id ? "project_id" : undefined}
+              value={String(fields.project_id ?? "none")}
+              onChange={(value) =>
+                form.setData({
+                  ...fields,
+                  project_id: value === "none" ? null : value,
+                  section_id: null,
+                })
+              }
+              options={projectOptions}
+            />
+          </Box>
+          <Box xstyle={styles.field}>
+            <Label htmlFor="task-section">Section</Label>
+            <Choice
+              id="task-section"
+              error={form.errors.section_id ? "section_id" : undefined}
+              value={String(fields.section_id ?? "none")}
+              onChange={(value) =>
+                form.setData("section_id", value === "none" ? null : value)
+              }
+              options={sectionOptions}
+            />
+          </Box>
+        </Box>
+      )}
+      <Box xstyle={styles.pair}>
+        <StatusField
+          error={form.errors.status ? "status" : undefined}
+          value={form.data.status}
+          onChange={(status) => form.setData("status", status)}
+        />
+        <Box xstyle={styles.field}>
+          <Label htmlFor="task-priority">Priority</Label>
+          <Choice
+            id="task-priority"
+            error={form.errors.priority ? "priority" : undefined}
+            value={String(fields.priority)}
+            onChange={(value) => form.setData("priority", Number(value))}
+            options={priorities}
+          />
+        </Box>
+      </Box>
+      <TaskLabels
+        error={labelsError}
+        labels={data.labels.filter(
+          (label) =>
+            label.status !== "in_trash" || selectedLabels.has(label.id),
+        )}
+        selected={fields.labels}
+        onChange={(labels) => form.setData("labels", labels)}
+      />
+      {task && (
+        <Label>
+          <Checkbox
+            checked={fields.completed}
+            onCheckedChange={(checked) =>
+              form.setData("completed", checked === true)
+            }
+          />{" "}
+          Completed
+        </Label>
+      )}
+    </Box>
+  )
+}
+
+export function TaskEditor({
+  base,
+  task,
+  draft,
+  data,
+  onClose,
+  onAddChild,
+  onEditTask,
+}: {
+  base: string
+  task?: Task
+  draft: TaskDraft
+  data: WorkspaceData
+  onClose: () => void
+  onAddChild: (parent: Task) => void
+  onEditTask: (task: Task) => void
+}) {
+  const titleInput = useRef<HTMLInputElement>(null)
+  const form = useForm<TaskDraft>(draft)
+  const fields = form.data
+
+  const children = task
+    ? data.tasks.filter(
+        (child) => child.parent_id === task.id && child.status !== "in_trash",
+      )
+    : []
+
+  const parent = data.tasks.find(
+    (candidate) =>
+      candidate.id === fields.parent_id && candidate.status !== "in_trash",
+  )
+
   const options = {
     preserveScroll: true,
+    onError: (errors: Record<string, string>) => {
+      requestAnimationFrame(() =>
+        focusError(errors, {
+          title: "task-title",
+          description: "task-description",
+          project_id: "task-project",
+          section_id: "task-section",
+          status: "resource-status",
+          priority: "task-priority",
+          labels: "task-labels",
+          due_date: "task-date",
+          due_time: "task-time",
+          duration_minutes: "task-duration",
+          reminder_minutes: "task-reminder",
+          recurrence: "task-recurrence",
+        }),
+      )
+    },
     onSuccess: () => (parent ? onEditTask(parent) : onClose()),
   }
 
@@ -501,6 +687,7 @@ export function TaskEditor({
             <Label htmlFor="task-title">Task name</Label>
             <Input
               id="task-title"
+              {...errorProps(form.errors, "title")}
               ref={titleInput}
               value={fields.title}
               required
@@ -513,6 +700,7 @@ export function TaskEditor({
             <Label htmlFor="task-description">Description</Label>
             <Textarea
               id="task-description"
+              {...errorProps(form.errors, "description")}
               value={fields.description ?? ""}
               placeholder="Add details"
               onChange={(event) =>
@@ -520,88 +708,12 @@ export function TaskEditor({
               }
             />
           </Box>
-          <Box
-            render={<section />}
-            aria-labelledby="task-details"
-            xstyle={styles.section}
-          >
-            <Text
-              id="task-details"
-              role="heading"
-              aria-level={3}
-              size="small"
-              variant="label"
-            >
-              Organization
-            </Text>
-            {!parent && (
-              <Box xstyle={styles.pair}>
-                <Box xstyle={styles.field}>
-                  <Label htmlFor="task-project">Project</Label>
-                  <Choice
-                    id="task-project"
-                    value={String(fields.project_id ?? "none")}
-                    onChange={(value) =>
-                      form.setData({
-                        ...fields,
-                        project_id: value === "none" ? null : value,
-                        section_id: null,
-                      })
-                    }
-                    options={projectOptions}
-                  />
-                </Box>
-                <Box xstyle={styles.field}>
-                  <Label htmlFor="task-section">Section</Label>
-                  <Choice
-                    id="task-section"
-                    value={String(fields.section_id ?? "none")}
-                    onChange={(value) =>
-                      form.setData(
-                        "section_id",
-                        value === "none" ? null : value,
-                      )
-                    }
-                    options={sectionOptions}
-                  />
-                </Box>
-              </Box>
-            )}
-            <Box xstyle={styles.pair}>
-              <StatusField
-                value={form.data.status}
-                onChange={(status) => form.setData("status", status)}
-              />
-              <Box xstyle={styles.field}>
-                <Label htmlFor="task-priority">Priority</Label>
-                <Choice
-                  id="task-priority"
-                  value={String(fields.priority)}
-                  onChange={(value) => form.setData("priority", Number(value))}
-                  options={priorities}
-                />
-              </Box>
-            </Box>
-            <TaskLabels
-              labels={data.labels.filter(
-                (label) =>
-                  label.status !== "in_trash" || selectedLabels.has(label.id),
-              )}
-              selected={fields.labels}
-              onChange={(labels) => form.setData("labels", labels)}
-            />
-            {task && (
-              <Label>
-                <Checkbox
-                  checked={fields.completed}
-                  onCheckedChange={(checked) =>
-                    form.setData("completed", checked === true)
-                  }
-                />{" "}
-                Completed
-              </Label>
-            )}
-          </Box>
+          <TaskOrganizationFields
+            form={form}
+            data={data}
+            parent={parent}
+            task={task}
+          />
           <TaskScheduleFields form={form} />
           {task && !parent && (
             <Subtasks
@@ -667,7 +779,21 @@ export function NameEditor({
   }>(entryFormDefaults(entry))
 
   const url = `${base}/${kind}s`
-  const options = { preserveScroll: true, onSuccess: onClose }
+
+  const options = {
+    preserveScroll: true,
+    onSuccess: onClose,
+    onError: (errors: Record<string, string>) => {
+      requestAnimationFrame(() =>
+        focusError(errors, {
+          name: "entry-name",
+          color: "entry-color",
+          status: "resource-status",
+        }),
+      )
+    },
+  }
+
   const title = `${id ? "Edit" : "Add"} ${kind}`
 
   function save(event: SubmitEvent<HTMLFormElement>) {
@@ -686,6 +812,7 @@ export function NameEditor({
             <Label htmlFor="entry-name">Name</Label>
             <Input
               id="entry-name"
+              {...errorProps(form.errors, "name")}
               ref={nameInput}
               value={form.data.name}
               required
@@ -699,6 +826,7 @@ export function NameEditor({
                 <Label htmlFor="entry-color">Color</Label>
                 <Choice
                   id="entry-color"
+                  error={form.errors.color ? "color" : undefined}
                   value={form.data.color ?? colors[0][0]}
                   onChange={(color) => form.setData("color", color)}
                   options={colors.map(([value, label]) => ({ value, label }))}
@@ -706,6 +834,7 @@ export function NameEditor({
               </Box>
             )}
             <StatusField
+              error={form.errors.status ? "status" : undefined}
               value={form.data.status}
               onChange={(status) => form.setData("status", status)}
             />
