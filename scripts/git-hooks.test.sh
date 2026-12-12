@@ -44,6 +44,6 @@ printf '(delete) %s refs/heads/old %s\n' "$zero" "$tip" | bash "$hook" pre-push 
 git tag -a v1 -m test
 tag=$(git rev-parse v1)
 printf 'refs/tags/v1 %s refs/tags/v1 %s\nrefs/heads/main %s refs/heads/main %s\n' "$tag" "$zero" "$tip" "$zero" | bash "$hook" pre-push other example:origin
-[[ $(wc -l < "$HOOK_TEST_LOG") -eq 5 ]]
+[[ $(wc -l < "$HOOK_TEST_LOG") -eq 6 ]]
 [[ $(< value.txt) == unstaged && $(git show :value.txt) == staged && $(< untracked.txt) == untracked ]]
 printf 'Focused hook tests passed\n'

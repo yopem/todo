@@ -13,7 +13,7 @@ report_files() {
 
 check_snapshot() (
   local tree=$1 temporary snapshot name path
-  temporary=$(mktemp -d "${TMPDIR:-/tmp}/todo-git-hooks.XXXXXXXX")
+  temporary=$(mktemp -d "${TMPDIR:-/tmp}/git-hooks.XXXXXXXX")
   trap 'rm -rf "$temporary"' EXIT
   snapshot=$temporary/snapshot
   mkdir "$snapshot"
@@ -33,14 +33,15 @@ check_snapshot() (
     [[ $name != GIT_* ]] || unset "$name"
   done < <(env)
   export LEFTHOOK=0
-  for name in install check types fmt clippy; do
+  for name in install check types fmt cargo-check clippy; do
     printf 'Checking %s: %s\n' "$tree" "$name"
     case "$name" in
       install) vp install --frozen-lockfile ;;
       check) vp run check ;;
       types) vp run types:check ;;
       fmt) cargo fmt -- --check ;;
-      clippy) cargo clippy --all-targets --locked ;;
+      cargo-check) cargo check --all-targets --locked ;;
+      clippy) cargo clippy --all-targets --locked -- -D warnings ;;
     esac
   done
 )
