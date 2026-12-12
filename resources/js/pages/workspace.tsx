@@ -73,12 +73,15 @@ import { UserMenu } from "@/workspace/user-menu"
 import { WorkspaceMembers, type Member } from "@/workspace/workspace-members"
 
 const mobileNavigation = "(max-width: 720px)"
+
 let previousWorkspacePath: string | undefined
 
 function focusWorkspaceHeading(heading: HTMLHeadingElement, url: string) {
   const path = new URL(url, window.location.origin).pathname
+
   const changed =
     previousWorkspacePath !== undefined && previousWorkspacePath !== path
+
   previousWorkspacePath = path
 
   if (changed) heading.focus()
