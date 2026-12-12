@@ -5,9 +5,11 @@ import { Badge } from "@/components/ui/badge"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import { DialogFooter, DialogPanel } from "@/components/ui/dialog"
+import { Heading } from "@/components/ui/heading"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 
 import { styles } from "./editor.styles"
 import { WorkspaceDialog } from "./editors"
@@ -30,6 +32,8 @@ export function WorkspaceMembers({
 }) {
   const [removalError, setRemovalError] = useState("")
   const emailInput = useRef<HTMLInputElement>(null)
+
+  const focusEmail = useEventCallback(() => emailInput.current?.focus())
 
   return (
     <WorkspaceDialog title="Members" onClose={onClose}>
@@ -62,43 +66,11 @@ export function WorkspaceMembers({
                 </Text>
               </Box>
               {member.role !== "owner" && (
-                <Form
-                  action={`${base}/members/${member.userId}`}
-                  method="delete"
-                  options={{ preserveScroll: true }}
-                  onStart={() => setRemovalError("")}
-                  onError={() =>
-                    setRemovalError(
-                      `Could not remove ${member.email}. Try again.`,
-                    )
-                  }
-                  onHttpException={() => {
-                    setRemovalError(
-                      `Could not remove ${member.email}. Try again.`,
-                    )
-
-                    return false
-                  }}
-                  onNetworkError={() => {
-                    setRemovalError(
-                      `Could not remove ${member.email}. Try again.`,
-                    )
-
-                    return false
-                  }}
-                >
-                  {({ processing }) => (
-                    <Button
-                      type="submit"
-                      size="sm"
-                      variant="destructive-outline"
-                      disabled={processing}
-                      aria-label={`Remove ${member.email}`}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </Form>
+                <RemoveMember
+                  base={base}
+                  member={member}
+                  setRemovalError={setRemovalError}
+                />
               )}
             </Box>
           ))}
@@ -108,20 +80,16 @@ export function WorkspaceMembers({
           aria-labelledby="add-member-heading"
           xstyle={styles.section}
         >
-          <Text
+          <Heading
             id="add-member-heading"
-            role="heading"
-            aria-level={3}
-            size="small"
-            variant="label"
-          >
-            Add a member
-          </Text>
+            render={<h3>Add a member</h3>}
+            xstyle={styles.sectionLabel}
+          />
           <Form
             action={`${base}/members`}
             method="post"
-            options={{ preserveScroll: true }}
-            onError={() => emailInput.current?.focus()}
+            options={memberOptions}
+            onError={focusEmail}
             resetOnSuccess
           >
             {({ errors, processing }) => (
@@ -168,5 +136,49 @@ export function WorkspaceMembers({
         </Button>
       </DialogFooter>
     </WorkspaceDialog>
+  )
+}
+
+const memberOptions = { preserveScroll: true }
+
+export function RemoveMember({
+  base,
+  member,
+  setRemovalError,
+}: {
+  base: string
+  member: Member
+  setRemovalError: (message: string) => void
+}) {
+  const clearError = useEventCallback(() => setRemovalError(""))
+
+  const reportError = useEventCallback(() => {
+    setRemovalError(`Could not remove ${member.email}. Try again.`)
+
+    return false
+  })
+
+  return (
+    <Form
+      action={`${base}/members/${member.userId}`}
+      method="delete"
+      options={memberOptions}
+      onStart={clearError}
+      onError={reportError}
+      onHttpException={reportError}
+      onNetworkError={reportError}
+    >
+      {({ processing }) => (
+        <Button
+          type="submit"
+          size="sm"
+          variant="destructive-outline"
+          disabled={processing}
+          aria-label={`Remove ${member.email}`}
+        >
+          Remove
+        </Button>
+      )}
+    </Form>
   )
 }
