@@ -18,22 +18,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
       - name: Install pinned Rust toolchain
         run: rustup toolchain install --no-self-update
-
       - name: Install cargo-audit
         run:
           cargo install cargo-audit --version 0.23.0 --locked
           --no-default-features --root "$RUNNER_TEMP/cargo-audit"
-
       - name: Audit dependencies
-        # Todo verifies RSA signatures with public keys. It does not use RSA private keys.
-        # Remove this exception when OpenID Connect uses a patched RSA release.
+        # OIDC verifies RSA signatures with public keys, not private keys.
+        # Remove this exception when RSA is patched.
         run:
           '"$RUNNER_TEMP/cargo-audit/bin/cargo-audit" audit --ignore
           RUSTSEC-2023-0071'
-
   rust:
     name: Rust
     runs-on: ubuntu-latest
@@ -90,17 +86,16 @@ jobs:
 
       - name: Audit dependencies
         run: pnpm audit --audit-level high
-
       - name: Typecheck
         run: vp run types:check
 
       - name: Lint and format
-        run: vp check
+        run: vp run check
 
-      - name: Scan React source
+      - name: Check React source
         run: vp run react:check
 
-      - name: Build client and SSR assets
+      - name: Build browser and SSR assets
         run: vp run build:ssr
   docker:
     name: Docker
@@ -110,4 +105,4 @@ jobs:
       - name: Test entrypoint
         run: bash tests/docker-entrypoint.sh
       - name: Build production image
-        run: docker build --target production -t todo:ci .
+        run: docker build --target production -t starter:ci .
