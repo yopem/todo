@@ -1,73 +1,66 @@
 import inertia from "@inertiajs/vite"
 import babel from "@rolldown/plugin-babel"
 import react from "@vitejs/plugin-react"
-import oxfmtConfig from "@yopem/oxfmt-config/config"
-import oxlintConfig from "@yopem/oxlint-config"
+import { recommendedRules } from "@yopem-ui/oxlint-plugin"
+import formatPreset from "@yopem/oxfmt-config/config"
+import baseLint from "@yopem/oxlint-config"
+import reactLint from "@yopem/oxlint-config/react"
 import laravel from "laravel-vite-plugin"
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
-import { createRequire as yopemCreateRequire } from "node:module"
-import { fileURLToPath as yopemFileURLToPath } from "node:url"
+import { createRequire } from "node:module"
+import { fileURLToPath } from "node:url"
 import { VitePWA } from "vite-plugin-pwa"
-import { defineConfig, loadEnv } from "vite-plus"
+import { defineConfig, lazyPlugins, loadEnv } from "vite-plus"
 
-const yopemSource = yopemFileURLToPath(
-  new URL("./resources/js", import.meta.url),
-)
-const yopemBabelPlugins = [
+const offlineFallback = "offline.html"
+const source = fileURLToPath(new URL("./resources/js", import.meta.url))
+const stylexPlugins = [
   [
     "@stylexjs/babel-plugin",
     {
-      aliases: { "@/*": [yopemSource + "/*"] },
+      aliases: { "@/*": [`${source}/*`] },
       dev: process.env.NODE_ENV !== "production",
       runtimeInjection: false,
       treeshakeCompensation: true,
       unstable_moduleResolution: { type: "commonJS" },
     },
   ],
-]
-const yopemPostcssPlugin = yopemCreateRequire(import.meta.url)(
-  "@stylexjs/postcss-plugin",
-)({
-  cwd: yopemFileURLToPath(new URL(".", import.meta.url)),
+] satisfies NonNullable<NonNullable<Parameters<typeof babel>[0]>["plugins"]>
+
+const require = createRequire(import.meta.url)
+const stylexPostcss = require("@stylexjs/postcss-plugin")({
+  cwd: fileURLToPath(new URL(".", import.meta.url)),
   include: ["resources/js/**/*.{js,jsx,ts,tsx}"],
   babelConfig: {
     babelrc: false,
     parserOpts: { plugins: ["typescript", "jsx"] },
-    plugins: yopemBabelPlugins,
+    plugins: stylexPlugins,
   },
   useCSSLayers: true,
 })
-if (typeof yopemPostcssPlugin?.postcssPlugin !== "string")
+
+if (typeof stylexPostcss?.postcssPlugin !== "string")
   throw new Error("Invalid StyleX PostCSS plugin")
-
-const componentSources = [
-  "@/components/ui/",
-  "@registry/components/ui/",
-  "@registry/providers/base-ui/components/ui/",
-  "@registry/providers/ark-ui/components/ui/",
-  "@yopem-ui/ui",
-]
-
-const offlineFallback = "offline.html"
 
 const config = defineConfig({
   lint: {
-    ...oxlintConfig,
+    ...baseLint,
     jsPlugins: [
-      ...(oxlintConfig.jsPlugins ?? []),
+      ...baseLint.jsPlugins,
+      ...reactLint.jsPlugins,
       { name: "yopem-ui", specifier: "@yopem-ui/oxlint-plugin" },
     ],
     rules: {
-      ...oxlintConfig.rules,
-      "yopem-ui/enforce-styling-methods": ["error", { componentSources }],
-      "yopem-ui/no-restyle": ["error", { componentSources }],
+      ...baseLint.rules,
+      "no-restricted-imports": reactLint.rules["no-restricted-imports"],
+      "react-policy/no-restricted-hooks":
+        reactLint.rules["react-policy/no-restricted-hooks"],
+      ...recommendedRules,
       "yopem-ui/no-raw-stylex-colors": "error",
-      "yopem-ui/prefer-layout-primitives": "error",
-      "yopem-ui/static-stylex": "error",
     },
     overrides: [
-      ...(oxlintConfig.overrides ?? []),
+      ...(baseLint.overrides ?? []),
       {
         files: ["resources/js/components/ui/**/*.{tsx,jsx}"],
         rules: {
@@ -80,29 +73,29 @@ const config = defineConfig({
       },
     ],
     ignorePatterns: [
-      ...(oxlintConfig.ignorePatterns ?? []),
+      ...(baseLint.ignorePatterns ?? []),
       "public/**",
       "bootstrap/ssr/**",
       "storage/**",
       "target/**",
     ],
     options: {
-      ...oxlintConfig.options,
+      ...baseLint.options,
       denyWarnings: true,
       typeAware: true,
       typeCheck: true,
     },
   },
   fmt: {
-    ...oxfmtConfig,
+    ...formatPreset,
     ignorePatterns: [
-      ...(oxfmtConfig.ignorePatterns ?? []),
+      ...(formatPreset.ignorePatterns ?? []),
       "**/*.md",
       "resources/views/**",
     ],
   },
-  plugins: [
-    babel({ plugins: yopemBabelPlugins }),
+  plugins: lazyPlugins(() => [
+    babel({ plugins: stylexPlugins }),
 
     laravel({
       input: ["resources/js/app.tsx", "resources/js/pages/status.tsx"],
@@ -168,7 +161,7 @@ const config = defineConfig({
         ],
       },
     }),
-  ],
+  ]),
   server: {
     host: "localhost",
     // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
@@ -189,8 +182,8 @@ const config = defineConfig({
       },
     },
   },
-  resolve: { alias: { "@": yopemSource } },
-  css: { postcss: { plugins: [yopemPostcssPlugin] } },
+  resolve: { alias: { "@": source } },
+  css: { postcss: { plugins: [stylexPostcss] } },
 })
 
 export default defineConfig(({ command, mode }) => {
