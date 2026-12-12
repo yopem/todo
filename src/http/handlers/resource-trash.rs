@@ -1,5 +1,5 @@
 use laravel::auth::Auth;
-use laravel::db::{self, sqlx::AssertSqlSafe};
+use laravel::db::{self, AssertSqlSafe};
 use laravel::http::HeaderMap;
 use laravel::prelude::*;
 use laravel::validation::{Sometimes, invalid};

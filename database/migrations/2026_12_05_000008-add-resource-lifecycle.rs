@@ -1,6 +1,6 @@
-use laravel::db::{AnyTransaction, sqlx::AssertSqlSafe};
+use laravel::db::{Transaction, AssertSqlSafe};
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     for table in ["projects", "sections", "labels", "tasks"] {
         tx.query(AssertSqlSafe(format!(
             "ALTER TABLE {table}

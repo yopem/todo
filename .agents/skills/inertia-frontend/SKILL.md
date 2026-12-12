@@ -5,7 +5,7 @@ description: Builds Inertia v3, React, TypeScript, and Tailwind frontend pages a
 
 # Inertia Frontend (React + TypeScript + Vite Plus)
 
-Consult `<docs>/inertia.md` (via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) for Laravel for Rust's server-side Inertia integration (rendering, deferred/live props, flash data, error pages, SSR, and testing). For client-side Inertia v3 APIs (`@inertiajs/react`, `<Form>`, `useForm`, persistent layouts, manual visits, scroll management), you can also consult the official Inertia docs at https://inertiajs.com/docs/v3—just note that server-side examples there are written in Laravel PHP, so always check the installed `<docs>/inertia.md` for the Rust API.
+Consult `<docs>/inertia.md` (via `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`) for Laravel for Rust's server-side Inertia integration (rendering, deferred/live props, flash data, error pages, SSR, and testing). For client-side Inertia v3 APIs (`@inertiajs/react`, `<Form>`, `useForm`, persistent layouts, manual visits, scroll management), you can also consult the official Inertia docs at https://inertiajs.com/docs/v3—just note that server-side examples there are written in Laravel PHP, so always check the installed `<docs>/inertia.md` for the Rust API.
 
 ## Layout
 
@@ -35,13 +35,13 @@ Put reusable components in `resources/js/components/`, layouts in `resources/js/
 - Always handle the initial `undefined` state with a loading or skeleton state when rendering deferred props.
 - Configure Tailwind CSS v4 theme tokens in `resources/css/app.css` with `@import "tailwindcss";` and `@theme` (do not create a `tailwind.config.js`). Avoid deprecated v3 utilities (`bg-opacity-*` → `bg-blue-500/50`, `flex-shrink-*` → `shrink-*`, `flex-grow-*` → `grow-*`), prefer `gap-*` over margins for spacing between siblings, and match existing `dark:` variants if the app supports dark mode.
 - If SSR is enabled, keep initial server and client renders identical—pass timestamps, locale, or random values from Rust props, or initialize browser-only state inside `useEffect`.
-- If frontend changes aren't appearing or you hit a Vite manifest error, run `vp run build` (or ensure `vp run dev` is running).
+- If frontend changes aren't appearing or you hit a Vite manifest error, run `npm run build` (or ensure `npm run dev` is running).
 
 ## Verification Commands
 
 ```sh
-vp run types:check   # TypeScript typecheck (tsc --noEmit)
-vp check         # Vite Plus lint/format check
-vp run build         # Production frontend build
-vp run build:ssr     # Production client + SSR build
+npm run types:check   # TypeScript typecheck (tsc --noEmit)
+npm run check         # Vite Plus lint/format check
+npm run build         # Production frontend build
+npm run build:ssr     # Production client + SSR build
 ```

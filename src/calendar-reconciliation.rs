@@ -40,11 +40,11 @@ pub(crate) enum SyncError {
 impl From<laravel::Error> for SyncError {
     fn from(error: laravel::Error) -> Self {
         let code = error
-            .downcast_ref::<db::sqlx::Error>()
-            .and_then(db::sqlx::Error::as_database_error)
-            .and_then(|error| error.code())
+            .downcast_ref::<db::DatabaseError>()
+            .and_then(db::DatabaseError::as_server_error)
+            .and_then(|error| error.code.as_deref())
             .filter(|code| code.len() == 5 && code.bytes().all(|byte| byte.is_ascii_alphanumeric()));
-        Self::Database(code.map_or_else(|| "unavailable".into(), |code| code.into_owned()))
+        Self::Database(code.map_or_else(|| "unavailable".into(), |code| code.to_owned()))
     }
 }
 

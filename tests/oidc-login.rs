@@ -115,7 +115,8 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .with_cookies_from(&signed_in)
         .header("Sec-Fetch-Site", "cross-site")
         .await
-        .assert_status(419);
+        .assert_status(403)
+        .assert_header("x-csrf-error", "token-mismatch");
     let logout = app.post("/auth/logout").with_cookies_from(&signed_in).await;
     logout.assert_redirect_to("/signed-out");
     app.get("/workspaces")
