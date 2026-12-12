@@ -82,20 +82,27 @@ if (typeof stylexPostcss?.postcssPlugin !== "string")
 const config = defineConfig({
   lint: {
     ...baseLint,
+    plugins: [...baseLint.plugins, ...reactLint.plugins],
     jsPlugins: [
       ...baseLint.jsPlugins,
       ...reactLint.jsPlugins,
       { name: "yopem-ui", specifier: "@yopem-ui/oxlint-plugin" },
     ],
     rules: {
-      ...baseLint.rules,
-      "no-restricted-imports": reactLint.rules["no-restricted-imports"],
-      "react-policy/no-restricted-hooks":
-        reactLint.rules["react-policy/no-restricted-hooks"],
+      ...reactLint.rules,
       ...recommendedRules,
       "yopem-ui/no-raw-stylex-colors": "error",
     },
     overrides: [
+      // Keep React and UI checks active on files that only the base preset skips.
+      {
+        files: ["**/*"],
+        // Override globs match files, not their parent directories.
+        excludeFiles: (baseLint.ignorePatterns ?? []).flatMap(
+          (pattern: string) => [pattern, `${pattern}/**`],
+        ),
+        rules: baseLint.rules,
+      },
       ...(baseLint.overrides ?? []),
       {
         files: ["resources/js/components/ui/**/*.{tsx,jsx}"],
@@ -109,7 +116,6 @@ const config = defineConfig({
       },
     ],
     ignorePatterns: [
-      ...(baseLint.ignorePatterns ?? []),
       "public/**",
       "bootstrap/ssr/**",
       "storage/**",
