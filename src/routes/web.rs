@@ -2,7 +2,8 @@ use laravel::http::middleware::{PreventRequestForgery, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    calendar_feed, labels, projects, resource_trash, robots, sections, session, tasks, workspace, workspace_members,
+    analytics, calendar_feed, labels, projects, resource_trash, robots, sections, session, tasks, workspace,
+    workspace_members,
 };
 
 pub fn routes(route: &mut Router) {
@@ -18,6 +19,9 @@ pub fn routes(route: &mut Router) {
     route.get("/robots.txt", robots::show);
 
     route.middleware(session::require_account).group(|route| {
+        route
+            .post("/analytics/events", analytics::store)
+            .middleware(Throttle::per_minute(60).bucket("analytics"));
         route.get("/", workspace::home);
         route.get("/workspaces", workspace::index);
         route.post("/workspaces", workspace::store);
