@@ -615,13 +615,7 @@ export function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         onAddFilter={addFilter}
         onEntry={openEntry}
       />
-      <Box
-        render={<main />}
-        xstyle={styles.main}
-        id="workspace-content"
-        tabIndex={-1}
-        inert={mobileOpen}
-      >
+      <Box render={<main />} xstyle={styles.main} inert={mobileOpen}>
         <WorkspaceToolbar
           data={data}
           title={title}
@@ -1025,7 +1019,7 @@ export function WorkspaceHeading({
           <Heading
             key={url}
             render={
-              <h1 tabIndex={-1} ref={focusHeading}>
+              <h1 id="workspace-content" tabIndex={-1} ref={focusHeading}>
                 {project && (
                   <HashIcon
                     aria-hidden
