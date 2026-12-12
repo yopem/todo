@@ -78,6 +78,8 @@ docker compose up -d --wait app
 
 The app does not run migrations at startup. Only the HTTP port is available on the host, and only on loopback. In production, put an HTTPS reverse proxy on the same host and forward requests to `127.0.0.1:APP_PORT`. Set `SESSION_SECURE_COOKIE=true` when you serve the app over HTTPS. To protect private workspaces, [set up sign-in](#sign-in-with-yopem-accounts) before you make Todo public. Keep PostgreSQL and the SSR server off the public network.
 
+At the reverse proxy, redirect HTTP to HTTPS. Check HTTPS on every subdomain before you enable HSTS with `includeSubDomains`. Set per-client request limits, with lower limits on `/auth/login` and `/auth/callback`. Return `429` and `Retry-After` when a client exceeds a limit. Do not trust client-supplied forwarding headers. Monitor `/up` for liveness and use a separate dependency check for readiness. Set alerts for sustained application errors, slow responses, sign-in failures, and database saturation.
+
 For development, run `docker compose up --watch` instead of detached mode to rebuild when source files change. This rebuilds the app; it does not use Vite hot reload. For a production update, back up PostgreSQL and build the app image. Stop the app, run the migration command above, then start the app. `docker compose down` stops the deployment but keeps the database. Do not use `down -v` unless you want to delete its data.
 
 ## Use the workspace
