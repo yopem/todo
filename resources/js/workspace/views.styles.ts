@@ -3,6 +3,12 @@ import * as stylex from "@stylexjs/stylex"
 import { tokens } from "@/styles/tokens.stylex"
 
 export const styles = stylex.create({
+  status: {
+    color: tokens["--muted-foreground"],
+    fontSize: 14,
+    lineHeight: 1.5,
+  },
+
   accent: (color: string) => ({ color }),
   projectColor: (color: string) => ({ backgroundColor: color }),
   normalPriority: {

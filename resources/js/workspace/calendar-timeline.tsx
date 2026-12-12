@@ -1,5 +1,6 @@
 import type { PointerEvent, ReactNode } from "react"
 
+import * as stylex from "@stylexjs/stylex"
 import { useRef, useState } from "react"
 
 import { Box } from "@/components/ui/box"
@@ -264,12 +265,17 @@ export function CalendarTimeline({
   tasks,
   preview,
   renderTask,
+  taskEvents,
 }: {
   day: string
   showHours: boolean
-  tasks: TimedCalendarTask[]
+  tasks: Task[]
   preview?: Preview
-  renderTask: (task: TimedCalendarTask) => ReactNode
+  taskEvents: ReturnType<typeof useCalendarTimeline>["taskEvents"]
+  renderTask: (
+    task: TimedCalendarTask,
+    events: ReturnType<typeof useCalendarTimeline>["taskEvents"],
+  ) => ReactNode
 }) {
   return (
     <Box xstyle={styles.timeline} data-calendar-timeline="">
@@ -277,50 +283,69 @@ export function CalendarTimeline({
         hours.map((minute) => (
           <Box
             key={minute}
-            render={<span />}
-            xstyle={[styles.timelineHour, styles.timelineTop(`${minute}px`)]}
+            render={
+              <span
+                {...stylex.props(
+                  styles.timelineHour,
+                  styles.timelineTop(`${minute}px`),
+                )}
+              />
+            }
             aria-hidden="true"
           >
             {clock(minute)}
           </Box>
         ))}
       <Box
-        xstyle={[
-          styles.timelineLane,
-          showHours && styles.timelineLaneWithHours,
-        ]}
+        render={
+          <div
+            {...stylex.props(
+              styles.timelineLane,
+              showHours && styles.timelineLaneWithHours,
+            )}
+          />
+        }
       >
-        {placeTasks(tasks).flatMap(({ blocks, columns }) =>
-          blocks.map(({ task, start, height, column }) => (
-            <Box
-              key={task.id}
-              xstyle={[
-                styles.timelineBlock,
-                styles.timelinePlacement(
-                  `${start}px`,
-                  `${height}px`,
-                  `${(column * 100) / columns}%`,
-                  `${100 / columns}%`,
-                ),
-                preview?.task.id === task.id && styles.timelineMoving,
-              ]}
-            >
-              {renderTask(task)}
-            </Box>
-          )),
+        {placeTasks(tasks.filter(isTimedCalendarTask)).flatMap(
+          ({ blocks, columns }) =>
+            blocks.map(({ task, start, height, column }) => (
+              <Box
+                key={task.id}
+                render={
+                  <div
+                    {...stylex.props(
+                      styles.timelineBlock,
+                      styles.timelinePlacement(
+                        `${start}px`,
+                        `${height}px`,
+                        `${(column * 100) / columns}%`,
+                        `${100 / columns}%`,
+                      ),
+                      preview?.task.id === task.id && styles.timelineMoving,
+                    )}
+                  />
+                }
+              >
+                {renderTask(task, taskEvents)}
+              </Box>
+            )),
         )}
         {preview?.day === day && (
           <Box
-            xstyle={[
-              styles.timelineBlock,
-              styles.timelinePlacement(
-                `${preview.start}px`,
-                `${blockHeight(preview.start, preview.duration ?? defaultDuration)}px`,
-                "0%",
-                "100%",
-              ),
-              styles.timelinePreview,
-            ]}
+            render={
+              <div
+                {...stylex.props(
+                  styles.timelineBlock,
+                  styles.timelinePlacement(
+                    `${preview.start}px`,
+                    `${blockHeight(preview.start, preview.duration ?? defaultDuration)}px`,
+                    "0%",
+                    "100%",
+                  ),
+                  styles.timelinePreview,
+                )}
+              />
+            }
             data-calendar-preview=""
             aria-hidden="true"
           >

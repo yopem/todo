@@ -1,13 +1,15 @@
+import type { DragEvent, MouseEvent } from "react"
+
 import * as stylex from "@stylexjs/stylex"
 import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  ListTodo,
-  Plus,
-  Tag,
+  CalendarDaysIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  EllipsisIcon,
+  ListTodoIcon,
+  PlusIcon,
+  TagIcon,
 } from "lucide-react"
 import { useRef, useState } from "react"
 
@@ -29,8 +31,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { useBrowserReady } from "@/hooks/use-browser-ready"
+import { useEventCallback } from "@/hooks/use-event-callback"
 
-import type { CalendarSchedulePatch } from "./calendar-timeline"
+import type {
+  CalendarSchedulePatch,
+  TimedCalendarTask,
+} from "./calendar-timeline"
 import type { CalendarPeriod } from "./navigation"
 
 import {
@@ -98,6 +104,10 @@ export function TaskRow({
   const project = projects.find((candidate) => candidate.id === task.project_id)
   const taskLabels = new Set(task.labels)
 
+  const toggleTask = useEventCallback(() => onToggle(task))
+
+  const editTask = useEventCallback(() => onEdit(task))
+
   return (
     <Box xstyle={styles.row}>
       <Button
@@ -107,9 +117,9 @@ export function TaskRow({
         data-priority={task.priority}
         aria-label={`${task.completed ? "Reopen" : "Complete"} ${task.title}`}
         disabled={busy}
-        onClick={() => onToggle(task)}
+        onClick={toggleTask}
       >
-        <Check
+        <CheckIcon
           size={13}
           aria-hidden
           {...stylex.props(
@@ -118,11 +128,7 @@ export function TaskRow({
           )}
         />
       </Button>
-      <Button
-        variant="ghost"
-        xstyle={styles.taskButton}
-        onClick={() => onEdit(task)}
-      >
+      <Button variant="ghost" xstyle={styles.taskButton} onClick={editTask}>
         <Box
           render={<span />}
           xstyle={[styles.taskTitle, task.completed && styles.complete]}
@@ -143,7 +149,7 @@ export function TaskRow({
                 !task.completed && task.due_date < today && styles.overdue,
               ]}
             >
-              <CalendarDays
+              <CalendarDaysIcon
                 size={13}
                 aria-hidden
                 {...stylex.props(styles.metaIcon)}
@@ -156,7 +162,7 @@ export function TaskRow({
             .filter((label) => taskLabels.has(label.id))
             .map((label) => (
               <Box render={<span />} key={label.id} xstyle={styles.metaItem}>
-                <Tag
+                <TagIcon
                   size={12}
                   aria-hidden
                   {...stylex.props(styles.metaIcon, styles.accent(label.color))}
@@ -188,17 +194,51 @@ export function TaskRow({
 
 export function TaskGroups({
   groups,
-  content,
+  data,
+  today,
+  busy,
+  onEdit,
+  onToggle,
+  onAdd,
   board,
   onEditSection,
   showAdd,
 }: {
   groups: Group[]
-  content: TaskContent
+  data: Pick<TaskContent, "tasks" | "labels" | "projects">
+  today: string
+  busy: boolean
+  onEdit: TaskActions["onEdit"]
+  onToggle: TaskActions["onToggle"]
+  onAdd: TaskActions["onAdd"]
   board: boolean
   showAdd: boolean
   onEditSection?: (id: string) => void
 }) {
+  const editSection = useEventCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { value } = event.currentTarget
+      onEditSection?.(value)
+    },
+  )
+
+  const addToGroup = useEventCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { value } = event.currentTarget
+
+      const group = groups.find(
+        (item) => (item.date ?? item.id ?? "main") === value,
+      )
+
+      if (!group) return
+
+      const draft: Partial<TaskDraft> = { section_id: group.id }
+
+      if (group.date) draft.due_date = group.date
+      onAdd(draft)
+    },
+  )
+
   return (
     <Box
       xstyle={board ? styles.board : styles.groups}
@@ -227,9 +267,10 @@ export function TaskGroups({
                     variant="ghost"
                     size="icon-sm"
                     aria-label={`Edit ${group.name} section`}
-                    onClick={() => onEditSection(sectionId)}
+                    value={sectionId}
+                    onClick={editSection}
                   >
-                    <Ellipsis size={16} aria-hidden />
+                    <EllipsisIcon size={16} aria-hidden />
                   </Button>
                 )}
               </Box>
@@ -237,10 +278,15 @@ export function TaskGroups({
             {group.tasks.map((task) => (
               <TaskRow
                 key={task.id}
-                {...content}
+                today={today}
+                projects={data.projects}
+                labels={data.labels}
+                busy={busy}
+                onEdit={onEdit}
+                onToggle={onToggle}
                 task={task}
                 childrenCount={
-                  content.tasks.filter((child) => child.parent_id === task.id)
+                  data.tasks.filter((child) => child.parent_id === task.id)
                     .length
                 }
               />
@@ -250,14 +296,10 @@ export function TaskGroups({
                 variant="ghost"
                 size="sm"
                 xstyle={styles.add}
-                onClick={() => {
-                  const draft: Partial<TaskDraft> = { section_id: group.id }
-
-                  if (group.date) draft.due_date = group.date
-                  content.onAdd(draft)
-                }}
+                value={group.date ?? group.id ?? "main"}
+                onClick={addToGroup}
               >
-                <Plus size={16} /> Add task
+                <PlusIcon size={16} /> Add task
               </Button>
             )}
           </Box>
@@ -296,7 +338,7 @@ export function EmptyTasks({
     <Empty xstyle={styles.empty}>
       <EmptyHeader>
         <EmptyMedia variant="icon" xstyle={styles.emptyMedia} aria-hidden>
-          <ListTodo size={18} />
+          <ListTodoIcon size={18} />
         </EmptyMedia>
         <Heading xstyle={styles.viewTitle}>{title}</Heading>
         <EmptyDescription>{description}</EmptyDescription>
@@ -304,7 +346,7 @@ export function EmptyTasks({
       {onAdd && (
         <EmptyContent>
           <Button variant="outline" onClick={onAdd}>
-            <Plus size={16} /> Add a task
+            <PlusIcon size={16} /> Add a task
           </Button>
         </EmptyContent>
       )}
@@ -393,10 +435,7 @@ export function CalendarView({
 
   const title = month
     ? formatDate(first, { month: "long", year: "numeric" })
-    : calendarRangeFormatter
-        .formatRange(start, addDays(start, columns - 1))
-        // Node and browsers can use different spaces in the same date range.
-        .replaceAll(/[\u00A0\u2009\u202F]/g, " ")
+    : calendarRange(start, columns)
 
   function step(delta: number) {
     const next = month
@@ -405,6 +444,26 @@ export function CalendarView({
 
     onNavigate(dateKey(next), period)
   }
+
+  const selectPeriod = useEventCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const { value } = event.currentTarget
+      const selected = calendarPeriods.find((item) => item.key === value)
+
+      if (selected) onNavigate(date, selected.key)
+    },
+  )
+
+  const selectDate = useEventCallback((day: Date) => {
+    onNavigate(dateKey(day), period)
+    setDatePickerOpen(false)
+  })
+
+  const goToday = useEventCallback(() => onNavigate(today, period))
+
+  const previousPeriod = useEventCallback(() => step(-1))
+
+  const nextPeriod = useEventCallback(() => step(1))
 
   return (
     <Box
@@ -419,7 +478,7 @@ export function CalendarView({
         <Box xstyle={styles.calendarNav}>
           <Box
             xstyle={styles.periodSwitch}
-            role="group"
+            render={<fieldset />}
             aria-label="Calendar period"
           >
             {calendarPeriods.map(({ key, label }) => (
@@ -428,7 +487,8 @@ export function CalendarView({
                 variant={key === period ? "outline" : "ghost"}
                 size="sm"
                 aria-pressed={key === period}
-                onClick={() => onNavigate(date, key)}
+                value={key}
+                onClick={selectPeriod}
               >
                 {label}
               </Button>
@@ -440,7 +500,7 @@ export function CalendarView({
                 render={<Button variant="ghost" size="icon-sm" />}
                 aria-label="Jump to date"
               >
-                <CalendarDays size={17} />
+                <CalendarDaysIcon size={17} />
               </PopoverTrigger>
               <PopoverPopup align="end">
                 <PopoverTitle>Jump to date</PopoverTitle>
@@ -450,35 +510,28 @@ export function CalendarView({
                   weekStartsOn={1}
                   defaultMonth={anchor}
                   selected={anchor}
-                  onSelect={(day) => {
-                    onNavigate(dateKey(day), period)
-                    setDatePickerOpen(false)
-                  }}
+                  onSelect={selectDate}
                 />
               </PopoverPopup>
             </Popover>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onNavigate(today, period)}
-            >
+            <Button variant="outline" size="sm" onClick={goToday}>
               Today
             </Button>
             <Button
               variant="ghost"
               size="icon-sm"
               aria-label={`Previous ${period}`}
-              onClick={() => step(-1)}
+              onClick={previousPeriod}
             >
-              <ChevronLeft size={17} />
+              <ChevronLeftIcon size={17} />
             </Button>
             <Button
               variant="ghost"
               size="icon-sm"
               aria-label={`Next ${period}`}
-              onClick={() => step(1)}
+              onClick={nextPeriod}
             >
-              <ChevronRight size={17} />
+              <ChevronRightIcon size={17} />
             </Button>
           </Box>
         </Box>
@@ -529,6 +582,76 @@ export function CalendarGrid({
   const threeDays = period === "3 days"
   const columns = threeDays ? 3 : 7
 
+  const dragOverDay = useEventCallback((event: DragEvent<HTMLElement>) => {
+    const key = event.currentTarget.dataset.calendarDay
+
+    if (!key) return
+
+    if (busy || !draggedTask.current || draggedTask.current.due_date === key)
+      return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = "move"
+
+    if (dropDay !== key) setDropDay(key)
+  })
+
+  const leaveDay = useEventCallback((event: DragEvent<HTMLElement>) => {
+    const key = event.currentTarget.dataset.calendarDay
+
+    if (!key) return
+
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    )
+      return
+    setDropDay((day) => (day === key ? undefined : day))
+  })
+
+  const dropTask = useEventCallback((event: DragEvent<HTMLElement>) => {
+    const key = event.currentTarget.dataset.calendarDay
+
+    if (!key) return
+
+    const task = draggedTask.current
+
+    if (!task) return
+    event.preventDefault()
+    draggedTask.current = null
+    setDropDay(undefined)
+
+    if (!busy && task.due_date !== key) onReschedule(task, { due_date: key })
+  })
+
+  const addOnDay = useEventCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const { value } = event.currentTarget
+    onAdd({ due_date: value })
+  })
+
+  const startDrag = useEventCallback((event: DragEvent<HTMLElement>) => {
+    const task = tasks.find(
+      (item) => item.id === event.currentTarget.dataset.taskId,
+    )
+
+    if (!task) return
+
+    draggedTask.current = task
+    event.dataTransfer.effectAllowed = "move"
+    event.dataTransfer.setData("application/x-todo-task", String(task.id))
+  })
+
+  const endDrag = useEventCallback(() => {
+    draggedTask.current = null
+    setDropDay(undefined)
+  })
+
+  const editTask = useEventCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const { value } = event.currentTarget
+    const task = tasks.find((item) => item.id === value)
+
+    if (task) onEdit(task)
+  })
+
   return (
     <Box xstyle={styles.calendarScroll}>
       <Box
@@ -560,37 +683,9 @@ export function CalendarGrid({
               aria-label={formatDate(date, { dateStyle: "full" })}
               data-outside={month && date.getMonth() !== firstMonth}
               data-calendar-day={key}
-              onDragOver={(event) => {
-                if (
-                  busy ||
-                  !draggedTask.current ||
-                  draggedTask.current.due_date === key
-                )
-                  return
-                event.preventDefault()
-                event.dataTransfer.dropEffect = "move"
-
-                if (dropDay !== key) setDropDay(key)
-              }}
-              onDragLeave={(event) => {
-                if (
-                  event.relatedTarget instanceof Node &&
-                  event.currentTarget.contains(event.relatedTarget)
-                )
-                  return
-                setDropDay((day) => (day === key ? undefined : day))
-              }}
-              onDrop={(event) => {
-                const task = draggedTask.current
-
-                if (!task) return
-                event.preventDefault()
-                draggedTask.current = null
-                setDropDay(undefined)
-
-                if (!busy && task.due_date !== key)
-                  onReschedule(task, { due_date: key })
-              }}
+              onDragOver={dragOverDay}
+              onDragLeave={leaveDay}
+              onDrop={dropTask}
             >
               <Box xstyle={!month && styles.calendarShelf}>
                 <Box xstyle={styles.dayHeader}>
@@ -610,9 +705,10 @@ export function CalendarGrid({
                     size="icon-xs"
                     xstyle={styles.dayAdd}
                     aria-label={`Add task on ${key}`}
-                    onClick={() => onAdd({ due_date: key })}
+                    value={key}
+                    onClick={addOnDay}
                   >
-                    <Plus size={13} />
+                    <PlusIcon size={13} />
                   </Button>
                 </Box>
                 {dayTasks
@@ -628,19 +724,11 @@ export function CalendarGrid({
                       ]}
                       data-priority={task.priority}
                       draggable={!busy}
-                      onDragStart={(event) => {
-                        draggedTask.current = task
-                        event.dataTransfer.effectAllowed = "move"
-                        event.dataTransfer.setData(
-                          "application/x-todo-task",
-                          String(task.id),
-                        )
-                      }}
-                      onDragEnd={() => {
-                        draggedTask.current = null
-                        setDropDay(undefined)
-                      }}
-                      onClick={() => onEdit(task)}
+                      data-task-id={task.id}
+                      onDragStart={startDrag}
+                      onDragEnd={endDrag}
+                      value={task.id}
+                      onClick={editTask}
                     >
                       <CalendarTaskText task={task} />
                     </Button>
@@ -650,30 +738,10 @@ export function CalendarGrid({
                 <CalendarTimeline
                   day={key}
                   showHours={index === 0}
-                  tasks={dayTasks.filter(isTimedCalendarTask)}
+                  tasks={dayTasks}
                   preview={preview}
-                  renderTask={(task) => (
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      xstyle={[
-                        styles.calendarTask,
-                        styles.timelineTask,
-                        priorityStyle(task.priority),
-                      ]}
-                      data-priority={task.priority}
-                      {...taskEvents(task)}
-                    >
-                      <CalendarTaskText task={task} />
-                      <Box
-                        render={<span />}
-                        xstyle={styles.timelineGrip}
-                        data-calendar-resize=""
-                        aria-hidden="true"
-                        title="Drag to resize"
-                      />
-                    </Button>
-                  )}
+                  renderTask={renderTimelineTask}
+                  taskEvents={taskEvents}
                 />
               )}
             </Box>
@@ -681,5 +749,42 @@ export function CalendarGrid({
         })}
       </Box>
     </Box>
+  )
+}
+
+function calendarRange(start: Date, columns: number) {
+  return (
+    calendarRangeFormatter
+      .formatRange(start, addDays(start, columns - 1))
+      // Node and browsers can use different spaces in the same date range.
+      .replaceAll(/[\u00A0\u2009\u202F]/g, " ")
+  )
+}
+
+function renderTimelineTask(
+  task: TimedCalendarTask,
+  taskEvents: ReturnType<typeof useCalendarTimeline>["taskEvents"],
+) {
+  return (
+    <Button
+      variant="secondary"
+      size="xs"
+      xstyle={[
+        styles.calendarTask,
+        styles.timelineTask,
+        priorityStyle(task.priority),
+      ]}
+      data-priority={task.priority}
+      {...taskEvents(task)}
+    >
+      <CalendarTaskText task={task} />
+      <Box
+        render={<span />}
+        xstyle={styles.timelineGrip}
+        data-calendar-resize=""
+        aria-hidden="true"
+        title="Drag to resize"
+      />
+    </Button>
   )
 }
