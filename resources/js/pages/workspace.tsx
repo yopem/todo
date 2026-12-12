@@ -581,6 +581,7 @@ function WorkspaceContent({ data: all }: { data: WorkspaceProps }) {
         render={<main />}
         xstyle={styles.main}
         id="workspace-content"
+        tabIndex={-1}
         inert={mobileOpen}
       >
         <WorkspaceToolbar
