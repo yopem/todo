@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { HStack } from "@/components/ui/hstack"
 import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 
 import type { Task, WorkspaceData } from "./domain"
 
@@ -106,6 +107,21 @@ export function ResourceLifecycle({
     })
   }
 
+  const restoreItem = useEventCallback((item: LifecycleItem) =>
+    remove(item, "trash"),
+  )
+
+  const selectItem = useEventCallback((item: LifecycleItem) => {
+    setError("")
+    setSelected(item)
+  })
+
+  const closeDialog = useEventCallback(() => setSelected(undefined))
+
+  const deleteSelected = useEventCallback(() => {
+    if (selected) remove(selected, "permanent")
+  })
+
   return (
     <>
       {!selected && error && (
@@ -119,10 +135,7 @@ export function ResourceLifecycle({
         </Text>
       )}
       {items.map((item) => (
-        <HStack
-          key={`${item.kind}:${item.id}`}
-          xstyle={[styles.utilityRow, styles.lifecycleRow]}
-        >
+        <HStack key={`${item.kind}:${item.id}`} xstyle={lifecycleRow}>
           <Box xstyle={styles.utilityCopy}>
             <Text size="small" xstyle={styles.utilityTitle}>
               {item.title}
@@ -142,29 +155,12 @@ export function ResourceLifecycle({
                 Edit
               </Button>
             ) : (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={form.processing}
-                  onClick={() => remove(item, "trash")}
-                  aria-label={`Restore ${item.title}`}
-                >
-                  Restore
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={form.processing}
-                  onClick={() => {
-                    setError("")
-                    setSelected(item)
-                  }}
-                  aria-label={`Delete permanently: ${item.title}`}
-                >
-                  Delete permanently
-                </Button>
-              </>
+              <TrashActions
+                item={item}
+                busy={form.processing}
+                onRestore={restoreItem}
+                onDelete={selectItem}
+              />
             )}
           </HStack>
         </HStack>
@@ -173,7 +169,7 @@ export function ResourceLifecycle({
         <WorkspaceDialog
           title={`Permanently delete ${selected.title}?`}
           description={deleteDescriptions[selected.kind]}
-          onClose={() => setSelected(undefined)}
+          onClose={closeDialog}
         >
           {error && (
             <Text role="alert" tone="destructive">
@@ -181,19 +177,60 @@ export function ResourceLifecycle({
             </Text>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSelected(undefined)}>
+            <Button variant="outline" onClick={closeDialog}>
               Cancel
             </Button>
             <Button
               variant="destructive"
               disabled={form.processing}
-              onClick={() => remove(selected, "permanent")}
+              onClick={deleteSelected}
             >
               Delete permanently
             </Button>
           </DialogFooter>
         </WorkspaceDialog>
       )}
+    </>
+  )
+}
+
+const lifecycleRow = [styles.utilityRow, styles.lifecycleRow]
+
+export function TrashActions({
+  item,
+  busy,
+  onRestore,
+  onDelete,
+}: {
+  item: LifecycleItem
+  busy: boolean
+  onRestore: (item: LifecycleItem) => void
+  onDelete: (item: LifecycleItem) => void
+}) {
+  const restore = useEventCallback(() => onRestore(item))
+
+  const confirmDelete = useEventCallback(() => onDelete(item))
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={restore}
+        aria-label={`Restore ${item.title}`}
+      >
+        Restore
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        onClick={confirmDelete}
+        aria-label={`Delete permanently: ${item.title}`}
+      >
+        Delete permanently
+      </Button>
     </>
   )
 }
