@@ -1,9 +1,12 @@
 autoInstallPeers: false
 
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@^8.3.8001
+
 overrides:
   "@yopem/oxlint-config>@yopem/eslint-plugin": ^0.1.0
   "@yopem/oxlint-config>eslint-plugin-oxfmt": ^0.35.0
-  vite: $vite
+  vite: "catalog:"
 
 # Keep the lint plugin's formatter separate from the shared format config.
 packageExtensions:
