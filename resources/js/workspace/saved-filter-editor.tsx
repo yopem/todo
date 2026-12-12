@@ -1,3 +1,5 @@
+import type { ChangeEvent } from "react"
+
 import * as stylex from "@stylexjs/stylex"
 import { useRef, useState, type SubmitEvent } from "react"
 
@@ -7,6 +9,7 @@ import { DialogFooter, DialogPanel } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 
 import type { SavedFilter } from "./saved-filter-store"
 
@@ -33,7 +36,7 @@ export function SavedFilterEditor({
   const queryInput = useRef<HTMLInputElement>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  function save(event: SubmitEvent<HTMLFormElement>) {
+  const save = useEventCallback((event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (!name.trim()) {
@@ -63,9 +66,9 @@ export function SavedFilterEditor({
     })
 
     if (!saved) setError("Could not save the filter in this browser.")
-  }
+  })
 
-  function remove() {
+  const remove = useEventCallback(() => {
     if (!filter) return
 
     if (!confirmDelete) {
@@ -77,7 +80,15 @@ export function SavedFilterEditor({
     setInvalidField(undefined)
 
     if (!onDelete(filter)) setError("Could not delete the filter.")
-  }
+  })
+
+  const changeName = useEventCallback((event: ChangeEvent<HTMLInputElement>) =>
+    setName(event.target.value),
+  )
+
+  const changeQuery = useEventCallback((event: ChangeEvent<HTMLInputElement>) =>
+    setQuery(event.target.value),
+  )
 
   return (
     <WorkspaceDialog
@@ -102,7 +113,7 @@ export function SavedFilterEditor({
               }
               ref={nameInput}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={changeName}
               required
               maxLength={100}
             />
@@ -119,7 +130,7 @@ export function SavedFilterEditor({
                   : "filter-query-help filter-query-example"
               }
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={changeQuery}
               required
               maxLength={500}
             />
