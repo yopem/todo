@@ -6,6 +6,10 @@ catalog:
 overrides:
   "@yopem/oxlint-config>@yopem/eslint-plugin": ^0.1.0
   "@yopem/oxlint-config>eslint-plugin-oxfmt": ^0.35.0
+  "editorconfig>minimatch": ^11.0.13
+  "load-oxfmt-config>minimatch": ^11.0.13
+  "nodemon>minimatch": ^11.0.13
+  "workbox-build>glob": ^14.0.9
   vite: "catalog:"
 
 # Keep the lint plugin's formatter separate from the shared format config.
