@@ -18,7 +18,7 @@ use openidconnect::{
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
-use crate::config::services::{YopemAccounts, auth_enabled};
+use crate::config::services::{Accounts, auth_enabled};
 use crate::http::oidc::{Callback, failure, private};
 use crate::models::{User, Workspace, new_id};
 
@@ -71,7 +71,7 @@ pub async fn require_account(request: Request, next: Next) -> Result<Response> {
 }
 
 pub async fn create(
-    config: Section<YopemAccounts>,
+    config: Section<Accounts>,
     auth: Auth<User>,
     session: Session,
     inertia: Inertia,
@@ -121,7 +121,7 @@ pub async fn create(
 }
 
 pub async fn store(
-    config: Section<YopemAccounts>,
+    config: Section<Accounts>,
     auth: Auth<User>,
     session: Session,
     request: Request,
@@ -334,7 +334,7 @@ async fn discover(issuer: &IssuerUrl, http: &reqwest::Client, refresh: bool) -> 
     Some(provider)
 }
 
-fn settings(config: &YopemAccounts) -> Option<ClientSettings> {
+fn settings(config: &Accounts) -> Option<ClientSettings> {
     let mut missing = Vec::new();
     for (name, value) in [
         ("TINYAUTH_APPURL", &config.issuer),
@@ -347,7 +347,7 @@ fn settings(config: &YopemAccounts) -> Option<ClientSettings> {
         }
     }
     if !missing.is_empty() {
-        tracing::warn!(?missing, "Missing Yopem Accounts settings");
+        tracing::warn!(?missing, "Missing Accounts settings");
         return None;
     }
     let issuer = IssuerUrl::new(config.issuer.clone()?).ok()?;

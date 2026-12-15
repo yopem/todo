@@ -100,7 +100,7 @@ fn unsupported_modes_stop_startup_without_exposing_the_value() {
 
 #[laravel::test]
 fn supported_modes_and_framework_blank_aliases_keep_their_meaning() {
-    use app::config::services::YopemAccounts;
+    use app::config::services::Accounts;
     use laravel::config::Env;
 
     for (value, enabled) in [
@@ -115,10 +115,10 @@ fn supported_modes_and_framework_blank_aliases_keep_their_meaning() {
         ("NULL", false),
     ] {
         let env = Env::from_iter([("AUTH_MODE", value)]);
-        assert_eq!(YopemAccounts::from_env(&env).enabled(), enabled);
+        assert_eq!(Accounts::from_env(&env).enabled(), enabled);
         app::testing::configure().with_env("AUTH_MODE", value).create();
     }
-    assert!(!YopemAccounts::from_env(&Env::default()).enabled());
+    assert!(!Accounts::from_env(&Env::default()).enabled());
 }
 
 #[laravel::test(app = app::testing::create)]

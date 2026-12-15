@@ -25,7 +25,7 @@ pub struct Analytics {
 }
 
 #[derive(Clone, Section)]
-pub struct YopemAccounts {
+pub struct Accounts {
     #[env("AUTH_MODE")]
     mode: Option<String>,
     #[env("TINYAUTH_APPURL")]
@@ -38,20 +38,20 @@ pub struct YopemAccounts {
     pub redirect_uri: Option<String>,
 }
 
-impl YopemAccounts {
+impl Accounts {
     pub fn enabled(&self) -> bool {
         self.mode.as_deref() == Some("true")
     }
 }
 
 pub fn auth_enabled() -> bool {
-    laravel::config().section::<YopemAccounts>().enabled()
+    laravel::config().section::<Accounts>().enabled()
 }
 
 #[laravel::config::section]
 fn session(env: &Env) -> Session {
     let mut session = Session::from_env(env);
-    let accounts = YopemAccounts::from_env(env);
+    let accounts = Accounts::from_env(env);
     // shortcut: Laravel treats blank aliases as unset; reject them when it can distinguish them.
     assert!(
         matches!(accounts.mode.as_deref(), None | Some("true" | "false" | "off")),

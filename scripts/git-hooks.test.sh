@@ -11,6 +11,9 @@ git config user.email test@example.com
 git config user.name Test
 git remote add origin example:origin
 printf committed > value.txt
+printf 'const old = 1\n' > removed.ts
+printf 'const kept = 1\n' > kept.ts
+printf 'mod missing;\n' > kept.rs
 git add . && git commit -qm initial
 tip=$(git rev-parse HEAD)
 printf staged > value.txt
@@ -18,13 +21,50 @@ git add value.txt
 printf unstaged > value.txt
 printf untracked > untracked.txt
 for tool in vp cargo; do
-  printf '#!/usr/bin/env bash\nprintf "%%s:%%s\n" "%s" "$(< value.txt)" >> "$HOOK_TEST_LOG"\n' "$tool" > "$root/bin/$tool"
+  printf '#!/usr/bin/env bash\nprintf "%%s:%%s:%%s\\n" "${0##*/}" "$(< value.txt)" "$*" >> "$HOOK_TEST_LOG"\n' > "$root/bin/$tool"
   chmod +x "$root/bin/$tool"
 done
+printf '%s\n' 'printf "%s\\n" "${CARGO_TARGET_DIR:-}" >> "$HOOK_TEST_LOG.target"' >> "$root/bin/cargo"
+: > "$HOOK_TEST_LOG"
 bash "$hook" pre-commit > "$root/output" 2>&1
-grep -q 'vp:staged' "$HOOK_TEST_LOG"
+[[ ! -s $HOOK_TEST_LOG ]]
 grep -q 'unsupported' "$root/output"
-[[ $(< value.txt) == unstaged && $(git show :value.txt) == staged && $(< untracked.txt) == untracked ]]
+
+printf 'const staged = 1\n' > 'new file.ts'
+git add 'new file.ts'
+git rm -q removed.ts
+printf 'const unstaged = 1\n' > 'new file.ts'
+printf 'const untracked = 1\n' > untracked.ts
+bash "$hook" pre-commit > "$root/output" 2>&1
+grep -Fxq 'vp:staged:install --frozen-lockfile' "$HOOK_TEST_LOG"
+grep -E '^vp:staged:fmt .* \./new file\.ts$' "$HOOK_TEST_LOG"
+grep -E '^vp:staged:lint .* \./new file\.ts$' "$HOOK_TEST_LOG"
+grep -Fxq 'vp:staged:run types:check' "$HOOK_TEST_LOG"
+[[ $(wc -l < "$HOOK_TEST_LOG") -eq 4 ]]
+[[ $(< 'new file.ts') == 'const unstaged = 1' && $(git show ':new file.ts') == 'const staged = 1' ]]
+
+git restore --staged -- 'new file.ts'
+: > "$HOOK_TEST_LOG"
+bash "$hook" pre-commit > "$root/output" 2>&1
+[[ $(wc -l < "$HOOK_TEST_LOG") -eq 2 ]]
+grep -Fxq 'vp:staged:run types:check' "$HOOK_TEST_LOG"
+git restore --source=HEAD --staged --worktree -- removed.ts
+
+printf 'mod missing;\n' > new.rs
+git add new.rs
+printf 'fn bad( ) {}\n' > new.rs
+: > "$HOOK_TEST_LOG"
+bash "$hook" pre-commit > "$root/output" 2>&1
+grep -Fxq 'cargo:staged:clippy --all-targets --locked -- -D warnings' "$HOOK_TEST_LOG"
+[[ $(wc -l < "$HOOK_TEST_LOG") -eq 1 ]]
+expected_target="$(git rev-parse --path-format=absolute --git-common-dir)/hook-target"
+[[ $(< "$HOOK_TEST_LOG.target") == "$expected_target" ]]
+bash "$hook" pre-commit > "$root/output" 2>&1
+[[ $(< "$HOOK_TEST_LOG.target") == "$expected_target"$'\n'"$expected_target" ]]
+git add new.rs
+if bash "$hook" pre-commit > "$root/output" 2>&1; then exit 1; fi
+grep -q 'new.rs' "$root/output"
+git restore --staged -- new.rs
 printf 'if\n' > broken.sh
 git add broken.sh
 printf '#!/bin/bash\n' > broken.sh

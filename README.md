@@ -40,18 +40,18 @@ Open <http://127.0.0.1:8000> and create a workspace. `vp run dev` and `cargo run
 
 New databases use NIDs for users and planner records from the first migration. If your development database used the old migration history, stop the app and workers and run `cargo run -- migrate:fresh`. This deletes all data in the configured database. Do not run it against a database you want to keep.
 
-## Sign in with Yopem Accounts
+## Sign in with Accounts
 
 Leave `AUTH_MODE` unset or set it to `off` or `false` for anonymous use. Set it to `true` to require sign-in. Todo stops at startup if the value is not supported. Laravel reads blank values as unset. In anonymous mode, anyone who can reach Todo can read and change all workspaces. Keep this mode on a trusted network.
 
-For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Yopem Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
+For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
 
 - `AUTH_MODE=true`
 - `TINYAUTH_APPURL=https://accounts.yopem.com`, or the issuer for this environment.
 - `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID` and `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
 - `TINYAUTH_OIDC_REDIRECTURI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
 
-Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. When signed-out users open Todo, it sends them to Yopem Accounts. Users can reuse their Yopem Accounts session. Yopem Accounts can still ask for consent. **Sign out** ends only the Todo session and opens a confirmation page. Select **Open Todo** to start sign-in again.
+Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. When signed-out users open Todo, it sends them to Accounts. Users can reuse their Accounts session. Accounts can still ask for consent. **Sign out** ends only the Todo session and opens a confirmation page. Select **Open Todo** to start sign-in again.
 
 At first sign-in, Todo creates a **Personal** workspace and opens **Today**. Use **Workspaces** to switch workspaces or create another one. A workspace owner can add a user in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
 
@@ -84,7 +84,7 @@ docker compose run --rm --no-deps app migrate --force
 docker compose up -d --wait app
 ```
 
-The app does not run migrations at startup. Only the HTTP port is available on the host, and only on loopback. In production, put an HTTPS reverse proxy on the same host and forward requests to `127.0.0.1:APP_PORT`. Set `SESSION_SECURE_COOKIE=true` when you serve the app over HTTPS. To protect private workspaces, [set up sign-in](#sign-in-with-yopem-accounts) before you make Todo public. Keep PostgreSQL and the SSR server off the public network.
+The app does not run migrations at startup. Only the HTTP port is available on the host, and only on loopback. In production, put an HTTPS reverse proxy on the same host and forward requests to `127.0.0.1:APP_PORT`. Set `SESSION_SECURE_COOKIE=true` when you serve the app over HTTPS. To protect private workspaces, [set up sign-in](#sign-in-with-accounts) before you make Todo public. Keep PostgreSQL and the SSR server off the public network.
 
 At the reverse proxy, redirect HTTP to HTTPS. Check HTTPS on every subdomain before you enable HSTS with `includeSubDomains`. Set per-client request limits, with lower limits on `/auth/login` and `/auth/callback`. Return `429` and `Retry-After` when a client exceeds a limit. Do not trust client-supplied forwarding headers. Monitor `/up` for liveness and `/ready` for database readiness. Compose also checks the private SSR service. Set alerts for sustained application errors, slow responses, sign-in failures, and database saturation.
 

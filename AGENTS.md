@@ -7,7 +7,7 @@
 | Frontend | Inertia v3, React, TypeScript, Vite Plus, and Yopem UI |
 | Navigation | Laravel URL routes; SSR for public pages, SPA for authenticated pages |
 | Validation | Typed Laravel validation; focused tests, lint, format, and typecheck |
-| Authentication | App-owned `AUTH_MODE`; custom Yopem Accounts SSO, not starter auth |
+| Authentication | App-owned `AUTH_MODE`; custom Accounts SSO, not starter auth |
 | Deployment | One Laravel web application with same-origin Inertia assets and internal SSR |
 
 ## Scope and priority
@@ -92,12 +92,12 @@
 
 ## Shared starter changes
 
-- Use Ledger as the source for common changes. Keep each shared change in
+- Use Starter as the source for common changes. Keep each shared change in
   a separate commit. Test it in each app before you record the new base.
 - Keep app names, routes, access rules, event lists, and data migrations
   local to each app. Do not copy a whole application over another one.
 - For a fix from another app, first remove its product-specific behavior.
-  Apply the common fix to Ledger, then review it in each consumer.
+  Apply the common fix to Starter, then review it in each consumer.
 
 ## General scope
 
@@ -134,7 +134,7 @@
 - Use Laravel models and migrations with PostgreSQL for new shared deployments.
   Preserve the configured database in existing apps. Use Redis only when a
   requested feature needs it and the installed driver supports it.
-- Use shared Yopem Accounts with TinyAuth OIDC. Do not deploy a separate issuer.
+- Use shared Accounts with TinyAuth OIDC. Do not deploy a separate issuer.
 - Use Cloudflare R2 through its S3-compatible API for uploads and Cloudflare
   Email Sending through SMTP for mail, only when needed.
 - Use Laravel's supported durable queues, workflows, and scheduler when needed.
@@ -585,17 +585,17 @@ Do not expose private data on an untrusted network with authentication off.
 
 | `AUTH_MODE` in `.env` | Behavior |
 | --- | --- |
-| `true` | Use custom authentication through the shared [Yopem Accounts](https://accounts.yopem.com) instance. Enforce app authorization server-side. |
+| `true` | Use custom authentication through the shared [Accounts](https://accounts.yopem.com) instance. Enforce app authorization server-side. |
 | `off` or unset | Default for self-hosting. Allow use without sign-in. |
 
 Use the shared instance's TinyAuth OIDC setup. Do not use the starter's
 session guard or built-in login, registration, or password flows. The app
-owns the OIDC callbacks and local session. See the [Yopem Accounts integration
+owns the OIDC callbacks and local session. See the [Accounts integration
 examples](https://github.com/yopem/accounts/tree/main/integrations).
 
 ### Authorization and token lifecycle
 
-- Use app middleware to resolve the verified Yopem Accounts identity and
+- Use app middleware to resolve the verified Accounts identity and
   enforce access to protected routes. Use Laravel session and policy tools
   where they fit the custom integration. Check the provider metadata, client
   ID, callback allowlist, subject schema,
@@ -1086,7 +1086,7 @@ where the generic starter examples differ.
 | `writing-laravel-rust-apps` | Locate the installed crate docs with `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` using Node.js. Use resource handlers for HTTP work, focused sub-resources for other operations, and plain functions in `src/actions/` for shared workflows. |
 | `database-and-models` | Keep each model, its policy, and its factory together. Use typed columns and explicit eager loading. Add a forward migration instead of editing one that already ran in a shared environment. |
 | `validation-and-input` | Use Laravel `Valid<T>` for bodies and `Query<T>` for query strings. Put the body extractor last; use `ValidRequest<T>` if the handler also needs the request. Declare who can submit the input. Use `Sometimes<T>` for PATCH fields that can be omitted. |
-| `auth-and-authorization` | When auth is enabled, use the app’s Yopem Accounts identity and route middleware. Check model access with policies. Treat sign-in and input validation as separate from permission checks. |
+| `auth-and-authorization` | When auth is enabled, use the app’s Accounts identity and route middleware. Check model access with policies. Treat sign-in and input validation as separate from permission checks. |
 | `queues-and-workflows` | Use jobs for durable background work and workflows for durable multi-step work. Declare the Rust modules and add framework migrations for database-backed queues or workflows. Put workflow side effects in replay-safe steps. Keep scheduled callbacks thin. |
 | `inertia-frontend` | Resolve page names under `resources/js/pages/`. Use `HandleInertiaRequests` for shared props and Inertia `<Form>` or `useForm` for submissions. Return Laravel redirects and validation errors; do not add a parallel client validation schema. |
 | `testing-laravel-rust-apps` | Use resource-based HTTP feature tests with the test database, model factories, and subsystem fakes. Check response and saved state. Test jobs, listeners, and scheduled actions directly. Run only affected test files or cases. |
@@ -1102,7 +1102,7 @@ where the generic starter examples differ.
 - Rust and Cargo: https://doc.rust-lang.org/cargo/.
 - Google Rust Style Guide: https://google.github.io/styleguide/rustguide.html.
 - Yopem UI: https://ui.yopem.com/docs/installation.
-- Yopem Accounts: https://github.com/yopem/accounts/tree/main/integrations.
+- Accounts: https://github.com/yopem/accounts/tree/main/integrations.
 - OpenAPI TypeScript and openapi-fetch: https://openapi-ts.dev/.
 - PWA: https://vite-pwa-org.netlify.app/.
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/.

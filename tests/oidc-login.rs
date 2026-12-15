@@ -58,7 +58,7 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .assert_status(400)
         .assert_header("cache-control", "no-store")
         .assert_header("referrer-policy", "no-referrer")
-        .assert_see("Could not sign in with Yopem Accounts.")
+        .assert_see("Could not sign in with Accounts.")
         .assert_see(r#"href="/auth/login">Try again</a>"#);
     app.get("/auth/callback?code=valid&state=wrong")
         .with_cookies_from(&start)
