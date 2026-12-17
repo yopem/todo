@@ -73,8 +73,14 @@ grep -q 'syntax error' "$root/output"
 git restore --staged -- broken.sh
 : > "$HOOK_TEST_LOG"
 zero=0000000000000000000000000000000000000000
+: > "$HOOK_TEST_LOG.target"
 printf 'refs/heads/main %s refs/heads/main %s\n' "$tip" "$zero" | bash "$hook" pre-push origin example:origin
 grep -q 'vp:committed' "$HOOK_TEST_LOG"
+grep -Fxq 'cargo:committed:check --all-targets --locked' "$HOOK_TEST_LOG"
+grep -Fxq 'cargo:committed:clippy --all-targets --locked -- -D warnings' "$HOOK_TEST_LOG"
+mapfile -t cargo_targets < "$HOOK_TEST_LOG.target"
+[[ ${#cargo_targets[@]} -eq 3 ]]
+[[ ${cargo_targets[1]} == "$expected_target" && ${cargo_targets[2]} == "$expected_target" ]]
 : > "$HOOK_TEST_LOG"
 printf 'bad input\n' | bash "$hook" pre-push other example:other
 [[ ! -s $HOOK_TEST_LOG ]]

@@ -60,9 +60,7 @@ check_staged_files() {
 
 check_snapshot() (
   local tree=$1 base=${2:-} temporary snapshot name path rust_target
-  if [[ -n $base ]]; then
-    rust_target="$(git rev-parse --path-format=absolute --git-common-dir)/hook-target"
-  fi
+  rust_target="$(git rev-parse --path-format=absolute --git-common-dir)/hook-target"
   temporary=$(mktemp -d "${TMPDIR:-/tmp}/git-hooks.XXXXXXXX")
   trap 'rm -rf "$temporary"' EXIT
   snapshot=$temporary/snapshot
@@ -99,8 +97,8 @@ check_snapshot() (
       check) vp run check ;;
       types) vp run types:check ;;
       fmt) cargo fmt -- --check ;;
-      cargo-check) cargo check --all-targets --locked ;;
-      clippy) cargo clippy --all-targets --locked -- -D warnings ;;
+      cargo-check) CARGO_TARGET_DIR="$rust_target" cargo check --all-targets --locked ;;
+      clippy) CARGO_TARGET_DIR="$rust_target" cargo clippy --all-targets --locked -- -D warnings ;;
     esac
   done
 )
