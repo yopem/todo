@@ -59,10 +59,11 @@ check_staged_files() {
 }
 
 check_snapshot() (
-  local tree=$1 base=${2:-} temporary snapshot name path git_dir rust_target
-  git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
-  rust_target="$git_dir/hook-target"
-  temporary=$(mktemp -d "$git_dir/hook-snapshot.XXXXXXXX")
+  local tree=$1 base=${2:-} temporary snapshot name path rust_target cache_dir
+  rust_target="$(git rev-parse --path-format=absolute --git-common-dir)/hook-target"
+  cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/git-hook-snapshots"
+  mkdir -p "$cache_dir"
+  temporary=$(mktemp -d "$cache_dir/snapshot.XXXXXXXX")
   trap 'rm -rf "$temporary"' EXIT
   snapshot=$temporary/snapshot
   mkdir "$snapshot"

@@ -4,7 +4,7 @@ hook=$(cd "$(dirname "$0")" && pwd)/git-hooks.sh
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 mkdir "$root/repo" "$root/bin"
-export PATH="$root/bin:$PATH" HOOK_TEST_LOG="$root/log"
+export PATH="$root/bin:$PATH" HOOK_TEST_LOG="$root/log" XDG_CACHE_HOME="$root/cache"
 cd "$root/repo"
 git init -q
 git config user.email test@example.com
@@ -79,7 +79,7 @@ grep -q 'vp:committed' "$HOOK_TEST_LOG"
 grep -Fxq 'cargo:committed:check --all-targets --locked' "$HOOK_TEST_LOG"
 grep -Fxq 'cargo:committed:clippy --all-targets --locked -- -D warnings' "$HOOK_TEST_LOG"
 snapshot=$(tail -n 1 "$HOOK_TEST_LOG.snapshot")
-[[ $snapshot == "${expected_target%/hook-target}"/hook-snapshot.*/snapshot ]]
+[[ $snapshot == "$XDG_CACHE_HOME"/git-hook-snapshots/snapshot.*/snapshot ]]
 [[ ! -e $snapshot ]]
 mapfile -t cargo_targets < "$HOOK_TEST_LOG.target"
 [[ ${#cargo_targets[@]} -eq 3 ]]
