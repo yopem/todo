@@ -59,9 +59,10 @@ check_staged_files() {
 }
 
 check_snapshot() (
-  local tree=$1 base=${2:-} temporary snapshot name path rust_target
-  rust_target="$(git rev-parse --path-format=absolute --git-common-dir)/hook-target"
-  temporary=$(mktemp -d "${TMPDIR:-/tmp}/git-hooks.XXXXXXXX")
+  local tree=$1 base=${2:-} temporary snapshot name path git_dir rust_target
+  git_dir=$(git rev-parse --path-format=absolute --git-common-dir)
+  rust_target="$git_dir/hook-target"
+  temporary=$(mktemp -d "$git_dir/hook-snapshot.XXXXXXXX")
   trap 'rm -rf "$temporary"' EXIT
   snapshot=$temporary/snapshot
   mkdir "$snapshot"
@@ -82,7 +83,7 @@ check_snapshot() (
   while IFS='=' read -r name _; do
     [[ $name != GIT_* ]] || unset "$name"
   done < <(env)
-  export LEFTHOOK=0
+  export GIT_CEILING_DIRECTORIES="$temporary" LEFTHOOK=0
   if [[ -n $base ]]; then
     check_staged_files "$temporary/paths" "$rust_target"
     exit

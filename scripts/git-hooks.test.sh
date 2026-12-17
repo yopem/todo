@@ -21,7 +21,7 @@ git add value.txt
 printf unstaged > value.txt
 printf untracked > untracked.txt
 for tool in vp cargo; do
-  printf '#!/usr/bin/env bash\nprintf "%%s:%%s:%%s\\n" "${0##*/}" "$(< value.txt)" "$*" >> "$HOOK_TEST_LOG"\n' > "$root/bin/$tool"
+  printf '#!/usr/bin/env bash\nif git rev-parse --git-dir >/dev/null 2>&1; then exit 1; fi\nprintf "%%s:%%s:%%s\\n" "${0##*/}" "$(< value.txt)" "$*" >> "$HOOK_TEST_LOG"\nprintf "%%s\\n" "$PWD" >> "$HOOK_TEST_LOG.snapshot"\n' > "$root/bin/$tool"
   chmod +x "$root/bin/$tool"
 done
 printf '%s\n' 'printf "%s\\n" "${CARGO_TARGET_DIR:-}" >> "$HOOK_TEST_LOG.target"' >> "$root/bin/cargo"
@@ -78,6 +78,9 @@ printf 'refs/heads/main %s refs/heads/main %s\n' "$tip" "$zero" | bash "$hook" p
 grep -q 'vp:committed' "$HOOK_TEST_LOG"
 grep -Fxq 'cargo:committed:check --all-targets --locked' "$HOOK_TEST_LOG"
 grep -Fxq 'cargo:committed:clippy --all-targets --locked -- -D warnings' "$HOOK_TEST_LOG"
+snapshot=$(tail -n 1 "$HOOK_TEST_LOG.snapshot")
+[[ $snapshot == "${expected_target%/hook-target}"/hook-snapshot.*/snapshot ]]
+[[ ! -e $snapshot ]]
 mapfile -t cargo_targets < "$HOOK_TEST_LOG.target"
 [[ ${#cargo_targets[@]} -eq 3 ]]
 [[ ${cargo_targets[1]} == "$expected_target" && ${cargo_targets[2]} == "$expected_target" ]]
