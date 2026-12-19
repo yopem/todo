@@ -10,12 +10,12 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.3", features = [
+laravel-rust = { version = "0.4", features = [
   "database-postgres",
   "redis",
   "sqs",
 ] }
-laravel_core = { package = "laravel-rust-core", version = "0.3" }
+laravel_core = { package = "laravel-rust-core", version = "0.4" }
 mimalloc = "0.1"
 openidconnect = { version = "4.0.1", features = [
   "timing-resistant-secret-traits",
