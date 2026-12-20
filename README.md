@@ -1,15 +1,55 @@
-# Todo
+# Yopem Todo
 
-Todo is a local task planner. It uses Laravel for Rust, React with Inertia, PostgreSQL, and the [Yopem UI design system](https://ui.yopem.com/llms.txt). The app's styles use StyleX; Yopem supplies the base stylesheet for its reset and StyleX output.
+Plan tasks in a self-hosted workspace. Capture ideas in Inbox, organize
+projects, and see what is due today or coming up next.
 
-## Shared starter
+![Yopem Todo preview](./preview.png)
 
-Todo uses the Ledger `starter-v1` baseline. Follow the update steps in the
-Ledger README for shared changes. Keep workspace access, identity enrollment,
-calendar sync, task events, and database migrations in Todo. Do not replace
-Todo with a Ledger export.
+## Features
 
-## Run locally
+### Project views
+
+Switch between a list, board, and calendar without moving tasks.
+
+### Recurring tasks
+
+Set a daily, weekly, or monthly schedule. Complete a task to create its
+next occurrence.
+
+### Calendar sync
+
+Download a read-only calendar or sync supported events with a CalDAV
+server.
+
+## Tech Stack
+
+- **Backend**: Laravel for Rust 0.4
+- **Frontend**: Inertia.js v3, React, and TypeScript
+- **UI**: Yopem UI and StyleX
+- **Database**: PostgreSQL
+- **Authentication**: Optional Yopem Accounts sign-in via TinyAuth OIDC
+- **Build tools**: Cargo, Vite Plus, and pnpm
+
+## Prerequisites
+
+### For Local Development
+
+- Git and the Rust toolchain in `rust-toolchain.toml`
+- [Vite Plus](https://viteplus.dev/) and the Node.js and pnpm versions in `package.json`
+- Podman for the local PostgreSQL container
+
+### For Docker Setup
+
+- Docker Engine with Docker Compose
+
+## Installation
+
+### Local Development Setup
+
+```sh
+git clone https://github.com/yopem/todo.git
+cd todo
+```
 
 Install Rust, [Vite+](https://viteplus.dev/), and Podman. Vite+ sets up Node.js and pnpm. Create the database container once:
 
@@ -40,24 +80,7 @@ Open <http://127.0.0.1:8000> and create a workspace. `vp run dev` and `cargo run
 
 New databases use NIDs for users and planner records from the first migration. If your development database used the old migration history, stop the app and workers and run `cargo run -- migrate:fresh`. This deletes all data in the configured database. Do not run it against a database you want to keep.
 
-## Sign in with Accounts
-
-Leave `AUTH_MODE` unset or set it to `off` or `false` for anonymous use. Set it to `true` to require sign-in. Todo stops at startup if the value is not supported. Laravel reads blank values as unset. In anonymous mode, anyone who can reach Todo can read and change all workspaces. Keep this mode on a trusted network.
-
-For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
-
-- `AUTH_MODE=true`
-- `TINYAUTH_APPURL=https://accounts.yopem.com`, or the issuer for this environment.
-- `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID` and `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
-- `TINYAUTH_OIDC_REDIRECTURI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
-
-Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. When signed-out users open Todo, it sends them to Accounts. Users can reuse their Accounts session. Accounts can still ask for consent. **Sign out** ends only the Todo session and opens a confirmation page. Select **Open Todo** to start sign-in again.
-
-At first sign-in, Todo creates a **Personal** workspace and opens **Today**. Use **Workspaces** to switch workspaces or create another one. A workspace owner can add a user in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
-
-A workspace created in anonymous mode has no owner. To give an account access after you enable sign-in, have an operator add an `owner` row to `workspace_members`. Confirm both IDs before you assign ownership.
-
-## Run with Docker Compose
+### Docker Setup
 
 Use Docker with Compose v2.22 or later. Use a separate checkout and `.env` file for each deployment. Copy `.env.example` to `.env` if the file does not exist. Then set these values:
 
@@ -90,7 +113,50 @@ At the reverse proxy, redirect HTTP to HTTPS. Check HTTPS on every subdomain bef
 
 For development, run `docker compose up --watch` instead of detached mode to rebuild when source files change. This rebuilds the app; it does not use Vite hot reload. For a production update, back up PostgreSQL and build the app image. Stop the app, run the migration command above, then start the app. `docker compose down` stops the deployment but keeps the database. Do not use `down -v` unless you want to delete its data.
 
-## Use the workspace
+## Environment Variables
+
+Use `.env.example` as a template. Keep `.env` out of Git. Set `APP_URL`
+to the browser origin, generate `APP_KEY` once, and check `DATABASE_URL`
+before you run migrations.
+
+### Sign in with Accounts
+
+Leave `AUTH_MODE` unset or set it to `off` or `false` for anonymous use. Set it to `true` to require sign-in. Todo stops at startup if the value is not supported. Laravel reads blank values as unset. In anonymous mode, anyone who can reach Todo can read and change all workspaces. Keep this mode on a trusted network.
+
+For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
+
+- `AUTH_MODE=true`
+- `TINYAUTH_APPURL=https://accounts.yopem.com`, or the issuer for this environment.
+- `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID` and `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
+- `TINYAUTH_OIDC_REDIRECTURI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
+
+Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. When signed-out users open Todo, it sends them to Accounts. Users can reuse their Accounts session. Accounts can still ask for consent. **Sign out** ends only the Todo session and opens a confirmation page. Select **Open Todo** to start sign-in again.
+
+At first sign-in, Todo creates a **Personal** workspace and opens **Today**. Use **Workspaces** to switch workspaces or create another one. A workspace owner can add a user in **Members** by verified email. Todo identifies each account by its issuer and subject, not its email. For an existing local account, have an operator verify the pairwise subject for this Todo registration and map it to the intended `users.id` in `oidc_identities` before sign-in. Do not link accounts only by matching email. This keeps the existing user's workspace access.
+
+A workspace created in anonymous mode has no owner. To give an account access after you enable sign-in, have an operator add an `owner` row to `workspace_members`. Confirm both IDs before you assign ownership.
+
+### Optional analytics
+
+Analytics is off by default. To enable it, set `PUBLIC_ANALYTICS_ENABLED=true`, set `PUBLIC_ANALYTICS_PRIVACY_URL` to your HTTPS privacy notice, and configure at least one provider:
+
+- **GA4:** Set `PUBLIC_GA_MEASUREMENT_ID` and the server-only `GA_MEASUREMENT_PROTOCOL_SECRET` from the same GA4 web stream.
+- **Umami Cloud:** Set `PUBLIC_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js` and `PUBLIC_UMAMI_WEBSITE_ID`. Todo uses the URL to select Umami Cloud. It does not load the script. Umami receives a server user agent and IP address, so use event counts, not visitor counts.
+
+Rebuild the frontend after you change a public analytics setting. With Compose, run `docker compose build app` and use the update steps above. Keep the GA4 secret in the server environment, not in build arguments.
+
+Users can allow or reject analytics and withdraw consent in **Analytics preferences**. Todo sends fixed screen names and counts successful task creation and completion. It does not send workspace IDs, task text, account details, raw URLs, or referrers. No provider script runs in the browser. Withdrawal stops new events; it does not erase events already sent. Your privacy notice must describe the enabled providers and their retention.
+
+## Usage
+
+### Shared starter
+
+Todo uses the Ledger `starter-v1` baseline. Follow the update steps in the
+Ledger README for shared changes. Keep workspace access, identity enrollment,
+calendar sync, task events, and database migrations in Todo. Do not replace
+Todo with a Ledger export.
+
+### Use the workspace
 
 - Capture unassigned tasks in **Inbox**. Use **Today** for due and overdue tasks and **Upcoming** for planning ahead.
 - Add projects and sections. Switch a project between **List**, **Board**, and **Calendar** without moving its tasks. Bookmark a workspace URL to return to its view, layout, and calendar position. Use Back and Forward to move between views.
@@ -106,7 +172,7 @@ Select **Add filter** to save a query in this browser. A saved filter URL works 
 
 Set **Reminder (minutes before start)** on a timed task to show an in-app reminder. Dismissals apply to the current account and workspace in this browser. Reminders do not appear when the app is closed.
 
-## Sync a calendar
+### Sync a calendar
 
 An operator can sync one workspace with one dedicated CalDAV calendar. Set `WORKSPACE_ID` to the ID in the workspace URL. Use the direct collection URL with a trailing slash, not a discovery URL. Use HTTPS except for local tests on a loopback IP. Do not share the collection with another workspace or database copy.
 
@@ -121,7 +187,21 @@ Run the command again to sync changes. It imports and exports the title, descrip
 
 The command does not delete data on either side. If both sides changed, or if a mapped task or event is missing, it reports a conflict rather than overwriting the remaining data. A conflict returns exit code `2`; other errors return `1`. Some independent changes can succeed before an error. Match the two sides or restore the missing item before you run the command again. Do not remove mappings to clear conflicts. If a sync process stops unexpectedly, an operator must verify that no request remains active before clearing that workspace's `running` flag in `calendar_sync_connections`.
 
-## Checks
+### Search and sharing
+
+`/robots.txt` asks crawlers not to crawl `/api/`. The workspace, calendar subscription, and sign-out confirmation use `noindex`. These rules do not control access. Keep the Todo server on loopback or behind access controls.
+
+## Available Commands
+
+| Command | Purpose |
+| --- | --- |
+| `vp run dev` | Start local development servers. |
+| `vp run build:ssr` | Build browser and server assets. |
+| `vp run ssr` | Start the internal rendering server. |
+| `vp run check` | Check formatting and lint rules. |
+| `vp run types:check` | Check TypeScript types. |
+
+### Checks
 
 After you install frontend dependencies, run `pnpm exec lefthook install` to enable Git checks. The hooks check a temporary copy of the staged files or commits sent to `origin`. They do not change your files.
 
@@ -138,21 +218,6 @@ vp check
 vp run types:check
 vp run build:ssr
 ```
-
-## Optional analytics
-
-Analytics is off by default. To enable it, set `PUBLIC_ANALYTICS_ENABLED=true`, set `PUBLIC_ANALYTICS_PRIVACY_URL` to your HTTPS privacy notice, and configure at least one provider:
-
-- **GA4:** Set `PUBLIC_GA_MEASUREMENT_ID` and the server-only `GA_MEASUREMENT_PROTOCOL_SECRET` from the same GA4 web stream.
-- **Umami Cloud:** Set `PUBLIC_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js` and `PUBLIC_UMAMI_WEBSITE_ID`. Todo uses the URL to select Umami Cloud. It does not load the script. Umami receives a server user agent and IP address, so use event counts, not visitor counts.
-
-Rebuild the frontend after you change a public analytics setting. With Compose, run `docker compose build app` and use the update steps above. Keep the GA4 secret in the server environment, not in build arguments.
-
-Users can allow or reject analytics and withdraw consent in **Analytics preferences**. Todo sends fixed screen names and counts successful task creation and completion. It does not send workspace IDs, task text, account details, raw URLs, or referrers. No provider script runs in the browser. Withdrawal stops new events; it does not erase events already sent. Your privacy notice must describe the enabled providers and their retention.
-
-## Search and sharing
-
-`/robots.txt` asks crawlers not to crawl `/api/`. The workspace, calendar subscription, and sign-out confirmation use `noindex`. These rules do not control access. Keep the Todo server on loopback or behind access controls.
 
 ## License
 
