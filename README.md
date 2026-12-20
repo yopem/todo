@@ -149,13 +149,6 @@ Users can allow or reject analytics and withdraw consent in **Analytics preferen
 
 ## Usage
 
-### Shared starter
-
-Todo uses the Ledger `starter-v1` baseline. Follow the update steps in the
-Ledger README for shared changes. Keep workspace access, identity enrollment,
-calendar sync, task events, and database migrations in Todo. Do not replace
-Todo with a Ledger export.
-
 ### Use the workspace
 
 - Capture unassigned tasks in **Inbox**. Use **Today** for due and overdue tasks and **Upcoming** for planning ahead.
