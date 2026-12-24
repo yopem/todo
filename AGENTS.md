@@ -616,6 +616,9 @@ examples](https://github.com/yopem/accounts/tree/main/integrations).
 
 ### Routes and navigation
 
+- If the project has a public landing page and pages that require sign-in,
+  show the landing page at `/` for signed-out users and at `/home` for
+  signed-in users. Redirect signed-out users from `/home` to `/`.
 - Define URLs in Laravel `src/routes/web.rs` and compose pages in
   `resources/js/pages/`. Use kebab-case for all file and directory names
   under `resources/js/`. React component names can stay in PascalCase.
