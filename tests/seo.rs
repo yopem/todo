@@ -1,6 +1,15 @@
 use app::models::{User, Workspace};
 use laravel::testing::prelude::*;
 
+#[laravel::test(app = app::testing::authenticated)]
+async fn sitemap_lists_only_the_public_landing_page(app: Application) {
+    let sitemap = app.get("/sitemap.xml").await;
+    sitemap.assert_ok();
+    let origin = laravel::config().app.url.trim_end_matches('/').to_owned();
+    assert!(sitemap.text().contains(&format!("<loc>{origin}/</loc>")));
+    assert_eq!(sitemap.text().matches("<loc>").count(), 1);
+}
+
 #[laravel::test]
 async fn private_pages_are_not_indexed_or_listed_in_the_sitemap(app: Application) {
     let user = User::factory().create().await.unwrap();
