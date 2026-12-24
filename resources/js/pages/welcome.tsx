@@ -145,13 +145,7 @@ export function SampleTask({
   )
 }
 
-export function Welcome({
-  loginUrl,
-  renderDate,
-}: {
-  loginUrl: string
-  renderDate: string
-}) {
+export function Welcome({ loginUrl }: { loginUrl: string }) {
   return (
     <Box render={<div {...stylex.props(styles.page)} />}>
       <a href="#main" {...stylex.props(styles.skip)}>
@@ -218,14 +212,6 @@ export function Welcome({
             </Stack>
           ))}
         </Box>
-      </Box>
-      <Box render={<footer {...stylex.props(styles.bar)} />}>
-        <HStack>
-          <BrandLogo />
-          <Text size="small" tone="muted">
-            © {renderDate.slice(0, 4)} Yopem
-          </Text>
-        </HStack>
       </Box>
     </Box>
   )
