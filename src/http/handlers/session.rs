@@ -64,9 +64,7 @@ pub async fn require_account(request: Request, next: Next) -> Result<Response> {
     }
     if request.route_is(super::workspace::home) {
         request.session()?.pull::<String>(INTENDED);
-        head::merge(Head::new().title("Make room for today."));
-        let page = inertia::render("welcome", props! { "loginUrl" => "/auth/login" }).with_view_data("landing", true);
-        return Ok(private(page.into_response()));
+        return Ok(landing_page("/auth/login"));
     }
     if request.method() == Method::GET
         && let Some(target) = request.uri().path_and_query()
@@ -75,6 +73,19 @@ pub async fn require_account(request: Request, next: Next) -> Result<Response> {
         request.session()?.put(INTENDED, path);
     }
     Ok(private(Redirect::to("/auth/login").into_response()))
+}
+
+pub async fn landing(request: Request) -> Result<Response> {
+    if !auth_enabled() || !request.authenticated().await? {
+        return Ok(private(Redirect::to("/").into_response()));
+    }
+    Ok(landing_page("/"))
+}
+
+fn landing_page(action_url: &str) -> Response {
+    head::merge(Head::new().title("Make room for today."));
+    let page = inertia::render("welcome", props! { "actionUrl" => action_url }).with_view_data("landing", true);
+    private(page.into_response())
 }
 
 pub async fn create(

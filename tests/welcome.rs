@@ -11,7 +11,8 @@ async fn guests_can_preview_todo_without_opening_a_workspace(app: Application) -
         .assert_dont_see("noindex");
     let landing = home.assert_inertia();
     assert_eq!(landing.page().component, "welcome");
-    assert_eq!(landing.page().props["loginUrl"], "/auth/login");
+    assert_eq!(landing.page().props["actionUrl"], "/auth/login");
+    app.get("/home").await.assert_redirect_to("/");
     assert!(landing.page().props.get("workspaces").is_none());
     assert_eq!(Workspace::query().count().await?, 0);
     app.get("/workspaces").await.assert_redirect_to("/auth/login");
@@ -20,6 +21,7 @@ async fn guests_can_preview_todo_without_opening_a_workspace(app: Application) -
 
 #[laravel::test]
 async fn self_hosted_home_opens_today_without_a_setup_form(app: Application) -> laravel::Result<()> {
+    app.get("/home").await.assert_redirect_to("/");
     let first = app.get("/").await;
     let personal = Workspace::first_where(Workspace::name.eq("Personal")).await?.unwrap();
     let today = format!("/workspaces/{}/today", personal.id);
@@ -43,6 +45,13 @@ async fn self_hosted_home_opens_today_without_a_setup_form(app: Application) -> 
 #[laravel::test(app = app::testing::authenticated)]
 async fn signed_in_home_creates_and_reuses_the_accounts_personal_workspace(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
+    let preview = app.get("/home").acting_as(&user).await;
+    preview.assert_ok().assert_header("cache-control", "no-store");
+    let landing = preview.assert_inertia();
+    assert_eq!(landing.page().component, "welcome");
+    assert_eq!(landing.page().props["actionUrl"], "/");
+    assert!(landing.page().props.get("workspaces").is_none());
+    assert_eq!(Workspace::query().count().await?, 0);
     let other = User::factory().create().await?;
     Workspace::create_with_owner("Personal", &other.id).await?;
     let first = app.get("/").acting_as(&user).await;

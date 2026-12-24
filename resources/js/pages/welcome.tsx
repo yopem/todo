@@ -145,7 +145,7 @@ export function SampleTask({
   )
 }
 
-export function Welcome({ loginUrl }: { loginUrl: string }) {
+export function Welcome({ actionUrl }: { actionUrl: "/" | "/auth/login" }) {
   return (
     <Box render={<div {...stylex.props(styles.page)} />}>
       <a href="#main" {...stylex.props(styles.skip)}>
@@ -156,7 +156,14 @@ export function Welcome({ loginUrl }: { loginUrl: string }) {
           <BrandLogo />
           Todo
         </Box>
-        <Button variant="outline" render={<a href={loginUrl}>Sign in</a>} />
+        <Button
+          variant="outline"
+          render={
+            <a href={actionUrl}>
+              {actionUrl === "/" ? "Open Todo" : "Sign in"}
+            </a>
+          }
+        />
       </Box>
       <Box render={<main id="main" />}>
         <Box render={<div {...stylex.props(styles.hero)} />}>
@@ -180,8 +187,9 @@ export function Welcome({ loginUrl }: { loginUrl: string }) {
               <Button
                 size="lg"
                 render={
-                  <a href={loginUrl}>
-                    Get started <ArrowRightIcon aria-hidden="true" />
+                  <a href={actionUrl}>
+                    {actionUrl === "/" ? "Open Todo" : "Get started"}{" "}
+                    <ArrowRightIcon aria-hidden="true" />
                   </a>
                 }
               />

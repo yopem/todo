@@ -15,6 +15,7 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(30).bucket("oidc-callback"));
     route.post("/auth/logout", session::destroy);
     route.view("/signed-out", "signed-out");
+    route.get("/home", session::landing);
     route.get("/robots.txt", robots::show);
     route.get("/sitemap.xml", site_index::sitemap);
 
