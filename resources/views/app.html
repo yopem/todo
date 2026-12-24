@@ -5,11 +5,19 @@
         <meta property="csp-nonce" nonce="{{ csp_nonce() }}">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
+        {% if landing is defined and landing %}
+        <link rel="canonical" href="{{ url('/') }}">
+        <meta name="description" content="Capture tasks in your Inbox, plan your day and share projects with the people you work with.">
+        <meta property="og:url" content="{{ url('/') }}">
+        <meta property="og:title" content="Todo — Make room for today.">
+        <meta property="og:description" content="A daily planner for your tasks, routines and shared projects.">
+        {% else %}
         <meta name="robots" content="noindex, nofollow">
         <meta name="description" content="A local task planner with projects and a calendar.">
-        <meta property="og:type" content="website">
         <meta property="og:title" content="Todo">
         <meta property="og:description" content="A local task planner with projects and a calendar.">
+        {% endif %}
+        <meta property="og:type" content="website">
         <meta property="og:image" content="{{ url('/og.png') }}">
         <meta property="og:image:width" content="3500">
         <meta property="og:image:height" content="1440">

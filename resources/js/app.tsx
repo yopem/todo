@@ -8,6 +8,7 @@ import { AnalyticsConsent } from "./components/analytics-consent"
 import { registerAnalytics } from "./lib/analytics"
 import { registerServiceWorker } from "./lib/register-service-worker"
 import { ErrorPage } from "./pages/error"
+import { Welcome } from "./pages/welcome"
 import { Workspace } from "./pages/workspace"
 import { Workspaces } from "./pages/workspaces"
 import { ThemeProvider } from "./themes/theme-provider"
@@ -31,6 +32,8 @@ void createInertiaApp({
     </CSPProvider>
   ),
   resolve(name) {
+    if (name === "welcome") return Welcome
+
     if (name === "workspace") return Workspace
 
     if (name === "error") return ErrorPage

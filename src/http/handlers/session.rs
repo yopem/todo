@@ -2,8 +2,9 @@ use std::time::{Duration, Instant};
 
 use laravel::auth::Auth;
 use laravel::config::Section;
+use laravel::head::{self, Head};
 use laravel::http::{Method, Next, middleware};
-use laravel::inertia::Inertia;
+use laravel::inertia::{self, Inertia, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::{Result, abort, cache, db};
@@ -60,6 +61,12 @@ pub async fn require_account(request: Request, next: Next) -> Result<Response> {
     }
     if request.expects_json() || request.route_is(super::calendar_feed::show) {
         return Err(abort(401));
+    }
+    if request.route_is(super::workspace::home) {
+        request.session()?.pull::<String>(INTENDED);
+        head::merge(Head::new().title("Make room for today."));
+        let page = inertia::render("welcome", props! { "loginUrl" => "/auth/login" }).with_view_data("landing", true);
+        return Ok(private(page.into_response()));
     }
     if request.method() == Method::GET
         && let Some(target) = request.uri().path_and_query()

@@ -2,8 +2,20 @@ use app::models::{User, Workspace, WorkspaceMember, WorkspaceRole};
 use laravel::testing::prelude::*;
 
 #[laravel::test(app = app::testing::authenticated)]
-async fn guests_must_sign_in_before_opening_the_workspace_list(app: Application) {
-    app.get("/").await.assert_redirect_to("/auth/login");
+async fn guests_can_preview_todo_without_opening_a_workspace(app: Application) -> laravel::Result<()> {
+    let home = app.get("/").await;
+    home.assert_ok()
+        .assert_header("cache-control", "no-store")
+        .assert_see("Make room for today.")
+        .assert_see(r#"rel="canonical""#)
+        .assert_dont_see("noindex");
+    let landing = home.assert_inertia();
+    assert_eq!(landing.page().component, "welcome");
+    assert_eq!(landing.page().props["loginUrl"], "/auth/login");
+    assert!(landing.page().props.get("workspaces").is_none());
+    assert_eq!(Workspace::query().count().await?, 0);
+    app.get("/workspaces").await.assert_redirect_to("/auth/login");
+    Ok(())
 }
 
 #[laravel::test]
