@@ -47,12 +47,11 @@
     "laravel-vite-plugin": "^3.2.1",
     "lefthook": "^2.3.3",
     "nodemon": "^3.1.14",
-    "oxlint": "^1.98.0",
     "react-doctor": "^0.9.23",
     "rolldown": "^1.5.0",
     "tsrs": "^7.1.0-rc.4",
     "vite-plugin-pwa": "^2.0.0",
-    "vite-plus": "^1.10.0"
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": "24.24.0"

@@ -21,3 +21,4 @@ Thumbs.db
 
 /public/sw.js
 /docs/
+.vitest/
