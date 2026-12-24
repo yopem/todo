@@ -156,13 +156,7 @@ export function Welcome({ loginUrl }: { loginUrl: string }) {
           <BrandLogo />
           Todo
         </Box>
-        <HStack>
-          <Button
-            variant="ghost"
-            render={<a href="#features">How it works</a>}
-          />
-          <Button variant="outline" render={<a href={loginUrl}>Sign in</a>} />
-        </HStack>
+        <Button variant="outline" render={<a href={loginUrl}>Sign in</a>} />
       </Box>
       <Box render={<main id="main" />}>
         <Box render={<div {...stylex.props(styles.hero)} />}>
@@ -209,7 +203,7 @@ export function Welcome({ loginUrl }: { loginUrl: string }) {
             </Box>
           </Box>
         </Box>
-        <Box id="features" render={<div {...stylex.props(styles.features)} />}>
+        <Box render={<div {...stylex.props(styles.features)} />}>
           {features.map(({ icon: Icon, title, detail }) => (
             <Stack key={title}>
               <Icon aria-hidden="true" />
