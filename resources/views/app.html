@@ -2,9 +2,22 @@
 <html lang="en">
     <head>
         <meta charset="utf-8">
+        <meta name="color-scheme" content="light dark">
+        <script data-cfasync="false" nonce="{{ csp_nonce() }}">
+            (() => {
+                let preference
+                try {
+                    preference = localStorage.getItem("todo-theme")
+                } catch {
+                    preference = "system"
+                }
+                const dark = preference === "dark" ||
+                    (preference !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+                document.documentElement.dataset.theme = dark ? "dark" : "light"
+            })()
+        </script>
         <meta property="csp-nonce" nonce="{{ csp_nonce() }}">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="color-scheme" content="light dark">
         {% if landing is defined and landing %}
         <link rel="canonical" href="{{ url('/') }}">
         <meta name="description" content="Capture tasks in your Inbox, plan your day and share projects with the people you work with.">
