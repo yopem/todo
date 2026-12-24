@@ -48,7 +48,7 @@
     "lefthook": "^2.3.3",
     "nodemon": "^3.1.14",
     "react-doctor": "^0.9.23",
-    "rolldown": "^1.5.1",
+    "rolldown": "^1.6.0",
     "tsrs": "^7.1.0",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plus": "catalog:"
