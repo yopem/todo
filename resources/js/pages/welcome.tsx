@@ -2,21 +2,23 @@ import * as stylex from "@stylexjs/stylex"
 import {
   ArrowRightIcon,
   CalendarDaysIcon,
+  CheckIcon,
   InboxIcon,
   UsersIcon,
 } from "lucide-react"
-import { useId, useState } from "react"
+import { useState } from "react"
 
 import { BrandLogo } from "@/components/brand-logo"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Heading } from "@/components/ui/heading"
 import { HStack } from "@/components/ui/hstack"
-import { Label } from "@/components/ui/label"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
+import { useEventCallback } from "@/hooks/use-event-callback"
 import { tokens } from "@/styles/tokens.stylex"
+import { styles as workspace } from "@/workspace/app.styles"
+import { styles as tasks } from "@/workspace/views.styles"
 
 const features = [
   {
@@ -97,17 +99,11 @@ const styles = stylex.create({
     backgroundColor: tokens["--card"],
     border: `1px solid ${tokens["--border"]}`,
     borderRadius: tokens["--radius-md"],
-    gap: "0.5rem",
+    minInlineSize: 0,
   },
-  row: {
-    fontSize: "0.9375rem",
-    lineHeight: 1.5,
-    minBlockSize: "3rem",
-    gap: "0.75rem",
-    borderBottom: `1px solid ${tokens["--border"]}`,
-    cursor: "pointer",
+  hint: {
+    marginBlockStart: "1rem",
   },
-
   features: {
     display: "grid",
     gridTemplateColumns: {
@@ -128,20 +124,54 @@ const styles = stylex.create({
 export function SampleTask({
   title,
   completed = false,
+  priority = tasks.normalPriority,
 }: {
   title: string
   completed?: boolean
+  priority?: stylex.StyleXStyles
 }) {
-  const id = useId()
   const [checked, setChecked] = useState(completed)
+  const toggle = useEventCallback(() => setChecked(!checked))
 
   return (
-    <Label render={<label htmlFor={id} {...stylex.props(styles.row)} />}>
-      <Checkbox id={id} checked={checked} onCheckedChange={setChecked} />
-      <Text tone={checked ? "muted" : "default"}>
-        {checked ? <s>{title}</s> : title}
-      </Text>
-    </Label>
+    <Box xstyle={tasks.row}>
+      <Button
+        variant="outline"
+        size="icon-xs"
+        xstyle={[tasks.check, priority]}
+        aria-label={`${checked ? "Reopen" : "Complete"} ${title}`}
+        onClick={toggle}
+      >
+        <CheckIcon
+          size={13}
+          aria-hidden
+          {...stylex.props(tasks.checkIcon, checked && tasks.checkIconVisible)}
+        />
+      </Button>
+      <Button
+        variant="ghost"
+        xstyle={tasks.taskButton}
+        aria-pressed={checked}
+        onClick={toggle}
+      >
+        <Box
+          render={<span />}
+          xstyle={[tasks.taskTitle, checked && tasks.complete]}
+        >
+          {title}
+        </Box>
+        <Box render={<span />} xstyle={tasks.meta}>
+          <Box render={<span />} xstyle={tasks.metaItem}>
+            <CalendarDaysIcon
+              size={13}
+              aria-hidden
+              {...stylex.props(tasks.metaIcon)}
+            />{" "}
+            Today
+          </Box>
+        </Box>
+      </Button>
+    </Box>
   )
 }
 
@@ -200,12 +230,18 @@ export function Welcome({ actionUrl }: { actionUrl: "/" | "/auth/login" }) {
               render={<fieldset {...stylex.props(styles.list)} />}
               aria-label="Example day"
             >
-              <Heading>Today</Heading>
+              <Heading xstyle={workspace.title}>Today</Heading>
               <SampleTask title="Water the herbs" completed />
-              <SampleTask title="Send Maya the first draft" />
-              <SampleTask title="Pick up fresh pasta" />
+              <SampleTask
+                title="Send Maya the first draft"
+                priority={tasks.priority1}
+              />
+              <SampleTask
+                title="Pick up fresh pasta"
+                priority={tasks.priority3}
+              />
               <SampleTask title="Call Dad on the walk home" />
-              <Text size="small" tone="muted">
+              <Text size="small" tone="muted" xstyle={styles.hint}>
                 Try checking off a task. This sample resets on reload.
               </Text>
             </Box>
