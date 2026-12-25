@@ -214,5 +214,5 @@ vp run build:ssr
 
 ## License
 
-[GNU Affero General Public License v3.0 or later](LICENSE)
+[GNU Affero General Public License v3.0 or later](LICENSE.md)
 (`AGPL-3.0-or-later`).
