@@ -28,13 +28,13 @@ pub struct Analytics {
 pub struct Accounts {
     #[env("AUTH_MODE")]
     mode: Option<String>,
-    #[env("TINYAUTH_APPURL")]
+    #[env("OIDC_ISSUER_URL")]
     pub issuer: Option<String>,
-    #[env("TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID")]
+    #[env("OIDC_CLIENTS_CLIENT_ID")]
     pub client_id: Option<String>,
-    #[env("TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET")]
+    #[env("OIDC_CLIENTS_CLIENT_SECRET")]
     pub client_secret: Option<String>,
-    #[env("TINYAUTH_OIDC_REDIRECTURI")]
+    #[env("OIDC_REDIRECT_URI")]
     pub redirect_uri: Option<String>,
 }
 

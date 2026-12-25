@@ -355,10 +355,10 @@ async fn discover(issuer: &IssuerUrl, http: &reqwest::Client, refresh: bool) -> 
 fn settings(config: &Accounts) -> Option<ClientSettings> {
     let mut missing = Vec::new();
     for (name, value) in [
-        ("TINYAUTH_APPURL", &config.issuer),
-        ("TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID", &config.client_id),
-        ("TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET", &config.client_secret),
-        ("TINYAUTH_OIDC_REDIRECTURI", &config.redirect_uri),
+        ("OIDC_ISSUER_URL", &config.issuer),
+        ("OIDC_CLIENTS_CLIENT_ID", &config.client_id),
+        ("OIDC_CLIENTS_CLIENT_SECRET", &config.client_secret),
+        ("OIDC_REDIRECT_URI", &config.redirect_uri),
     ] {
         if value.as_deref().is_none_or(|value| value.trim().is_empty()) {
             missing.push(name);
