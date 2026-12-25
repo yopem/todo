@@ -27,7 +27,7 @@ server.
 - **Frontend**: Inertia.js v3, React, and TypeScript
 - **UI**: Yopem UI and StyleX
 - **Database**: PostgreSQL
-- **Authentication**: Optional Yopem Accounts sign-in via TinyAuth OIDC
+- **Authentication**: Optional Yopem Accounts sign-in via OIDC
 - **Build tools**: Cargo, Vite Plus, and pnpm
 
 ## Prerequisites
@@ -126,9 +126,9 @@ Leave `AUTH_MODE` unset or set it to `off` or `false` for anonymous use. Set it 
 For sign-in, use an existing Todo registration or register a confidential client for this app and environment with [Accounts](https://github.com/yopem/accounts/tree/main/integrations). Set these server variables:
 
 - `AUTH_MODE=true`
-- `TINYAUTH_APPURL=https://accounts.yopem.com`, or the issuer for this environment.
-- `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID` and `TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
-- `TINYAUTH_OIDC_REDIRECTURI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
+- `OIDC_ISSUER_URL=https://accounts.yopem.com`, or the issuer for this environment.
+- `OIDC_CLIENTS_CLIENT_ID` and `OIDC_CLIENTS_CLIENT_SECRET` from the registration. Keep the secret out of source code, browser configuration, and logs.
+- `OIDC_REDIRECT_URI` to the exact URL registered for Todo, such as `https://todo.yopem.com/auth/callback`. Use HTTPS in production. For local development, use a registered loopback callback, such as `http://localhost:8000/auth/callback`, and use the same origin in `APP_URL`. Configure the reverse proxy to omit query strings from access logs for the callback path.
 
 Run migrations before you enable sign-in. Use a server-side session store. If you run more than one instance, use a shared database or Redis session store. When signed-out users open Todo, it sends them to Accounts. Users can reuse their Accounts session. Accounts can still ask for consent. **Sign out** ends only the Todo session and opens a confirmation page. Select **Open Todo** to start sign-in again.
 

@@ -37,10 +37,10 @@ fn application() -> Application {
         .with_envs([
             ("APP_URL", "https://todo.test"),
             ("AUTH_MODE", "true"),
-            ("TINYAUTH_APPURL", issuer.as_str()),
-            ("TINYAUTH_OIDC_CLIENTS_TODO_CLIENTID", CLIENT_ID),
-            ("TINYAUTH_OIDC_CLIENTS_TODO_CLIENTSECRET", "oidc-test"),
-            ("TINYAUTH_OIDC_REDIRECTURI", CALLBACK),
+            ("OIDC_ISSUER_URL", issuer.as_str()),
+            ("OIDC_CLIENTS_CLIENT_ID", CLIENT_ID),
+            ("OIDC_CLIENTS_CLIENT_SECRET", "oidc-test"),
+            ("OIDC_REDIRECT_URI", CALLBACK),
         ])
         .create()
 }

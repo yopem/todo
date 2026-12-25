@@ -133,7 +133,7 @@
 - Use Laravel models and migrations with PostgreSQL for new shared deployments.
   Preserve the configured database in existing apps. Use Redis only when a
   requested feature needs it and the installed driver supports it.
-- Use shared Accounts with TinyAuth OIDC. Do not deploy a separate issuer.
+- Use shared Accounts with OIDC. Do not deploy a separate issuer.
 - Use Cloudflare R2 through its S3-compatible API for uploads and Cloudflare
   Email Sending through SMTP for mail, only when needed.
 - Use Laravel's supported durable queues, workflows, and scheduler when needed.
@@ -587,7 +587,7 @@ Do not expose private data on an untrusted network with authentication off.
 | `true` | Use custom authentication through the shared [Accounts](https://accounts.yopem.com) instance. Enforce app authorization server-side. |
 | `off` or unset | Default for self-hosting. Allow use without sign-in. |
 
-Use the shared instance's TinyAuth OIDC setup. Do not use the starter's
+Use the shared instance's OIDC setup. Do not use the starter's
 session guard or built-in login, registration, or password flows. The app
 owns the OIDC callbacks and local session. See the [Accounts integration
 examples](https://github.com/yopem/accounts/tree/main/integrations).

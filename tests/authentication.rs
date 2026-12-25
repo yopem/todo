@@ -3,7 +3,7 @@ use laravel::testing::prelude::*;
 
 fn enabled() -> Application {
     app::testing::configure()
-        .with_envs([("AUTH_MODE", "true"), ("TINYAUTH_APPURL", "")])
+        .with_envs([("AUTH_MODE", "true"), ("OIDC_ISSUER_URL", "")])
         .create()
 }
 
