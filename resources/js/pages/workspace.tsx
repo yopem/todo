@@ -253,7 +253,7 @@ export function WeekPreview({
             <Button
               type="button"
               key={key}
-              aria-label={`Open calendar for ${formatDate(date, { dateStyle: "full" })}${hasTasks ? ", tasks scheduled" : ""}`}
+              aria-description={`${formatDate(date, { month: "long", year: "numeric" })}${hasTasks ? ", tasks scheduled" : ""}`}
               variant={key === today ? "secondary" : "ghost"}
               size="sm"
               xstyle={styles.weekDay}
