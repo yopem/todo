@@ -10,13 +10,14 @@ use laravel::testing::prelude::*;
 use openidconnect::core::{CoreIdToken, CoreIdTokenClaims, CoreJwsSigningAlgorithm, CoreRsaPrivateSigningKey};
 use openidconnect::url::{Url, form_urlencoded};
 use openidconnect::{
-    Audience, EmptyAdditionalClaims, EndUserEmail, IssuerUrl, JsonWebKeyId, Nonce, PkceCodeChallenge, PkceCodeVerifier,
-    PrivateSigningKey, StandardClaims, SubjectIdentifier,
+    Audience, EmptyAdditionalClaims, EndUserEmail, EndUserName, IssuerUrl, JsonWebKeyId, LocalizedClaim, Nonce,
+    PkceCodeChallenge, PkceCodeVerifier, PrivateSigningKey, StandardClaims, SubjectIdentifier,
 };
 
 const CALLBACK: &str = "https://todo.test/auth/callback";
 const CLIENT_ID: &str = "todo-test";
 const EMAIL: &str = "oidc-test@todo.example";
+const NAME: &str = "Todo Privacy User";
 
 static ISSUER: OnceLock<String> = OnceLock::new();
 static AUTHORIZATION: Mutex<Option<(String, String)>> = Mutex::new(None);
@@ -66,6 +67,7 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .assert_status(400);
     let signed_in = app.get(&callback).with_cookies_from(&start).await;
     let user = User::first_where(User::email.eq(EMAIL)).await.unwrap().unwrap();
+    assert_eq!(user.name, NAME);
     let memberships = WorkspaceMember::query()
         .filter(WorkspaceMember::user_id.eq(&user.id))
         .get()
@@ -78,6 +80,12 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
     let personal = Workspace::find(&membership.workspace_id).await.unwrap().unwrap();
     assert_eq!(personal.name, "Personal");
     let today = format!("/workspaces/{}/today", personal.id);
+    let public = app.get("/home").with_cookies_from(&signed_in).await;
+    public
+        .assert_ok()
+        .assert_dont_see(&user.name)
+        .assert_dont_see(EMAIL)
+        .assert_dont_see("todo-pairwise-subject");
     signed_in.assert_redirect_to(&today);
     app.get(&today).with_cookies_from(&signed_in).await.assert_ok();
     let cookie = signed_in
@@ -119,6 +127,13 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
         .assert_header("x-csrf-error", "token-mismatch");
     let logout = app.post("/auth/logout").with_cookies_from(&signed_in).await;
     logout.assert_redirect_to("/signed-out");
+    app.get("/")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_dont_see(&user.name)
+        .assert_dont_see(EMAIL)
+        .assert_dont_see("todo-pairwise-subject");
     app.get("/workspaces")
         .with_cookies_from(&signed_in)
         .await
@@ -273,6 +288,8 @@ fn token(issuer: &str, body: &[u8], confidential: bool, key: &CoreRsaPrivateSign
         nonce
     };
     let now = SystemTime::now();
+    let mut name = LocalizedClaim::new();
+    name.insert(None, EndUserName::new(NAME.to_owned()));
     let signed = CoreIdToken::new(
         CoreIdTokenClaims::new(
             IssuerUrl::new(issuer.to_owned()).unwrap(),
@@ -281,7 +298,8 @@ fn token(issuer: &str, body: &[u8], confidential: bool, key: &CoreRsaPrivateSign
             now.into(),
             StandardClaims::new(SubjectIdentifier::new(subject.to_owned()))
                 .set_email(Some(EndUserEmail::new(EMAIL.to_owned())))
-                .set_email_verified(Some(true)),
+                .set_email_verified(Some(true))
+                .set_name(Some(name)),
             EmptyAdditionalClaims {},
         )
         .set_nonce(Some(Nonce::new(nonce))),
