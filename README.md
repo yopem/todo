@@ -184,12 +184,6 @@ The command does not delete data on either side. If both sides changed, or if a 
 
 `/robots.txt` asks crawlers not to crawl `/api/`. The workspace, calendar subscription, and sign-out confirmation use `noindex`. These rules do not control access. Keep the Todo server on loopback or behind access controls.
 
-## Starter Template
-
-Shared Laravel Rust code comes from [yopem/starter](https://github.com/yopem/starter).
-Follow its consumer sync and browser smoke test instructions when you change
-shared code. Keep this app’s routes, data, and access rules local.
-
 ## Available Commands
 
 | Command | Purpose |
