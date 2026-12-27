@@ -33,3 +33,5 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.12.0"
   - "@voidzero-dev/vite-plus-win32-x64-msvc@1.12.0"
   - vite-plus@1.12.0
+  - "@fontsource-variable/geist-mono@6.0.1"
+  - "@fontsource-variable/geist@6.0.1"
