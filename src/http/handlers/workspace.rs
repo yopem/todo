@@ -99,7 +99,11 @@ pub async fn index(auth: Auth<User>) -> Result<Page> {
         .collect();
     Ok(workspace_page(
         "workspaces",
-        props! { workspaces, "userName" => user.map(|user| user.name) },
+        props! {
+            workspaces,
+            "userName" => user.as_ref().map(|user| &user.name),
+            "userEmail" => user.as_ref().map(|user| &user.email),
+        },
     ))
 }
 
@@ -129,8 +133,8 @@ pub async fn require_member(
 
 pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Params<WorkspaceParams>) -> Result<Page> {
     let member = membership(&workspace_id, &auth).await?;
-    let account_name = if member.is_some() {
-        current_account(&auth).await?.map(|user| user.name)
+    let account = if member.is_some() {
+        current_account(&auth).await?
     } else {
         None
     };
@@ -187,7 +191,8 @@ pub async fn show(auth: Auth<User>, Params(WorkspaceParams { workspace_id }): Pa
             "workspaceId" => workspace_id,
             "workspaceName" => workspace.name,
             "accountId" => member.map(|member| member.user_id),
-            "accountName" => account_name,
+            "accountName" => account.as_ref().map(|user| &user.name),
+            "accountEmail" => account.as_ref().map(|user| &user.email),
             "role" => role,
         },
     ))

@@ -300,6 +300,7 @@ interface WorkspaceProps extends WorkspaceData {
   activeTaskIds: string[]
   accountId: string | null
   accountName: string | null
+  accountEmail: string | null
   workspaceId: string
   workspaceName: string
   role: "owner" | "member"
@@ -1176,6 +1177,7 @@ export function WorkspaceToolbar({
           )}
           <UserMenu
             accountName={data.accountName}
+            accountEmail={data.accountEmail}
             workspaceName={data.workspaceName}
             authEnabled={authEnabled}
             onMembers={data.role === "owner" ? openMembers : undefined}

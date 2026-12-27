@@ -4,7 +4,6 @@ import { ChevronRightIcon, LayersIcon, PlusIcon } from "lucide-react"
 import { useRef } from "react"
 
 import { StandalonePage, standaloneStyles } from "@/components/standalone-page"
-import { ThemeSwitcher } from "@/components/theme-switcher"
 import { Box } from "@/components/ui/box"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +32,7 @@ import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
 import { useEventCallback } from "@/hooks/use-event-callback"
 import { tokens } from "@/styles/tokens.stylex"
+import { UserMenu } from "@/workspace/user-menu"
 
 const styles = stylex.create({
   intro: {
@@ -81,9 +81,13 @@ const styles = stylex.create({
 
 export function Workspaces({
   authEnabled,
+  userName,
+  userEmail,
   workspaces,
 }: {
   authEnabled: boolean
+  userName: string | null
+  userEmail: string | null
   workspaces: { id: string; name: string }[]
 }) {
   const nameInput = useRef<HTMLInputElement>(null)
@@ -100,16 +104,11 @@ export function Workspaces({
     <StandalonePage
       titleId="workspaces-title"
       actions={
-        <HStack>
-          <ThemeSwitcher />
-          {authEnabled && (
-            <Form method="post" action="/auth/logout">
-              <Button variant="outline" type="submit">
-                Log out
-              </Button>
-            </Form>
-          )}
-        </HStack>
+        <UserMenu
+          authEnabled={authEnabled}
+          accountName={userName}
+          accountEmail={userEmail}
+        />
       }
     >
       <Head title="Workspaces · Todo" />
