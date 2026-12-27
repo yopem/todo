@@ -2,6 +2,7 @@ import { Link, router } from "@inertiajs/react"
 import * as stylex from "@stylexjs/stylex"
 import {
   LayoutGridIcon,
+  LogInIcon,
   LogOutIcon,
   MonitorIcon,
   UserRoundIcon,
@@ -48,13 +49,15 @@ export function UserMenu({
   accountName,
   accountEmail,
   workspaceName,
-  authEnabled,
+  signedIn = false,
+  signInHref,
   onMembers,
 }: {
-  accountName: string | null
-  accountEmail: string | null
+  accountName?: string | null
+  accountEmail?: string | null
   workspaceName?: string
-  authEnabled: boolean
+  signedIn?: boolean
+  signInHref?: "/auth/login"
   onMembers?: () => void
 }) {
   const { theme, setTheme } = useTheme()
@@ -82,16 +85,16 @@ export function UserMenu({
         </MenuTrigger>
         <MenuPopup align="end" sideOffset={4} xstyle={styles.panel}>
           <MenuGroup>
-            {(authEnabled || workspaceName) && (
+            {(signedIn || workspaceName) && (
               <>
                 <MenuGroupLabel>
                   <Stack>
-                    {authEnabled && (
+                    {signedIn && (
                       <Text variant="label" size="small">
                         {name}
                       </Text>
                     )}
-                    {authEnabled && accountEmail && (
+                    {signedIn && accountEmail && (
                       <Text tone="muted" size="small">
                         {accountEmail}
                       </Text>
@@ -118,7 +121,7 @@ export function UserMenu({
                 Members
               </MenuItem>
             )}
-            {authEnabled && (
+            {signedIn && (
               <MenuItem onClick={openAccount}>
                 <UserRoundIcon className={iconClassName} aria-hidden="true" />{" "}
                 Account details
@@ -144,18 +147,10 @@ export function UserMenu({
               </MenuSubPopup>
             </MenuSub>
           </MenuGroup>
-          {authEnabled && (
-            <>
-              <MenuSeparator />
-              <MenuItem onClick={signOut}>
-                <LogOutIcon className={iconClassName} aria-hidden="true" /> Log
-                out
-              </MenuItem>
-            </>
-          )}
+          <MenuSessionActions signedIn={signedIn} signInHref={signInHref} />
         </MenuPopup>
       </Menu>
-      {authEnabled && (
+      {signedIn && (
         <DialogPopup finalFocus={accountTrigger}>
           <DialogHeader>
             <DialogTitle>Account details</DialogTitle>
@@ -180,6 +175,33 @@ export function UserMenu({
         </DialogPopup>
       )}
     </Dialog>
+  )
+}
+
+export function MenuSessionActions({
+  signedIn,
+  signInHref,
+}: {
+  signedIn: boolean
+  signInHref?: "/auth/login"
+}) {
+  const { className: iconClassName } = stylex.props(menuSlotStyles.icon)
+
+  if (!signedIn && !signInHref) return null
+
+  return (
+    <>
+      <MenuSeparator />
+      {signedIn ? (
+        <MenuItem onClick={signOut}>
+          <LogOutIcon className={iconClassName} aria-hidden="true" /> Log out
+        </MenuItem>
+      ) : (
+        <MenuLinkItem render={<a href={signInHref} aria-label="Sign in" />}>
+          <LogInIcon className={iconClassName} aria-hidden="true" /> Sign in
+        </MenuLinkItem>
+      )}
+    </>
   )
 }
 

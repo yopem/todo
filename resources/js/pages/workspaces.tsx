@@ -105,7 +105,7 @@ export function Workspaces({
       titleId="workspaces-title"
       actions={
         <UserMenu
-          authEnabled={authEnabled}
+          signedIn={authEnabled}
           accountName={userName}
           accountEmail={userEmail}
         />

@@ -18,6 +18,7 @@ import { Text } from "@/components/ui/text"
 import { useEventCallback } from "@/hooks/use-event-callback"
 import { tokens } from "@/styles/tokens.stylex"
 import { styles as workspace } from "@/workspace/app.styles"
+import { UserMenu } from "@/workspace/user-menu"
 import { styles as tasks } from "@/workspace/views.styles"
 
 const features = [
@@ -186,14 +187,19 @@ export function Welcome({ actionUrl }: { actionUrl: "/" | "/auth/login" }) {
           <BrandLogo />
           Todo
         </Box>
-        <Button
-          variant="outline"
-          render={
-            <a href={actionUrl}>
-              {actionUrl === "/" ? "Open Todo" : "Sign in"}
-            </a>
-          }
-        />
+        <HStack>
+          <Button
+            variant="outline"
+            render={
+              <a href={actionUrl}>
+                {actionUrl === "/" ? "Open Todo" : "Sign in"}
+              </a>
+            }
+          />
+          <UserMenu
+            signInHref={actionUrl === "/auth/login" ? actionUrl : undefined}
+          />
+        </HStack>
       </Box>
       <Box render={<main id="main" />}>
         <Box render={<div {...stylex.props(styles.hero)} />}>

@@ -1179,7 +1179,7 @@ export function WorkspaceToolbar({
             accountName={data.accountName}
             accountEmail={data.accountEmail}
             workspaceName={data.workspaceName}
-            authEnabled={authEnabled}
+            signedIn={authEnabled}
             onMembers={data.role === "owner" ? openMembers : undefined}
           />
         </Box>
