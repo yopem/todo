@@ -5,6 +5,7 @@ import { CSPProvider } from "@base-ui/react/csp-provider"
 import { createInertiaApp, router } from "@inertiajs/react"
 
 import { AnalyticsConsent } from "./components/analytics-consent"
+import { ServiceWorkerUpdateDialog } from "./components/service-worker-update-dialog"
 import { registerAnalytics } from "./lib/analytics"
 import { registerServiceWorker } from "./lib/register-service-worker"
 import { ErrorPage } from "./pages/error"
@@ -28,6 +29,7 @@ void createInertiaApp({
       <ThemeProvider storageKey="todo-theme">
         {app}
         <AnalyticsConsent />
+        <ServiceWorkerUpdateDialog />
       </ThemeProvider>
     </CSPProvider>
   ),
