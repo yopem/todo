@@ -9,7 +9,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::{Result, abort, cache, db};
 use openidconnect::core::{
-    CoreClient, CoreJwsSigningAlgorithm, CoreProviderMetadata, CoreResponseType, CoreUserInfoClaims,
+    CoreAuthPrompt, CoreClient, CoreJwsSigningAlgorithm, CoreProviderMetadata, CoreResponseType, CoreUserInfoClaims,
 };
 use openidconnect::{
     AuthenticationFlow, AuthorizationCode, ClaimsVerificationError, ClientId, ClientSecret, CsrfToken, IssuerUrl,
@@ -25,6 +25,8 @@ use crate::models::{User, Workspace, new_id};
 
 const INTENDED: &str = "oidc_intended";
 const PENDING: &str = "oidc_pending";
+const GUEST_RETURN: &str = "oidc_guest_return";
+const SIGNED_OUT: &str = "oidc_signed_out";
 const LIFETIME: i64 = 300;
 const DESTINATION: &str = "/";
 
@@ -45,6 +47,8 @@ struct Attempt {
     destination: String,
     replay_id: String,
     issued_at: i64,
+    #[serde(default)]
+    automatic: bool,
 }
 
 #[middleware]
@@ -63,7 +67,23 @@ pub async fn require_account(request: Request, next: Next) -> Result<Response> {
         return Err(abort(401));
     }
     if request.route_is(super::workspace::home) {
-        request.session()?.pull::<String>(INTENDED);
+        let session = request.session()?;
+        session.pull::<String>(INTENDED);
+        if let Some(destination) = document_destination(&request)
+            && !session.get::<bool>(SIGNED_OUT).unwrap_or(false)
+        {
+            if session.get::<String>(GUEST_RETURN).as_deref() == Some(destination) {
+                session.forget(GUEST_RETURN);
+            } else if !session.get::<Attempt>(PENDING).is_some_and(|attempt| {
+                (0..LIFETIME).contains(&(laravel::now().timestamp().as_second() - attempt.issued_at))
+            }) {
+                let config = laravel::config();
+                let accounts = config.section::<Accounts>();
+                if let Some(url) = start(accounts, session, Some(destination)).await {
+                    return Ok(private(Redirect::to(url).into_response()));
+                }
+            }
+        }
         return Ok(landing_page("/auth/login"));
     }
     if request.method() == Method::GET
@@ -98,19 +118,22 @@ pub async fn create(
     if auth.check().await? {
         return Ok(Redirect::to(DESTINATION).into_response());
     }
-    let Some(settings) = settings(&config) else {
+    let Some(authorize) = start(&config, &session, None).await else {
         return Ok(failure(503));
     };
-    let Some(http) = http(&settings.issuer) else {
-        return Ok(failure(503));
-    };
-    let Some(provider) = discover(&settings.issuer, &http, false).await else {
-        return Ok(failure(503));
-    };
+    session.forget(SIGNED_OUT);
+    session.forget(GUEST_RETURN);
+    Ok(private(inertia.location(&authorize).into_response()))
+}
+
+async fn start(config: &Accounts, session: &Session, automatic_destination: Option<&str>) -> Option<String> {
+    let settings = settings(config)?;
+    let http = http(&settings.issuer)?;
+    let provider = discover(&settings.issuer, &http, false).await?;
     let client = CoreClient::from_provider_metadata(provider, settings.client_id, Some(settings.secret))
         .set_redirect_uri(settings.redirect_uri);
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
-    let (authorize, state, nonce) = client
+    let authorize = client
         .authorize_url(
             AuthenticationFlow::<CoreResponseType>::AuthorizationCode,
             CsrfToken::new_random,
@@ -118,12 +141,19 @@ pub async fn create(
         )
         .add_scope(Scope::new("profile".into()))
         .add_scope(Scope::new("email".into()))
-        .set_pkce_challenge(challenge)
-        .url();
-    let destination = session
-        .pull::<String>(INTENDED)
-        .and_then(|path| local_path(&path).map(str::to_owned))
-        .unwrap_or_else(|| DESTINATION.to_owned());
+        .set_pkce_challenge(challenge);
+    let authorize = if automatic_destination.is_some() {
+        authorize.add_prompt(CoreAuthPrompt::None)
+    } else {
+        authorize
+    };
+    let (authorize, state, nonce) = authorize.url();
+    let destination = automatic_destination.map(str::to_owned).unwrap_or_else(|| {
+        session
+            .pull::<String>(INTENDED)
+            .and_then(|path| local_path(&path).map(str::to_owned))
+            .unwrap_or_else(|| DESTINATION.to_owned())
+    });
     session.put(
         PENDING,
         Attempt {
@@ -133,9 +163,10 @@ pub async fn create(
             destination,
             replay_id: new_id(),
             issued_at: laravel::now().timestamp().as_second(),
+            automatic: automatic_destination.is_some(),
         },
     );
-    Ok(private(inertia.location(authorize.as_str()).into_response()))
+    Some(authorize.to_string())
 }
 
 pub async fn store(
@@ -166,6 +197,10 @@ pub async fn store(
         Ok(false) => return Ok(failure(400)),
         Err(_) => return Ok(failure(503)),
     }
+    if attempt.automatic && callback.interaction_error().is_some_and(requires_interaction) {
+        session.put(GUEST_RETURN, &attempt.destination);
+        return Ok(private(Redirect::to(&attempt.destination).into_response()));
+    }
     let Some(code) = callback.authorization_code() else {
         return Ok(failure(400));
     };
@@ -173,6 +208,7 @@ pub async fn store(
         return Ok(failure(503));
     };
     let destination = attempt.destination.clone();
+    let automatic = attempt.automatic;
     let (user, personal) = match exchange(settings, attempt, code).await {
         Ok(Some(account)) => account,
         Ok(None) => return Ok(failure(400)),
@@ -181,16 +217,19 @@ pub async fn store(
     if auth.login(&user).await.is_err() {
         return Ok(failure(503));
     }
+    session.forget(SIGNED_OUT);
+    session.forget(GUEST_RETURN);
     let destination = match personal {
-        Some(workspace) => format!("/workspaces/{}/today", workspace.id),
-        None => local_path(&destination).unwrap_or(DESTINATION).to_owned(),
+        Some(workspace) if !automatic => format!("/workspaces/{}/today", workspace.id),
+        _ => local_path(&destination).unwrap_or(DESTINATION).to_owned(),
     };
     Ok(private(Redirect::to(destination).into_response()))
 }
 
-pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> Result<Response> {
+pub async fn destroy(auth: Auth<User>, session: Session, inertia: Inertia) -> Result<Response> {
     enabled()?;
     auth.logout().await?;
+    session.put(SIGNED_OUT, true);
     inertia.clear_history();
     Ok(private(inertia.location("/signed-out").into_response()))
 }
@@ -408,6 +447,27 @@ fn enabled() -> Result<()> {
         return Err(abort(404));
     }
     Ok(())
+}
+
+fn document_destination(request: &Request) -> Option<&str> {
+    // Chrome can send an empty destination when a service worker forwards navigation.
+    if request.method() != Method::GET
+        || request.header("sec-fetch-mode") != Some("navigate")
+        || !matches!(request.header("sec-fetch-dest"), Some("document" | "empty"))
+        || request.header("x-inertia").is_some()
+        || request.header("sec-purpose").is_some()
+        || request.header("purpose").is_some()
+    {
+        return None;
+    }
+    local_path(request.uri().path_and_query()?.as_str())
+}
+
+fn requires_interaction(error: &str) -> bool {
+    matches!(
+        error,
+        "login_required" | "consent_required" | "interaction_required" | "account_selection_required"
+    )
 }
 
 fn local_path(path: &str) -> Option<&str> {

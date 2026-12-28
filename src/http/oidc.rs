@@ -15,6 +15,10 @@ impl Callback {
             .is_some_and(|state| state.len() <= 256 && CsrfToken::new(state.clone()) == *expected)
     }
 
+    pub fn interaction_error(&self) -> Option<&str> {
+        self.code.is_none().then_some(self.error.as_deref()).flatten()
+    }
+
     pub fn authorization_code(self) -> Option<String> {
         self.code
             .filter(|code| self.error.is_none() && !code.is_empty() && code.len() <= 8192)

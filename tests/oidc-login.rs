@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{LazyLock, Mutex, OnceLock};
 use std::time::{Duration, SystemTime};
 
 use app::models::{User, Workspace, WorkspaceMember, WorkspaceRole};
@@ -20,7 +20,7 @@ const EMAIL: &str = "oidc-test@todo.example";
 const NAME: &str = "Todo Privacy User";
 
 static ISSUER: OnceLock<String> = OnceLock::new();
-static AUTHORIZATION: Mutex<Option<(String, String)>> = Mutex::new(None);
+static NONCES_BY_CHALLENGE: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 fn application() -> Application {
     let issuer = ISSUER.get_or_init(|| {
@@ -197,7 +197,86 @@ async fn oidc_sign_in_verifies_the_callback_and_rotates_the_local_session(app: A
     );
 }
 
+#[laravel::test(app = application)]
+async fn guest_document_checks_accounts_without_repeating_after_denial_or_logout(app: Application) {
+    let start = app
+        .get("/?source=reload")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "empty")
+        .await;
+    let state = authorization_with_prompt(&start, Some("none"));
+    app.get("/auth/callback?error=login_required&state=wrong")
+        .with_cookies_from(&start)
+        .await
+        .assert_status(400);
+    let invalid = app
+        .get("/?source=invalid")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "document")
+        .await;
+    let invalid_state = authorization_with_prompt(&invalid, Some("none"));
+    app.get(format!(
+        "/auth/callback?error=login_required&code=valid&state={invalid_state}"
+    ))
+    .with_cookies_from(&invalid)
+    .await
+    .assert_status(400);
+    let denied = app
+        .get(format!("/auth/callback?error=login_required&state={state}"))
+        .with_cookies_from(&start)
+        .await;
+    denied.assert_redirect_to("/?source=reload");
+    app.get(format!("/auth/callback?error=login_required&state={state}"))
+        .with_cookies_from(&start)
+        .await
+        .assert_status(400);
+    let guest = app
+        .get("/?source=reload")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "document")
+        .with_cookies_from(&denied)
+        .await;
+    guest.assert_ok();
+    let reload = app
+        .get("/?source=reload")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "document")
+        .with_cookies_from(&guest)
+        .await;
+    let state = authorization_with_prompt(&reload, Some("none"));
+    let signed_in = app
+        .get(format!("/auth/callback?code=valid&state={state}"))
+        .with_cookies_from(&reload)
+        .await;
+    signed_in.assert_redirect_to("/?source=reload");
+    let logout = app.post("/auth/logout").with_cookies_from(&signed_in).await;
+    app.get("/")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "document")
+        .with_cookies_from(&logout)
+        .await
+        .assert_ok();
+    let explicit = app.get("/auth/login").with_cookies_from(&logout).await;
+    authorization(&explicit);
+    app.get("/").header("X-Inertia", "true").await.assert_status(409);
+    app.get("/")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "document")
+        .header("Purpose", "prefetch")
+        .await
+        .assert_ok();
+    app.get("/workspaces?from=deep-link")
+        .header("Sec-Fetch-Mode", "navigate")
+        .header("Sec-Fetch-Dest", "document")
+        .await
+        .assert_redirect_to("/auth/login");
+}
+
 fn authorization(response: &TestResponse) -> String {
+    authorization_with_prompt(response, None)
+}
+
+fn authorization_with_prompt(response: &TestResponse, prompt: Option<&str>) -> String {
     response.assert_redirect();
     let url = Url::parse(response.headers()["location"].to_str().unwrap()).unwrap();
     assert_eq!(url.origin().ascii_serialization(), *ISSUER.get().unwrap());
@@ -208,9 +287,12 @@ fn authorization(response: &TestResponse) -> String {
     assert_eq!(params["redirect_uri"], CALLBACK);
     assert_eq!(params["scope"], "openid profile email");
     assert_eq!(params["code_challenge_method"], "S256");
-    assert!(!params.contains_key("prompt"));
+    assert_eq!(params.get("prompt").map(String::as_str), prompt);
     assert_ne!(params["state"], params["nonce"]);
-    *AUTHORIZATION.lock().unwrap() = Some((params["nonce"].clone(), params["code_challenge"].clone()));
+    NONCES_BY_CHALLENGE
+        .lock()
+        .unwrap()
+        .insert(params["code_challenge"].clone(), params["nonce"].clone());
     params["state"].clone()
 }
 
@@ -271,12 +353,14 @@ fn token(issuer: &str, body: &[u8], confidential: bool, key: &CoreRsaPrivateSign
     assert!(confidential);
     assert_eq!(fields["grant_type"], "authorization_code");
     assert_eq!(fields["redirect_uri"], CALLBACK);
-    let (nonce, challenge) = AUTHORIZATION.lock().unwrap().clone().unwrap();
     let verifier = PkceCodeVerifier::new(fields["code_verifier"].clone());
-    assert_eq!(
-        PkceCodeChallenge::from_code_verifier_sha256(&verifier).as_str(),
-        challenge
-    );
+    let challenge = PkceCodeChallenge::from_code_verifier_sha256(&verifier);
+    let nonce = NONCES_BY_CHALLENGE
+        .lock()
+        .unwrap()
+        .get(challenge.as_str())
+        .cloned()
+        .unwrap();
     let subject = if fields["code"] == "collision" {
         "other-subject"
     } else {
