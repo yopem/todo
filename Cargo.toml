@@ -17,7 +17,7 @@ laravel-rust = { version = "0.7", features = [
   "sqs",
 ] }
 laravel_core = { package = "laravel-rust-core", version = "0.7" }
-mimalloc = "0.1"
+mimalloc = "3.7"
 openidconnect = { version = "4.0.1", features = [
   "timing-resistant-secret-traits",
 ] }
