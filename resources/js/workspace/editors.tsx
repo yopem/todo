@@ -48,6 +48,7 @@ import {
   type WorkspaceData,
 } from "./domain"
 import { styles } from "./editor.styles"
+import { TaskDictation } from "./task-dictation"
 
 export interface EntryEditor {
   kind: "project" | "section" | "label"
@@ -756,6 +757,12 @@ export function TaskEditor({
               placeholder="What needs to get done?"
               onChange={changeTitle}
             />
+            {!task && (
+              <TaskDictation
+                disabled={form.processing}
+                onUse={(text) => form.setData("title", text)}
+              />
+            )}
           </Box>
           <Box xstyle={styles.field}>
             <Label htmlFor="task-description">Description</Label>
